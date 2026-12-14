@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Lottie } from 'lottie-react';
 import {
   ArrowRight,
   Award,
@@ -49,6 +50,8 @@ const getCourseImage = (course: any): string => {
   return 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=500&fm=webp&q=80';
 };
 
+const HERO_LOTTIE_URL = 'https://lottie.host/46f25cb0-c79d-4885-9f4a-944612c61f20/1xgvsl0382.json';
+
 export const LandingPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -94,33 +97,77 @@ export const LandingPage: React.FC = () => {
       <OrganizationSchema />
       <CoFounderSchema />
 
-      {/* 1. Clean Hero Section (Identical for all visitors, no personalized progress) */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-10">
-        <div className="max-w-3xl space-y-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            KaizenQ by Shaivika IT Technologies
-          </p>
-          <h1 className="text-2xl sm:text-4xl font-bold text-slate-950 dark:text-white tracking-tight leading-tight">
-            Structured engineering courses, mentored internships, and verified certificates.
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
-            Build job-ready fundamentals across Systems, Full-Stack Development, Cloud, and Databases through step-by-step syllabi, in-browser coding labs, and practical internship cohorts.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link
-              to="/courses"
-              className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Browse Courses</span>
-            </Link>
-            <Link
-              to="/careers"
-              className="px-5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span>Explore Internships</span>
-            </Link>
+      {/* 1. Professional Hero Section */}
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-white via-slate-50/70 to-indigo-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 p-7 sm:p-10 lg:p-12 shadow-sm">
+        {/* Subtle ambient background accents */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/15"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl dark:bg-sky-500/10"
+        />
+
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/70 text-[11px] font-semibold tracking-wide text-indigo-700 dark:text-indigo-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />
+              <span>KaizenQ by Shaivika IT Technologies</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.15]">
+              Structured engineering courses,{' '}
+              <span className="text-indigo-600 dark:text-indigo-400">mentored internships</span>, and verified certificates.
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+              Build job-ready fundamentals across Systems, Full-Stack Development, Cloud, and Databases through step-by-step syllabi, in-browser coding labs, and practical internship cohorts.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                to="/courses"
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-sm shadow-indigo-600/20 transition-all hover:-translate-y-0.5"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Browse Courses</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                to="/careers"
+                className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-950/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-xs transition-all hover:-translate-y-0.5"
+              >
+                <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <span>Explore Internships</span>
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 border-t border-slate-200/70 dark:border-slate-800/80 text-xs font-medium text-slate-600 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <Terminal className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                In-Browser Practice IDE
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                Mentored Internship Cohorts
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                QR-Verified Credentials
+              </span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex items-center justify-center lg:justify-end">
+            <div className="w-full max-w-[380px] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/60 backdrop-blur-md p-4 shadow-lg shadow-indigo-500/5">
+              <Lottie
+                src={HERO_LOTTIE_URL}
+                loop
+                autoplay
+                className="w-full h-64 sm:h-72 lg:h-80"
+              />
+            </div>
           </div>
         </div>
       </section>
