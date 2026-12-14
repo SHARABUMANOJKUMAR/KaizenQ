@@ -83,5 +83,10 @@ export function sanitizeMarkdownContent(markdownText: string | null | undefined)
   return clean;
 }
 
-export { serializeFirestorePayload, sanitizeLessonWritePayload } from './firestoreSerializer';
+export function sanitizeJsonPayload<T>(payload: T): T {
+  return JSON.parse(JSON.stringify(payload ?? {})) as T;
+}
+
+export const serializeFirestorePayload = sanitizeJsonPayload;
+export const sanitizeLessonWritePayload = sanitizeJsonPayload;
 

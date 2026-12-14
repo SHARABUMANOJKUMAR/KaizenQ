@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { authService } from '@/services/authService';
-import { firestoreService } from '@/services/firestoreService';
 import { adminNotificationService } from '@/services/adminNotificationService';
+import { supabase } from '@/lib/supabase';
 import type { StudentSignupFormData } from '@/types/auth';
 import type { StudentFirestoreDocument } from '@/types/student';
 
@@ -20,10 +20,7 @@ export const useSignup = () => {
       const { fullName, email, password, githubUrl, linkedinUrl, portfolioUrl } = formData;
       const normalizedEmail = email.toLowerCase().trim();
 
-      // 1. Create Firebase Auth account & immediately send email verification
-      const user = await authService.registerStudentUser(normalizedEmail, password);
-
-      // 2. Create Firestore student document in `students` collection with doc ID = user.uid
+      const user = await authService.registerStudentUser(normalizedEmail, password, fullName);
       const now = new Date().toISOString();
       const studentDoc: StudentFirestoreDocument = {
         uid: user.uid,
@@ -40,9 +37,28 @@ export const useSignup = () => {
         lastLogin: null,
       };
 
-      await firestoreService.createStudentDocument(studentDoc);
+      try {
+        const raw = localStorage.getItem('shaivika_realtime_students_v3');
+        const list = raw ? JSON.parse(raw) : [];
+        const arr = Array.isArray(list) ? list : [];
+        arr.unshift({ ...studentDoc, id: user.uid, name: fullName.trim(), courses: 0, joined: now });
+        localStorage.setItem('shaivika_realtime_students_v3', JSON.stringify(arr));
+      } catch {}
 
-      // Dispatch dynamic real-time notification to Admin & Instructors
+      if (supabase) {
+        try {
+          await supabase.from('profiles').upsert({
+            id: user.uid,
+            email: normalizedEmail,
+            full_name: fullName.trim(),
+            role: 'student',
+            status: 'Active',
+            github_url: githubUrl.trim(),
+            updated_at: now,
+          });
+        } catch {}
+      }
+
       try {
         adminNotificationService.addNotification({
           type: 'NEW_STUDENT',
@@ -55,8 +71,6 @@ export const useSignup = () => {
       }
 
       toast.success('Account created successfully! You can now sign in.');
-
-      // 3. Redirect user to login with email prefilled
       navigate(`/auth/login?email=${encodeURIComponent(normalizedEmail)}`, {
         replace: true,
         state: {

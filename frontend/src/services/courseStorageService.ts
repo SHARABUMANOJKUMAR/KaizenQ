@@ -1,22 +1,4 @@
-/**
- * ═══════════════════════════════════════════════════════════════════════════════
- * COURSE STORAGE SERVICE — KaizenQ LMS
- * ═══════════════════════════════════════════════════════════════════════════════
- *
- * Dedicated image and asset management for courses via Firebase Storage.
- * - Uploads course thumbnails with progress reporting
- * - Deletes replaced/deleted thumbnails to avoid orphaned storage bloat
- * - Validates file types and sizes
- * ═══════════════════════════════════════════════════════════════════════════════
- */
-
-import {
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-  deleteObject,
-} from 'firebase/storage';
-import { storage } from '@/firebase';
+import { supabase, STORAGE_BUCKETS, getBucketPublicUrl } from '@/lib/supabase';
 
 export interface UploadProgressCallback {
   (progressPercent: number): void;
@@ -26,25 +8,11 @@ class CourseStorageService {
   private readonly MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
   private readonly ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 
-  /**
-   * Uploads a course thumbnail to Firebase Storage.
-   * Path: `course-thumbnails/{courseId}_{timestamp}.{ext}`
-   *
-   * @param courseId - Course slug or ID
-   * @param file - The image file to upload
-   * @param onProgress - Optional callback reporting percentage (0-100)
-   * @returns Public download URL string
-   */
   async uploadCourseThumbnail(
     courseId: string,
     file: File,
     onProgress?: UploadProgressCallback
   ): Promise<string> {
-    if (!storage) {
-      throw new Error('Firebase Storage is not initialized.');
-    }
-
-    // Validation
     if (!this.ALLOWED_TYPES.includes(file.type)) {
       throw new Error(
         `Invalid file type (${file.type}). Please upload a JPG, PNG, WebP, or AVIF image.`
@@ -58,68 +26,54 @@ class CourseStorageService {
     const cleanCourseId = courseId.replace(/[^a-zA-Z0-9_-]/g, '_');
     const extension = file.name.split('.').pop() || 'webp';
     const filePath = `course-thumbnails/${cleanCourseId}_${Date.now()}.${extension}`;
-    const storageRef = ref(storage, filePath);
 
-    const metadata = {
-      contentType: file.type,
-      customMetadata: {
-        courseId: cleanCourseId,
-        uploadedAt: new Date().toISOString(),
-      },
-    };
+    onProgress?.(25);
 
+    if (supabase) {
+      const { error } = await supabase.storage
+        .from(STORAGE_BUCKETS.COURSE_ASSETS)
+        .upload(filePath, file, {
+          contentType: file.type,
+          upsert: true,
+        });
+
+      if (error) {
+        throw new Error(`Failed to upload thumbnail: ${error.message}`);
+      }
+
+      onProgress?.(100);
+      const url = getBucketPublicUrl(STORAGE_BUCKETS.COURSE_ASSETS, filePath);
+      if (!url) {
+        throw new Error('Uploaded thumbnail but failed to retrieve public URL.');
+      }
+      return url;
+    }
+
+    // Local preview fallback when Supabase credentials are not configured yet
     return new Promise((resolve, reject) => {
-      const uploadTask = uploadBytesResumable(storageRef, file, metadata);
-
-      uploadTask.on(
-        'state_changed',
-        (snapshot) => {
-          if (snapshot.totalBytes > 0 && onProgress) {
-            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-            onProgress(Math.round(progress));
-          }
-        },
-        (error) => {
-          console.error('[CourseStorageService] Upload failed:', error);
-          reject(new Error(`Failed to upload thumbnail: ${error.message}`));
-        },
-        async () => {
-          try {
-            const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-            resolve(downloadUrl);
-          } catch (err: any) {
-            reject(new Error(`Failed to retrieve download URL: ${err.message}`));
-          }
-        }
-      );
+      const reader = new FileReader();
+      reader.onload = () => {
+        onProgress?.(100);
+        resolve(String(reader.result || ''));
+      };
+      reader.onerror = () => reject(new Error('Failed to read local image file.'));
+      reader.readAsDataURL(file);
     });
   }
 
-  /**
-   * Deletes a course thumbnail from Firebase Storage if it is hosted on Firebase Storage.
-   * Ignores external URLs (e.g. Unsplash, local assets).
-   */
   async deleteCourseThumbnail(imageUrl?: string): Promise<boolean> {
-    if (!imageUrl || !storage) return false;
+    if (!imageUrl || !supabase) return false;
+    const marker = `/storage/v1/object/public/${STORAGE_BUCKETS.COURSE_ASSETS}/`;
+    const idx = imageUrl.indexOf(marker);
+    if (idx === -1) return false;
 
-    // Only delete if it's a Firebase Storage URL containing 'course-thumbnails'
-    const isFirebaseStorage =
-      imageUrl.includes('firebasestorage.googleapis.com') ||
-      imageUrl.includes('course-thumbnails');
-
-    if (!isFirebaseStorage) {
-      return false;
-    }
-
+    const objectPath = decodeURIComponent(imageUrl.slice(idx + marker.length));
     try {
-      // Decode full path from Firebase Storage URL
-      const storageRef = ref(storage, imageUrl);
-      await deleteObject(storageRef);
-      console.log(`[CourseStorageService] Cleaned up thumbnail from storage: ${imageUrl}`);
-      return true;
-    } catch (err: any) {
-      // Silently warn if object not found or already deleted
-      console.warn('[CourseStorageService] Thumbnail deletion note:', err?.message || err);
+      const { error } = await supabase.storage
+        .from(STORAGE_BUCKETS.COURSE_ASSETS)
+        .remove([objectPath]);
+      return !error;
+    } catch {
       return false;
     }
   }

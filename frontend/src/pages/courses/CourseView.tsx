@@ -424,8 +424,15 @@ export const CourseView: React.FC = () => {
           if (isModeLearn) {
             setIsLearningMode((prev) => (prev ? prev : true));
           }
+        } else if (!res.serverVerified) {
+          // Local / JSON fallback when enrollment backend is offline
+          const locallyEnrolled = courseService.isCourseEnrolled(targetCourseId, user.uid);
+          setIsEnrolled(locallyEnrolled);
+          if (locallyEnrolled && isModeLearn) {
+            setIsLearningMode(true);
+          }
         } else {
-          // STRICT ENFORCEMENT: Server says NOT ENROLLED
+          // Authoritative server explicitly confirmed NOT ENROLLED
           setIsEnrolled((prev) => (!prev ? prev : false));
           courseService.unenrollCourse(targetCourseId, user.uid);
           setIsLearningMode((prev) => (!prev ? prev : false));
@@ -441,21 +448,12 @@ export const CourseView: React.FC = () => {
             }
           }
         }
-      } catch (err) {
+      } catch {
         if (!isMounted) return;
-        setIsEnrolled((prev) => (!prev ? prev : false));
-        courseService.unenrollCourse(targetCourseId, user.uid);
-        setIsLearningMode((prev) => (!prev ? prev : false));
-        if (isModeLearn) {
-          setSearchParams((prevParams) => {
-            if (!prevParams.has('mode')) return prevParams;
-            const next = new URLSearchParams(prevParams);
-            next.delete('mode');
-            return next;
-          }, { replace: true });
-          if (isPaid) {
-            setCheckoutModalOpen(true);
-          }
+        const locallyEnrolled = courseService.isCourseEnrolled(targetCourseId, user.uid);
+        setIsEnrolled(locallyEnrolled);
+        if (locallyEnrolled && isModeLearn) {
+          setIsLearningMode(true);
         }
       }
     };
@@ -469,8 +467,8 @@ export const CourseView: React.FC = () => {
 
   const handleEnrollClick = () => {
     if (!user) {
-      toast.warning('🔒 Please sign in as a student to enroll in this course!');
-      navigate('/auth/login', { state: { from: location } });
+      toast.info('Please sign in to enroll in this course.');
+      navigate(`/auth/login?redirect=${encodeURIComponent(location.pathname)}`);
       return;
     }
     if (isPaid) {
@@ -494,8 +492,8 @@ export const CourseView: React.FC = () => {
 
   const handleStartLearning = () => {
     if (!user) {
-      toast.warning('🔒 Please sign in as a student to start learning this course!');
-      navigate('/auth/login', { state: { from: location } });
+      toast.info('Please sign in to start learning this course.');
+      navigate(`/auth/login?redirect=${encodeURIComponent(location.pathname)}`);
       return;
     }
     if (isAdminOrInstructor || isEnrolled) {

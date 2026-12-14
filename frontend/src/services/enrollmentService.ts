@@ -41,20 +41,24 @@ export class EnrollmentService {
     courseId: string,
     studentId: string,
     token?: string
-  ): Promise<{ isEnrolled: boolean; enrollment?: EnrollmentRecord }> {
+  ): Promise<{ isEnrolled: boolean; enrollment?: EnrollmentRecord; serverVerified?: boolean }> {
     try {
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
       if (studentId) headers['x-user-id'] = studentId;
 
       const res = await fetch(`${API_BASE_URL}/enrollments/${courseId}`, { headers });
+      if (!res.ok) {
+        return { isEnrolled: false, serverVerified: false };
+      }
       const data = await res.json();
       return {
         isEnrolled: Boolean(data.success && data.isEnrolled),
         enrollment: data.enrollment,
+        serverVerified: true,
       };
-    } catch (err) {
-      return { isEnrolled: false };
+    } catch {
+      return { isEnrolled: false, serverVerified: false };
     }
   }
 

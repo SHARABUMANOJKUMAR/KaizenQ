@@ -1,184 +1,297 @@
-import React, { useState } from 'react';
-import { Award, Copy, Printer, Share2, X, Check, Download } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Award, Copy, Printer, Share2, X, Check, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { Certificate } from '../../services/achievementService';
 import { useAuth } from '@/contexts/AuthContext';
+import { API_BASE_URL } from '@/config/api';
+import { supabase } from '@/lib/supabase';
 
 interface CertificatePreviewModalProps {
   certificate: Certificate;
   onClose: () => void;
 }
 
+const LOCAL_CERT_REGISTRY_KEY = 'kaizenq_certificates_registry_v1';
+
 export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = ({
   certificate,
-  onClose
+  onClose,
 }) => {
   const { user, userProfile } = useAuth();
   const [copied, setCopied] = useState(false);
-  const [sharing, setSharing] = useState(false);
 
-  // Dynamic student info fallback from auth context
-  const dynamicStudentName = 
-    certificate.studentName || 
-    userProfile?.name || 
-    user?.displayName || 
+  const dynamicStudentName =
+    certificate.studentName ||
+    userProfile?.fullName ||
+    userProfile?.name ||
+    user?.displayName ||
     'Student Learner';
 
-  const dynamicStudentId = 
-    certificate.studentId || 
-    (user?.uid ? 'STU-' + user.uid.substring(0, 6).toUpperCase() : 'STU-9901');
+  const dynamicStudentId =
+    certificate.studentId ||
+    (user?.uid ? 'STU-' + user.uid.substring(0, 6).toUpperCase() : 'STU-KAIZENQ');
 
-  // Dynamic course title fallback from course mapping or certificate
   const courseTitleMap: Record<string, string> = {
-    'course_linux_101': 'Linux Systems & Administration Mastery',
-    'course_git_101': 'Git & GitHub Pro',
-    'course_kubernetes_101': 'Kubernetes Engine Production Mastery',
-    'course_react_101': 'Modern React Architecture',
-    'course_c_101': 'Complete C Programming Masterclass',
-    'course_python_101': 'Python 3 Programming Specialization',
-    'course_java_101': 'Java SE 21 Enterprise Developer'
+    course_linux_101: 'Linux Systems & Administration Mastery',
+    'linux-systems-administration-mastery': 'Linux Systems & Administration Mastery',
+    'git-github-mastery': 'Git & GitHub Mastery',
+    'kubernetes-complete-course-beginner-to-advanced': 'Kubernetes Complete Course',
+    'react-js-complete-course': 'React JS Complete Course',
+    'c-programming': 'Complete C Programming Mastery',
+    'python-through-oops': 'Python Through OOPs',
+    'java-through-oops': 'Java Through OOPs',
   };
 
-  const dynamicCourseTitle = 
-    certificate.courseTitle || 
-    (certificate as any).courseName || 
-    courseTitleMap[certificate.courseId?.toLowerCase()] || 
-    'Mastering Enterprise Technology & Systems Architecture';
+  const dynamicCourseTitle =
+    certificate.courseTitle ||
+    (certificate as any).courseName ||
+    courseTitleMap[String(certificate.courseId || '').toLowerCase()] ||
+    'Engineering & Systems Mastery';
 
-  const dynamicDate = certificate.completionDate || new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const dynamicDate =
+    certificate.completionDate ||
+    new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const safeVerificationId = certificate.verificationId || '';
-  const verificationUrl = safeVerificationId
-    ? `/api/certificates/verify/${safeVerificationId}?studentId=${dynamicStudentId}`
-    : '';
+  const safeVerificationId =
+    certificate.verificationId ||
+    `KQ-${(certificate.courseId || 'CERT').slice(0, 6).toUpperCase()}-${dynamicStudentId}`;
 
-  const downloadUrl = safeVerificationId
-    ? `/api/certificates/download?certificateId=${safeVerificationId}&studentId=${dynamicStudentId}&studentName=${encodeURIComponent(dynamicStudentName)}&courseTitle=${encodeURIComponent(dynamicCourseTitle)}&completionDate=${encodeURIComponent(dynamicDate)}&courseId=${certificate.courseId}`
-    : '';
+  const verifyPath = `/verify-certificate/${encodeURIComponent(safeVerificationId)}`;
+  const shareUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}${verifyPath}` : verifyPath;
 
-  const previewUrl = safeVerificationId
-    ? `/api/certificates/preview?certificateId=${safeVerificationId}&studentId=${dynamicStudentId}&studentName=${encodeURIComponent(dynamicStudentName)}&courseTitle=${encodeURIComponent(dynamicCourseTitle)}&completionDate=${encodeURIComponent(dynamicDate)}&courseId=${certificate.courseId}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`
-    : '';
+  // Register certificate in local registry + Supabase + Java backend when opened
+  useEffect(() => {
+    const record = {
+      certificateId: safeVerificationId,
+      verificationId: safeVerificationId,
+      studentId: dynamicStudentId,
+      studentName: dynamicStudentName,
+      studentEmail: user?.email || '',
+      courseId: String(certificate.courseId || ''),
+      courseTitle: dynamicCourseTitle,
+      instructorName: certificate.instructorName || 'KaizenQ Academic Board',
+      completionDate: dynamicDate,
+      issueDate: dynamicDate,
+      status: 'VALID',
+    };
+
+    try {
+      const raw = localStorage.getItem(LOCAL_CERT_REGISTRY_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      const arr = Array.isArray(list) ? list : [];
+      if (!arr.some((c: any) => c.verificationId === safeVerificationId)) {
+        arr.unshift(record);
+        localStorage.setItem(LOCAL_CERT_REGISTRY_KEY, JSON.stringify(arr));
+      }
+    } catch {}
+
+    if (supabase && user?.uid) {
+      void Promise.resolve(
+        supabase.from('certificates').upsert(
+          {
+            verification_id: safeVerificationId,
+            user_id: user.uid,
+            course_id: String(certificate.courseId || '') || null,
+            student_name: dynamicStudentName,
+            course_title: dynamicCourseTitle,
+            issued_at: new Date().toISOString(),
+          },
+          { onConflict: 'verification_id' }
+        )
+      ).catch(() => {});
+    }
+
+    fetch(`${API_BASE_URL}/certificates/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(record),
+    }).catch(() => {});
+  }, [safeVerificationId, dynamicStudentId, dynamicStudentName, dynamicCourseTitle, dynamicDate, certificate.courseId, certificate.instructorName, user?.uid, user?.email]);
 
   const handleCopyId = async () => {
     try {
-      await navigator.clipboard.writeText(safeVerificationId || 'N/A');
+      await navigator.clipboard.writeText(safeVerificationId);
       setCopied(true);
-      toast.success('Certificate Verification ID copied!');
+      toast.success('Verification ID copied.');
       setTimeout(() => setCopied(false), 2000);
-    } catch (e) {
-      toast.error('Failed to copy ID.');
+    } catch {
+      toast.error('Failed to copy.');
     }
   };
 
-  const handleShare = () => {
-    setSharing(true);
-    setTimeout(() => {
-      setSharing(false);
-      toast.success('Shareable credential link generated & copied to clipboard!');
-      navigator.clipboard.writeText(verificationUrl).catch(() => {});
-    }, 1000);
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Verification link copied to clipboard.');
+    } catch {
+      toast.error('Unable to copy link.');
+    }
   };
 
-  const handlePrint = () => {
-    if (downloadUrl) {
-      window.open(downloadUrl, '_blank');
+  const handlePrintPdf = () => {
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>KaizenQ Certificate - ${dynamicStudentName}</title>
+  <style>
+    @page { size: landscape; margin: 12mm; }
+    body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; margin: 0; padding: 32px; background: #fff; color: #0f172a; }
+    .frame { border: 2px solid #cbd5e1; padding: 48px 56px; border-radius: 12px; text-align: center; max-width: 960px; margin: 0 auto; }
+    .eyebrow { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #4f46e5; font-weight: 700; }
+    h1 { font-size: 36px; margin: 12px 0 8px; }
+    .subtitle { font-size: 14px; color: #64748b; }
+    .name { font-size: 32px; font-weight: 800; color: #0f172a; margin: 28px 0 12px; border-bottom: 2px solid #e2e8f0; display: inline-block; padding: 0 28px 8px; }
+    .course { font-size: 20px; font-weight: 700; color: #4f46e5; margin: 12px 0 28px; }
+    .meta { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #475569; text-align: left; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="eyebrow">KaizenQ LMS &bull; Shaivika IT Technologies</div>
+    <h1>Certificate of Completion</h1>
+    <p class="subtitle">This certifies that</p>
+    <div class="name">${dynamicStudentName}</div>
+    <p class="subtitle">has successfully completed all modules and assessments for</p>
+    <div class="course">${dynamicCourseTitle}</div>
+    <div class="meta">
+      <div><strong>Issue Date:</strong><br />${dynamicDate}</div>
+      <div><strong>Issued By:</strong><br />${certificate.instructorName || 'KaizenQ Academic Board'}</div>
+      <div><strong>Verification ID:</strong><br />${safeVerificationId}</div>
+    </div>
+  </div>
+  <script>window.onload = function(){ window.print(); };</script>
+</body>
+</html>`;
+
+    const w = window.open('', '_blank');
+    if (w) {
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+    } else {
+      window.print();
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-200 select-none">
-      <div className="bg-slate-900 border border-slate-800 text-slate-100 rounded-3xl p-5 sm:p-8 max-w-5xl w-full shadow-2xl space-y-6 relative max-h-[95vh] flex flex-col justify-between font-['Sora']">
-        
+    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-4xl w-full shadow-lg space-y-5 font-['Sora']">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-950/80 border border-cyan-800 text-cyan-400 flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-heading font-black text-base sm:text-lg text-white">
-                Official Enterprise Credential
+              <h3 className="font-bold text-sm text-slate-950 dark:text-white">
+                Official Course Certificate
               </h3>
-              <p className="text-xs text-slate-400 font-medium">
-                Verified Certificate of Completion for <span className="text-cyan-300 font-bold">{dynamicStudentName}</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Issued to {dynamicStudentName} &bull; {dynamicStudentId}
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white cursor-pointer transition-all"
+            className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+            aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Certificate Preview Frame (Display PDF directly) */}
-        <div className="flex-1 flex items-center justify-center overflow-hidden bg-slate-950 border border-slate-800/80 rounded-2xl shadow-inner min-h-[450px] relative w-full h-full p-2">
-          {previewUrl ? (
-            <iframe
-              src={previewUrl}
-              className="w-full h-full min-h-[500px] rounded-xl border-none"
-              title="Certificate PDF Preview"
-            />
-          ) : (
-            <div className="text-slate-400 text-sm">Loading certificate preview...</div>
-          )}
+        {/* Clean Printable Certificate Canvas */}
+        <div className="bg-[#f8fafc] dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-xl p-8 sm:p-12 text-center space-y-6">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span className="font-bold tracking-widest uppercase text-indigo-600 dark:text-indigo-400">
+              KaizenQ LMS
+            </span>
+            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5" /> Verified Credential
+            </span>
+          </div>
+
+          <div className="space-y-2 pt-2">
+            <p className="text-xs uppercase tracking-widest text-slate-400 font-semibold">
+              Certificate of Completion
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white">
+              {dynamicStudentName}
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              has successfully completed the structured curriculum &amp; practical labs for
+            </p>
+            <p className="text-base sm:text-lg font-bold text-indigo-600 dark:text-indigo-400 pt-1">
+              {dynamicCourseTitle}
+            </p>
+          </div>
+
+          <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4 text-left text-xs">
+            <div>
+              <p className="text-[11px] text-slate-400 uppercase font-semibold">Issued By</p>
+              <p className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">
+                {certificate.instructorName || 'Shaivika IT Technologies'}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-slate-400 uppercase font-semibold">Completion Date</p>
+              <p className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{dynamicDate}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-slate-400 uppercase font-semibold">Verification ID</p>
+              <p className="font-mono font-bold text-slate-800 dark:text-slate-200 mt-0.5 truncate">
+                {safeVerificationId}
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Modal Controls Bar */}
-        <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="font-bold text-slate-400">Student ID: <span className="font-mono text-cyan-300">{dynamicStudentId}</span></span>
-            <span className="text-slate-600">•</span>
-            <span className="font-bold text-slate-400">Hash: <span className="font-mono text-white">{certificate.verificationId}</span></span>
+        {/* Footer Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleCopyId}
-              className="p-2 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-all cursor-pointer flex items-center gap-1.5 border border-slate-800"
-              title="Copy Certificate ID"
+              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
             >
-              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-              <span>{copied ? 'Copied' : 'Copy Hash'}</span>
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copied ? 'Copied ID' : 'Copy ID'}</span>
             </button>
+            <Link
+              to={verifyPath}
+              onClick={onClose}
+              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Verify Page</span>
+            </Link>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {(certificate.googleDriveLink || downloadUrl) && (
-              <a
-                href={certificate.googleDriveLink || downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-emerald-500/10"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download PDF</span>
-              </a>
-            )}
-
+          <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleShare}
-              disabled={sharing}
-              className="py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl flex items-center gap-2 transition-all cursor-pointer disabled:opacity-40"
+              className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
             >
-              {sharing ? (
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <Share2 className="w-4 h-4 text-cyan-400" />
-              )}
-              <span>Share Credentials</span>
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Copy Link</span>
             </button>
 
             <button
-              onClick={handlePrint}
-              className="py-2.5 px-5 bg-linear-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-sky-500/20"
+              type="button"
+              onClick={handlePrintPdf}
+              className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Printer className="w-4 h-4 fill-current" />
-              <span>Print A4 Certificate / Save PDF</span>
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print / Save PDF</span>
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );

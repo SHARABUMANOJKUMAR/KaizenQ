@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Briefcase,
   CheckCircle2,
@@ -10,33 +10,49 @@ import {
   Globe,
   Send,
   Loader2,
-  Award,
   Video,
   FileCheck,
   ChevronRight,
-  Sparkles,
   Copy,
   Check,
   XCircle,
   RotateCcw,
+  Search,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Link } from 'react-router-dom';
 import {
   internshipService,
+  getDeletedOpportunityIds,
+  type Internship,
+  type InternshipDetail,
   type InternshipApplication,
   type InternshipEnrollment,
-  type InternshipCertificate,
 } from '@/services/internshipService';
+import { DEFAULT_CAREER_OPENINGS } from '@/services/careersService';
+import { InternshipCard } from '@/components/careers/InternshipCard';
+import { InternshipApplyModal } from '@/components/careers/InternshipApplyModal';
+import { InternshipDetailModal } from '@/components/careers/InternshipDetailModal';
 
 export const StudentInternshipsTab: React.FC = () => {
+  const [openInternships, setOpenInternships] = useState<Internship[]>(() => {
+    const deletedIds = new Set(getDeletedOpportunityIds());
+    return DEFAULT_CAREER_OPENINGS.filter((o) => !deletedIds.has(o.id));
+  });
   const [applications, setApplications] = useState<InternshipApplication[]>([]);
   const [enrollments, setEnrollments] = useState<InternshipEnrollment[]>([]);
-  const [certificates, setCertificates] = useState<InternshipCertificate[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Active sub-tab
-  const [activeSubTab, setActiveSubTab] = useState<'applications' | 'enrollments' | 'certificates'>('applications');
+  // Active sub-tab: Open Internships, Submitted, Approved & Active
+  const [activeSubTab, setActiveSubTab] = useState<'open' | 'applications' | 'enrollments'>('open');
+
+  // Open internships filters & modals
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDomain, setSelectedDomain] = useState('ALL');
+  const [selectedMode, setSelectedMode] = useState('ALL');
+  const [selectedInternshipForApply, setSelectedInternshipForApply] = useState<Internship | null>(null);
+  const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+  const [selectedInternshipDetail, setSelectedInternshipDetail] = useState<InternshipDetail | Internship | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   // Task submission form state
   const [submittingTaskId, setSubmittingTaskId] = useState<string | null>(null);
@@ -54,20 +70,19 @@ export const StudentInternshipsTab: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [apps, enrs, certs] = await Promise.all([
+      const [openData, apps, enrs] = await Promise.all([
+        internshipService.getOpenInternships({ size: 50 }).catch(() => null),
         internshipService.getMyApplications().catch(() => []),
         internshipService.getMyEnrollments().catch(() => []),
-        internshipService.getMyCertificates().catch(() => []),
       ]);
+      if (openData && Array.isArray(openData.content) && openData.content.length > 0) {
+        setOpenInternships(openData.content);
+      } else {
+        const deletedIds = new Set(getDeletedOpportunityIds());
+        setOpenInternships(DEFAULT_CAREER_OPENINGS.filter((o) => !deletedIds.has(o.id)));
+      }
       setApplications(apps || []);
       setEnrollments(enrs || []);
-      setCertificates(certs || []);
-
-      if (enrs && enrs.length > 0) {
-        setActiveSubTab('enrollments');
-      } else if (apps && apps.length > 0) {
-        setActiveSubTab('applications');
-      }
     } catch (err) {
       console.error('Failed to load student internship data:', err);
     } finally {
@@ -78,6 +93,49 @@ export const StudentInternshipsTab: React.FC = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  const domains = useMemo(() => {
+    const set = new Set<string>();
+    openInternships.forEach((i) => {
+      if (i.domain) set.add(i.domain);
+    });
+    return Array.from(set).sort();
+  }, [openInternships]);
+
+  const filteredOpenInternships = useMemo(() => {
+    let list = [...openInternships];
+    if (selectedDomain !== 'ALL') {
+      list = list.filter((i) => i.domain === selectedDomain);
+    }
+    if (selectedMode !== 'ALL') {
+      list = list.filter((i) => (i.internshipType || '').toUpperCase() === selectedMode);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter(
+        (i) =>
+          i.title.toLowerCase().includes(q) ||
+          (i.domain && i.domain.toLowerCase().includes(q)) ||
+          (i.requiredSkills && i.requiredSkills.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }, [openInternships, selectedDomain, selectedMode, searchQuery]);
+
+  const handleOpenApply = (intern: Internship | null) => {
+    setSelectedInternshipForApply(intern);
+    setIsApplyModalOpen(true);
+  };
+
+  const handleOpenDetail = async (intern: Internship) => {
+    try {
+      const detail = await internshipService.getInternshipDetail(intern.slug || intern.id);
+      setSelectedInternshipDetail(detail || intern);
+    } catch {
+      setSelectedInternshipDetail(intern);
+    }
+    setIsDetailModalOpen(true);
+  };
 
   const handleCopyRef = (refNo: string) => {
     navigator.clipboard.writeText(refNo);
@@ -195,81 +253,159 @@ export const StudentInternshipsTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-linear-to-r from-blue-600 via-indigo-600 to-cyan-600 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.15),transparent)] pointer-events-none" />
-        <div className="max-w-2xl space-y-2 relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-bold uppercase tracking-wider text-white">
-            <Briefcase className="w-3.5 h-3.5" />
-            <span>Career & Internship Workspace</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-            My Internship Applications & Milestones
-          </h2>
-          <p className="text-xs sm:text-sm text-blue-100 leading-relaxed">
-            Track your applied roles, interview schedules, weekly deliverable submissions, and verified credentials.
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading font-bold text-2xl text-slate-900 dark:text-white tracking-tight">
+            Internships
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+            Browse open cohorts, track submitted applications, and complete approved milestones
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => handleOpenApply(null)}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+        >
+          <Briefcase className="w-3.5 h-3.5" />
+          <span>General Application</span>
+        </button>
       </div>
 
-      {/* Sub Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 text-xs font-bold">
+      {/* Category Tabs (Open, Submitted, Approved & Active) */}
+      <div className="flex flex-wrap items-center gap-1.5 sm:inline-flex sm:p-1 sm:rounded-full sm:bg-slate-100 sm:dark:bg-zinc-900 sm:border sm:border-slate-200 sm:dark:border-zinc-800 max-w-full">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('open')}
+          className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border sm:border-0 ${
+            activeSubTab === 'open'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+              : 'bg-white dark:bg-zinc-900 sm:bg-transparent border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          Open Internships ({openInternships.length})
+        </button>
+
         <button
           type="button"
           onClick={() => setActiveSubTab('applications')}
-          className={`px-4 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border sm:border-0 ${
             activeSubTab === 'applications'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+              : 'bg-white dark:bg-zinc-900 sm:bg-transparent border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <span>Submitted Applications</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">{applications.length}</span>
+          Submitted ({applications.length})
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSubTab('enrollments')}
-          className={`px-4 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border sm:border-0 ${
             activeSubTab === 'enrollments'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+              : 'bg-white dark:bg-zinc-900 sm:bg-transparent border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <span>Active Learning & Tasks</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">{enrollments.length}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('certificates')}
-          className={`px-4 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
-            activeSubTab === 'certificates'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <span>Issued Certificates</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">{certificates.length}</span>
+          Approved &amp; Active ({enrollments.length})
         </button>
       </div>
 
-      {/* 1. Applications Sub-Tab */}
+      {/* 0. Open Internships Sub-Tab */}
+      {activeSubTab === 'open' && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search open internships by role, domain, or skill..."
+                className="w-full h-9 pl-9 pr-4 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+              <select
+                value={selectedDomain}
+                onChange={(e) => setSelectedDomain(e.target.value)}
+                aria-label="Filter by domain"
+                className="w-full sm:w-auto min-w-0 h-9 px-3 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-300 focus:outline-hidden focus:border-indigo-500 cursor-pointer truncate"
+              >
+                <option value="ALL">All Domains</option>
+                {domains.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedMode}
+                onChange={(e) => setSelectedMode(e.target.value)}
+                aria-label="Filter by mode"
+                className="w-full sm:w-auto min-w-0 h-9 px-3 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-300 focus:outline-hidden focus:border-indigo-500 cursor-pointer truncate"
+              >
+                <option value="ALL">All Modes</option>
+                <option value="REMOTE">Remote</option>
+                <option value="HYBRID">Hybrid</option>
+                <option value="ONSITE">Onsite</option>
+              </select>
+            </div>
+          </div>
+
+          {filteredOpenInternships.length === 0 ? (
+            <div className="p-10 text-center bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 space-y-2">
+              <Briefcase className="w-8 h-8 text-slate-400 mx-auto" />
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                No matching internships found
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedDomain('ALL');
+                  setSelectedMode('ALL');
+                }}
+                className="mt-1 px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredOpenInternships.map((internship) => (
+                <InternshipCard
+                  key={internship.id}
+                  internship={internship}
+                  onApply={handleOpenApply}
+                  onViewDetails={handleOpenDetail}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 1. Submitted Applications Sub-Tab */}
       {activeSubTab === 'applications' && (
         <div className="space-y-4">
           {applications.length === 0 ? (
-            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
               <Briefcase className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
-              <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">No applications yet</h4>
+              <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">No submitted applications yet</h4>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Explore our active career and internship openings across Full Stack, AI, Java, Cloud, and QA to gain hands-on production experience.
+                Apply to any open internship cohort to track review updates and interview schedules here.
               </p>
-              <Link
-                to="/careers"
-                className="inline-block mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold"
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('open')}
+                className="inline-block mt-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
               >
-                Explore Opportunities
-              </Link>
+                Browse Open Internships
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">
@@ -411,11 +547,11 @@ export const StudentInternshipsTab: React.FC = () => {
       {activeSubTab === 'enrollments' && (
         <div className="space-y-6">
           {enrollments.length === 0 ? (
-            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <Sparkles className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
-              <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">No active enrollment</h4>
+            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <CheckCircle2 className="w-9 h-9 text-slate-300 dark:text-slate-700 mx-auto" />
+              <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">No approved internships yet</h4>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Once your submitted application is reviewed and shortlisted by our mentors, your weekly project tasks will be unlocked here.
+                Once a submitted application is approved by mentors, your weekly project deliverables and tasks will appear here.
               </p>
             </div>
           ) : (
@@ -611,60 +747,32 @@ export const StudentInternshipsTab: React.FC = () => {
         </div>
       )}
 
-      {/* 3. Certificates Sub-Tab */}
-      {activeSubTab === 'certificates' && (
-        <div className="space-y-4">
-          {certificates.length === 0 ? (
-            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <Award className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
-              <h4 className="font-bold text-sm text-slate-800 dark:text-slate-200">No certificates issued yet</h4>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Complete all weekly deliverables and pass your final evaluation to unlock your verified credential.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {certificates.map((cert) => (
-                <div
-                  key={cert.id}
-                  className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                      Verified Credential
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      {cert.certificateNumber}
-                    </span>
-                  </div>
+      {/* ─── APPLY & DETAIL MODALS ─── */}
+      <InternshipApplyModal
+        internship={selectedInternshipForApply}
+        isOpen={isApplyModalOpen}
+        onClose={() => {
+          setIsApplyModalOpen(false);
+          setSelectedInternshipForApply(null);
+        }}
+        onSuccess={() => {
+          loadData();
+          setActiveSubTab('applications');
+        }}
+      />
 
-                  <div>
-                    <h4 className="font-bold text-base text-slate-900 dark:text-white">
-                      {cert.internshipTitle}
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Awarded to <strong className="text-slate-800 dark:text-slate-200">{cert.studentName}</strong> for successful completion of the {cert.duration} program.
-                    </p>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                    <span className="text-xs text-slate-400">
-                      Issued: {new Date(cert.issueDate).toLocaleDateString()}
-                    </span>
-                    <Link
-                      to={`/verify-certificate/${cert.certificateNumber}`}
-                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5"
-                    >
-                      <span>Verify Credential</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <InternshipDetailModal
+        internship={selectedInternshipDetail}
+        isOpen={isDetailModalOpen}
+        onClose={() => {
+          setIsDetailModalOpen(false);
+          setSelectedInternshipDetail(null);
+        }}
+        onApply={(intern) => {
+          setIsDetailModalOpen(false);
+          handleOpenApply(intern);
+        }}
+      />
 
       {/* ─── WITHDRAW CONFIRMATION MODAL ─── */}
       {withdrawingApp && (

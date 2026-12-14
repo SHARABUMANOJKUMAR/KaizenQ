@@ -1,294 +1,468 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  BookOpen,
+  Clock,
+  GraduationCap,
+  Search,
+  Star,
+  RotateCcw,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import type { ICourse, CourseLevel } from '../../../../shared/types/course';
 import { courseService } from '../../services/courseService';
 import { useCourses } from '../../contexts/CourseContext';
-import { CourseHeader } from '../../components/courses/CourseHeader';
-import { CourseGrid } from '../../components/courses/CourseGrid';
-import { CourseList } from '../../components/courses/CourseList';
-import { CategoryFilter } from '../../components/courses/CategoryFilter';
-import { LevelFilter } from '../../components/courses/LevelFilter';
-import { SearchBar } from '../../components/courses/SearchBar';
-import { Pagination } from '../../components/courses/Pagination';
-import { EmptyState } from '../../components/courses/EmptyState';
-import { LoadingSkeleton } from '../../components/courses/LoadingSkeleton';
-import { LayoutGrid, List as ListIcon, Star, Flame, PlayCircle, CheckCircle2, Sparkles } from 'lucide-react';
-import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { SEOHead } from '../../components/seo/SEOHead';
+import { getOptimizedImageUrl } from '@/utils/imageOptimizer';
 
-// ─── Quick Filter Tabs ───────────────────────────────────────────────────────
-type QuickFilter = 'all' | 'recommended' | 'trending' | 'continue' | 'completed' | 'new';
+const CheckoutModal = React.lazy(() =>
+  import('../../components/courses/CheckoutModal').then((m) => ({ default: m.CheckoutModal }))
+);
 
-const quickFilters: { id: QuickFilter; label: string; icon: React.ElementType }[] = [
-  { id: 'all',         label: 'All Courses',  icon: Sparkles     },
-  { id: 'recommended', label: 'Recommended',  icon: Star         },
-  { id: 'trending',    label: 'Trending',     icon: Flame        },
-  { id: 'continue',    label: 'Continue',     icon: PlayCircle   },
-  { id: 'completed',   label: 'Completed',    icon: CheckCircle2 },
-  { id: 'new',         label: 'New',          icon: Sparkles     },
-];
-// ────────────────────────────────────────────────────────────────────────────
+type CourseTab = 'all' | 'systems' | 'fullstack' | 'free';
+
+const getCourseImage = (course: any): string => {
+  const rawThumb =
+    course.thumbnail ||
+    course.thumbnailUrl ||
+    course.imageUrl ||
+    course.image ||
+    course.coverImage ||
+    course.banner;
+  if (rawThumb && typeof rawThumb === 'string' && rawThumb.trim() !== '' && !rawThumb.includes('placeholder')) {
+    return rawThumb;
+  }
+  const t = (course.title || '').toLowerCase();
+  const cat = (course.category || '').toLowerCase();
+  if (t.includes('linux') || cat.includes('linux')) return '/assets/images/linux_course_thumbnail.webp';
+  if (t.includes('git') || t.includes('github')) return '/assets/images/github_course_banner.webp';
+  if (t.includes('c programming') || t.includes('c language')) return '/assets/images/c_course_thumbnail.webp';
+  if (t.includes('python')) return '/assets/images/python_course_thumbnail.webp';
+  if (t.includes('java')) return '/assets/images/java_course_thumbnail.webp';
+  if (t.includes('react') || t.includes('web') || t.includes('javascript'))
+    return 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&fit=crop&w=500&fm=webp&q=80';
+  if (t.includes('devops') || t.includes('cloud') || t.includes('kubernetes'))
+    return 'https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?auto=format&fit=crop&w=500&fm=webp&q=80';
+  return 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=500&fm=webp&q=80';
+};
 
 export const CoursesList: React.FC = () => {
   const { courses: contextCourses, refreshCourses } = useCourses();
-  const { user, loading: authLoading } = useAuth();
+  const [contextLoading, setContextLoading] = useState(true);
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const activeUserId = user?.uid || 'default_student';
 
-  // Protect full courses view: Require login
-  useEffect(() => {
-    if (!authLoading && !user) {
-      toast.info('Please sign in to view all courses.');
-      navigate('/auth/login?redirect=/courses', { replace: true });
-    }
-  }, [user, authLoading, navigate]);
+  const [activeTab, setActiveTab] = useState<CourseTab>('all');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [selectedLevel, setSelectedLevel] = useState<CourseLevel | 'ALL'>('ALL');
+  const [selectedPrice, setSelectedPrice] = useState<'ALL' | 'FREE' | 'PAID'>('ALL');
+  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'rating'>('featured');
 
-  const [courses, setCourses] = useState<ICourse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedLevel, setSelectedLevel] = useState<CourseLevel | 'all'>('all');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
-
-  const categories = React.useMemo(() => {
-    const set = new Set<string>();
-    contextCourses
-      .filter((c) => (c.status || '').toLowerCase() === 'published')
-      .forEach((c) => {
-        if (c.category) set.add(c.category);
-      });
-    return ['All', ...Array.from(set)];
-  }, [contextCourses]);
-
-  const applyQuickFilter = (list: ICourse[], filter: QuickFilter): ICourse[] => {
-    if (filter === 'all') return list;
-
-    if (filter === 'recommended') {
-      return list.filter((c) => c.rating >= 4.5);
-    }
-    if (filter === 'trending') {
-      return [...list].sort((a, b) => b.enrollmentCount - a.enrollmentCount);
-    }
-    if (filter === 'new') {
-      return [...list].sort((a, b) => {
-        const aDate = (a as any).createdAt ? new Date((a as any).createdAt).getTime() : 0;
-        const bDate = (b as any).createdAt ? new Date((b as any).createdAt).getTime() : 0;
-        return bDate - aDate;
-      });
-    }
-    if (filter === 'continue') {
-      return list.filter((c) => {
-        const cp = courseService.getCourseCheckpoint(c.id, activeUserId);
-        return cp && cp.progressPercent > 0 && cp.progressPercent < 100;
-      });
-    }
-    if (filter === 'completed') {
-      return list.filter((c) => {
-        const cp = courseService.getCourseCheckpoint(c.id, activeUserId);
-        return cp && cp.progressPercent >= 100;
-      });
-    }
-    return list;
-  };
-
-  const fetchCourses = useCallback(() => {
-    setLoading(true);
-    try {
-      // 1. Normalize all courses from context to ICourse
-      let list = contextCourses.map((c) => courseService.normalizeCourseToICourse(c));
-
-      // 2. Filter by status (published only for students)
-      list = list.filter((c) => c.status === 'published');
-
-      // 3. Filter by category
-      if (selectedCategory && selectedCategory !== 'All') {
-        const selectedCat = selectedCategory.toLowerCase();
-        list = list.filter((c) => {
-          if (!c.category) return false;
-          return c.category.toLowerCase() === selectedCat;
-        });
-      }
-
-      // 4. Filter by level
-      if (selectedLevel && selectedLevel !== 'all') {
-        list = list.filter((c) => c.level === selectedLevel || c.level === 'all_levels');
-      }
-
-      // 5. Filter by search
-      if (search) {
-        const term = search.toLowerCase();
-        list = list.filter(
-          (c) =>
-            c.title.toLowerCase().includes(term) ||
-            (c.shortDescription && c.shortDescription.toLowerCase().includes(term)) ||
-            (c.description && c.description.toLowerCase().includes(term)) ||
-            c.category.toLowerCase().includes(term) ||
-            (c.skills && c.skills.some((s) => s.toLowerCase().includes(term)))
-        );
-      }
-
-      // 6. Apply quick filter (tab)
-      list = applyQuickFilter(list, quickFilter);
-
-      // 7. Paginate
-      const limit = 12;
-      const total = list.length;
-      const totalPagesCalc = Math.ceil(total / limit) || 1;
-      const paginated = list.slice((page - 1) * limit, page * limit);
-
-      setCourses(paginated);
-      setTotalPages(totalPagesCalc);
-    } catch (err) {
-      toast.error('Failed to load courses.');
-    } finally {
-      setLoading(false);
-    }
-  }, [contextCourses, search, selectedCategory, selectedLevel, page, quickFilter, activeUserId]);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [checkoutCourses, setCheckoutCourses] = useState<{ id: string; title: string }[]>([]);
+  const [checkoutPrice, setCheckoutPrice] = useState(0);
 
   useEffect(() => {
-    refreshCourses();
+    refreshCourses().finally(() => setContextLoading(false));
   }, []);
 
   useEffect(() => {
-    fetchCourses();
-  }, [fetchCourses]);
+    const q = searchParams.get('q') || '';
+    setSearchQuery(q);
+  }, [searchParams]);
 
-  useEffect(() => {
-    const handleUpdated = () => {
-      refreshCourses();
-      fetchCourses();
-    };
-    window.addEventListener('shaivika_courses_updated', handleUpdated);
-    window.addEventListener('storage', handleUpdated);
-    return () => {
-      window.removeEventListener('shaivika_courses_updated', handleUpdated);
-      window.removeEventListener('storage', handleUpdated);
-    };
-  }, [refreshCourses, fetchCourses]);
+  const publishedCourses: ICourse[] = useMemo(() => {
+    return contextCourses
+      .map((c) => courseService.normalizeCourseToICourse(c))
+      .filter((c) => (c.status || '').toLowerCase() === 'published');
+  }, [contextCourses]);
 
-  const handleReset = () => {
-    setSearch('');
-    setSelectedCategory('All');
-    setSelectedLevel('all');
-    setQuickFilter('all');
-    setPage(1);
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    publishedCourses.forEach((c) => {
+      if (c.category) set.add(c.category);
+    });
+    return Array.from(set).sort();
+  }, [publishedCourses]);
+
+  const filteredCourses = useMemo(() => {
+    let list = [...publishedCourses];
+
+    if (activeTab === 'free') {
+      list = list.filter((c) => (c.price ?? 199) === 0);
+    } else if (activeTab === 'systems') {
+      list = list.filter((c) => {
+        const hay = `${c.category || ''} ${c.title}`.toLowerCase();
+        return hay.includes('linux') || hay.includes('kubernetes') || hay.includes('git') || hay.includes('cloud');
+      });
+    } else if (activeTab === 'fullstack') {
+      list = list.filter((c) => {
+        const hay = `${c.category || ''} ${c.title}`.toLowerCase();
+        return (
+          hay.includes('react') ||
+          hay.includes('node') ||
+          hay.includes('web') ||
+          hay.includes('java') ||
+          hay.includes('python') ||
+          hay.includes('javascript') ||
+          hay.includes('database')
+        );
+      });
+    }
+
+    if (selectedCategory !== 'ALL') {
+      list = list.filter((c) => c.category === selectedCategory);
+    }
+
+    if (selectedLevel !== 'ALL') {
+      list = list.filter((c) => (c.level || 'all_levels') === selectedLevel || c.level === 'all_levels');
+    }
+
+    if (selectedPrice === 'FREE') {
+      list = list.filter((c) => (c.price ?? 199) === 0);
+    } else if (selectedPrice === 'PAID') {
+      list = list.filter((c) => (c.price ?? 199) > 0);
+    }
+
+    if (searchQuery.trim()) {
+      const term = searchQuery.toLowerCase().trim();
+      list = list.filter(
+        (c) =>
+          c.title.toLowerCase().includes(term) ||
+          (c.shortDescription && c.shortDescription.toLowerCase().includes(term)) ||
+          (c.description && c.description.toLowerCase().includes(term)) ||
+          (c.category && c.category.toLowerCase().includes(term))
+      );
+    }
+
+    if (sortBy === 'price-asc') {
+      list.sort((a, b) => (a.price ?? 199) - (b.price ?? 199));
+    } else if (sortBy === 'rating') {
+      list.sort((a, b) => (b.rating || 4.8) - (a.rating || 4.8));
+    }
+
+    return list;
+  }, [publishedCourses, activeTab, selectedCategory, selectedLevel, selectedPrice, searchQuery, sortBy]);
+
+  const handleResetFilters = () => {
+    setActiveTab('all');
+    setSearchQuery('');
+    setSelectedCategory('ALL');
+    setSelectedLevel('ALL');
+    setSelectedPrice('ALL');
+    setSortBy('featured');
   };
 
-  // Total non-paginated count for header badge
-  const totalCourseCount = contextCourses.filter(
-    (c) => (c.status || '').toLowerCase() === 'published'
-  ).length;
+  const hasActiveFilter =
+    activeTab !== 'all' ||
+    selectedCategory !== 'ALL' ||
+    selectedLevel !== 'ALL' ||
+    selectedPrice !== 'ALL' ||
+    searchQuery.trim() !== '';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 font-sans transition-colors duration-300">
-      <SEOHead 
-        title="Online Courses & Skill Development"
-        description="Explore Kaizen Q's premium online courses in Artificial Intelligence, Python, Data Science, and Career Skills. Learn technology online with practical courses."
-        keywords="online courses, AI courses, learn technology online, Python course, skill development courses"
+    <div className="space-y-6">
+      <SEOHead
+        title="Courses — KaizenQ"
+        description="Explore engineering courses in Systems, Databases, Web Development, Java, Python, React, and Cloud on KaizenQ."
       />
 
-      {/* ── Page Header ──────────────────────────────────────────────────────── */}
-      <CourseHeader
-        title="My Courses"
-        description="Continue where you left off, explore new tracks, or browse the full catalog."
-        courseCount={totalCourseCount}
-        breadcrumbs={[
-          { label: 'Dashboard', path: '/dashboard' },
-          { label: 'My Courses' },
-        ]}
-      />
+      <div className="space-y-0.5">
+        <h1 className="text-2xl font-bold text-slate-950 dark:text-white tracking-tight">
+          Courses
+        </h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Explore structured engineering courses and full module syllabi
+        </p>
+      </div>
 
-      {/* ── Quick Filter Tabs ─────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-        {quickFilters.map((f) => {
-          const Icon = f.icon;
-          const isActive = quickFilter === f.id;
-          return (
+      {/* Filter Row 1: Segmented Tabs + Search */}
+      <div className="space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 sm:inline-flex sm:p-1 sm:rounded-full sm:bg-slate-100 sm:dark:bg-slate-900 sm:border sm:border-slate-200 sm:dark:border-slate-800 sm:w-fit max-w-full">
             <button
-              key={f.id}
-              onClick={() => { setQuickFilter(f.id); setPage(1); }}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer border ${
-                isActive
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20'
-                  : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-400 hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400 dark:hover:border-indigo-700'
+              type="button"
+              onClick={() => setActiveTab('all')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border sm:border-0 ${
+                activeTab === 'all'
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 sm:bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              {f.label}
+              All Courses ({publishedCourses.length})
             </button>
-          );
-        })}
-      </div>
-
-      {/* ── Search, Level, View Controls ─────────────────────────────────────── */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-4 shadow-sm space-y-3">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="w-full sm:w-80">
-            <SearchBar value={search} onChange={(val) => { setSearch(val); setPage(1); }} />
+            <button
+              type="button"
+              onClick={() => setActiveTab('systems')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border sm:border-0 ${
+                activeTab === 'systems'
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 sm:bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Systems &amp; Cloud
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('fullstack')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border sm:border-0 ${
+                activeTab === 'fullstack'
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 sm:bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Full-Stack &amp; Core
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('free')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border sm:border-0 ${
+                activeTab === 'free'
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 sm:bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Free Tracks
+            </button>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            <LevelFilter selectedLevel={selectedLevel} onSelectLevel={(lvl) => { setSelectedLevel(lvl); setPage(1); }} />
-
-            <div className="flex items-center gap-0.5 p-1 rounded-xl bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700">
-              <button
-                onClick={() => setViewMode('grid')}
-                className={`p-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === 'grid'
-                    ? 'bg-white dark:bg-zinc-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                    : 'text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-300'
-                }`}
-                title="Grid View"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setViewMode('list')}
-                className={`p-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === 'list'
-                    ? 'bg-white dark:bg-zinc-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                    : 'text-slate-400 dark:text-zinc-500 hover:text-slate-700 dark:hover:text-zinc-300'
-                }`}
-                title="List View"
-              >
-                <ListIcon className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <CategoryFilter
-          categories={categories}
-          selectedCategory={selectedCategory}
-          onSelectCategory={(cat) => { setSelectedCategory(cat); setPage(1); }}
-        />
-      </div>
-
-      {/* ── Course Grid / List / Empty ────────────────────────────────────────── */}
-      {loading ? (
-        <LoadingSkeleton count={6} />
-      ) : courses.length === 0 ? (
-        <EmptyState onReset={handleReset} />
-      ) : (
-        <div className="space-y-8">
-          {viewMode === 'grid' ? (
-            <CourseGrid courses={courses} />
-          ) : (
-            <CourseList courses={courses} />
-          )}
-
-          {totalPages > 1 && (
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              onPageChange={(p) => setPage(p)}
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search courses..."
+              className="w-full h-9 pl-9 pr-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
             />
-          )}
+          </div>
         </div>
+
+        {/* Filter Row 2: Pill Dropdowns + Sort */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              aria-label="Filter by category"
+              className="w-full sm:w-auto min-w-0 h-8 px-3 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-indigo-500 cursor-pointer truncate"
+            >
+              <option value="ALL">Category: All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedLevel}
+              onChange={(e) => setSelectedLevel(e.target.value as CourseLevel | 'ALL')}
+              aria-label="Filter by level"
+              className="w-full sm:w-auto min-w-0 h-8 px-3 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-indigo-500 cursor-pointer truncate"
+            >
+              <option value="ALL">Level: All Levels</option>
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+              <option value="all_levels">All Levels</option>
+            </select>
+
+            <select
+              value={selectedPrice}
+              onChange={(e) => setSelectedPrice(e.target.value as 'ALL' | 'FREE' | 'PAID')}
+              aria-label="Filter by pricing"
+              className="w-full sm:w-auto min-w-0 h-8 px-3 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-indigo-500 cursor-pointer truncate"
+            >
+              <option value="ALL">Price: All Pricing</option>
+              <option value="PAID">Paid Courses</option>
+              <option value="FREE">Free Courses</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'featured' | 'price-asc' | 'rating')}
+              aria-label="Sort courses"
+              className="w-full sm:w-auto sm:hidden min-w-0 h-8 px-3 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-indigo-500 cursor-pointer truncate"
+            >
+              <option value="featured">Sort: Featured</option>
+              <option value="rating">Sort: Highest Rated</option>
+              <option value="price-asc">Sort: Price Low to High</option>
+            </select>
+
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="col-span-2 sm:col-span-1 h-8 px-3 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 inline-flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'featured' | 'price-asc' | 'rating')}
+            aria-label="Sort courses desktop"
+            className="hidden sm:block h-8 px-3 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-indigo-500 cursor-pointer shrink-0"
+          >
+            <option value="featured">Sort: Featured</option>
+            <option value="rating">Sort: Highest Rated</option>
+            <option value="price-asc">Sort: Price Low to High</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Course Cards Grid */}
+      {contextLoading && publishedCourses.length === 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div
+              key={n}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+            >
+              <div className="h-40 rounded-lg bg-slate-100 dark:bg-slate-800" />
+              <div className="h-4 w-1/3 rounded bg-slate-100 dark:bg-slate-800" />
+              <div className="h-5 w-4/5 rounded bg-slate-100 dark:bg-slate-800" />
+            </div>
+          ))}
+        </div>
+      ) : filteredCourses.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-16 px-6 text-center space-y-3">
+          <GraduationCap className="w-10 h-10 text-slate-400 mx-auto" />
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            No courses found matching your criteria
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+            Try adjusting your category, level, or pricing filters to view available courses.
+          </p>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="mt-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredCourses.map((course) => {
+            const price = course.price ?? 199;
+            const courseId = course.id || course.slug;
+            const courseUrl = user
+              ? `/dashboard/course/${course.slug || courseId}`
+              : `/courses/${course.slug || courseId}`;
+            const isEnrolled = user ? courseService.isCourseEnrolled(String(course.id), activeUserId) : false;
+
+            return (
+              <div
+                key={courseId}
+                className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+              >
+                <div>
+                  <Link
+                    to={courseUrl}
+                    className="block h-40 bg-slate-100 dark:bg-slate-800 overflow-hidden relative"
+                  >
+                    <img
+                      src={getOptimizedImageUrl(getCourseImage(course), { width: 520, quality: 80 })}
+                      alt={course.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+
+                  <div className="p-4 space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                        {course.category || 'Engineering'}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {course.duration || '20 hrs'}
+                      </span>
+                    </div>
+
+                    <Link
+                      to={courseUrl}
+                      className="block text-sm font-bold text-slate-950 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 leading-snug line-clamp-2 transition-colors"
+                    >
+                      {course.title}
+                    </Link>
+
+                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                      {course.shortDescription || course.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-slate-950 dark:text-white">
+                      {price === 0 ? 'Free' : `₹${price}`}
+                    </span>
+                    <span className="text-[11px] text-amber-500 inline-flex items-center gap-0.5 font-semibold">
+                      <Star className="w-3 h-3 fill-current" />
+                      {(course.rating || 4.8).toFixed(1)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to={courseUrl}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+                    >
+                      <BookOpen className="w-3 h-3" />
+                      Syllabus
+                    </Link>
+                    {isEnrolled ? (
+                      <Link
+                        to={`/dashboard/course/${course.slug || courseId}?mode=learn`}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                      >
+                        Continue
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!user) {
+                            toast.info('Please sign in to enroll in this course.');
+                            navigate(`/auth/login?redirect=${encodeURIComponent(`/courses/${course.slug || courseId}`)}`);
+                            return;
+                          }
+                          setCheckoutCourses([{ id: courseId, title: course.title }]);
+                          setCheckoutPrice(price);
+                          setIsCheckoutOpen(true);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Enroll
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {isCheckoutOpen && (
+        <React.Suspense fallback={null}>
+          <CheckoutModal
+            isOpen={isCheckoutOpen}
+            onClose={() => setIsCheckoutOpen(false)}
+            courses={checkoutCourses}
+            totalPrice={checkoutPrice}
+          />
+        </React.Suspense>
       )}
     </div>
   );

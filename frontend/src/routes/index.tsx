@@ -62,8 +62,8 @@ const Unauthorized = lazyLoad(() => import('@/pages/auth/Unauthorized'), 'Unauth
 const LmsHub = lazyLoad(() => import('@/pages/lms/LmsHub').then(m => ({ LmsHub: m.LmsHub })), 'LmsHub');
 const Dashboard = lazyLoad(() => import('@/pages/dashboard/Dashboard'), 'Dashboard');
 const PracticeLabPage = lazyLoad(() => import('@/pages/dashboard/PracticeLabPage'), 'PracticeLabPage');
-const LeaderboardPage = lazyLoad(() => import('@/pages/dashboard/LeaderboardPage'), 'LeaderboardPage');
 const Profile = lazyLoad(() => import('@/pages/dashboard/Profile'), 'Profile');
+const SettingsPage = lazyLoad(() => import('@/pages/dashboard/SettingsPage'), 'SettingsPage');
 const CoursesList = lazyLoad(() => import('@/pages/courses/CoursesList'), 'CoursesList');
 const CourseView = lazyLoad(() => import('@/pages/courses/CourseView'), 'CourseView');
 const AdminDashboard = lazyLoad(() => import('@/pages/admin/AdminDashboard'), 'AdminDashboard');
@@ -167,18 +167,24 @@ const router = createBrowserRouter([
   { path: '/admin/internship', element: <Navigate to="/admin/internships" replace /> },
   { path: '/admin/careers', element: <Navigate to="/admin/internships" replace /> },
   { path: '/admin/career', element: <Navigate to="/admin/internships" replace /> },
-  // Shared Authenticated Routes (Profile, etc.)
+  // Standalone Authenticated Full Pages (Profile & Settings — No Sidebar)
   {
-    path: '/',
+    path: '/profile',
     element: (
       <ProtectedRoute>
-        <DashboardLayout />
+        <Profile />
       </ProtectedRoute>
     ),
     errorElement: <RouteErrorBoundary />,
-    children: [
-      { path: 'profile', element: <Profile /> },
-    ],
+  },
+  {
+    path: '/settings',
+    element: (
+      <ProtectedRoute>
+        <SettingsPage />
+      </ProtectedRoute>
+    ),
+    errorElement: <RouteErrorBoundary />,
   },
   // Student Protected Routes
   {
@@ -191,8 +197,8 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
     children: [
       { path: 'dashboard', element: <Dashboard /> },
-      { path: 'dashboard/leaderboard', element: <LeaderboardPage /> },
-      { path: 'leaderboard', element: <LeaderboardPage /> },
+      { path: 'dashboard/leaderboard', element: <Navigate to="/dashboard" replace /> },
+      { path: 'leaderboard', element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard/practice-lab', element: <PracticeLabPage /> },
       { path: 'dashboard/courses', element: <CoursesList /> },
       { path: 'dashboard/course/:slug', element: <CourseView /> },
@@ -235,11 +241,11 @@ const router = createBrowserRouter([
       { path: 'content-management', element: <AdminContentManagement /> },
       {
         path: 'analytics',
-        element: <PlaceholderPage title="Analytics" subtitle="Platform analytics, student progress reports, and engagement metrics are coming soon." />,
+        element: <Navigate to="/admin/dashboard" replace />,
       },
       {
         path: 'settings',
-        element: <PlaceholderPage title="Settings" subtitle="Administrative configuration, platform settings, and preferences are coming soon." />,
+        element: <Navigate to="/settings" replace />,
       },
     ],
   },

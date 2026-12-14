@@ -1,0 +1,422 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Bell,
+  Lock,
+  Moon,
+  Sun,
+  Receipt,
+  CheckCircle2,
+  Volume2,
+  LogOut,
+  RefreshCw,
+  Code2,
+  UserCheck,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
+import { API_BASE_URL } from '@/config/api';
+import { BrandLogo } from '@/components/common/BrandLogo';
+import { SEOHead } from '@/components/seo/SEOHead';
+
+interface PaymentRecord {
+  id: string;
+  orderId?: string;
+  courseTitle?: string;
+  plan?: string;
+  date?: string;
+  paidAt?: string;
+  createdAt?: string;
+  amount: number | string;
+  status: string;
+  paymentMethod?: string;
+}
+
+export const SettingsPage: React.FC = () => {
+  const { user, userProfile, resetPassword, logout } = useAuth();
+  const { kqAppearance, setKqAppearance } = useTheme();
+  const navigate = useNavigate();
+
+  const userId = userProfile?.uid || user?.uid || 'default_student';
+  const email = userProfile?.email || user?.email || '';
+  const prefsKey = `kaizenq_settings_prefs_${userId}`;
+
+  const [emailUpdates, setEmailUpdates] = useState(true);
+  const [courseReminders, setCourseReminders] = useState(true);
+  const [internshipAlerts, setInternshipAlerts] = useState(true);
+  const [defaultIdeLang, setDefaultIdeLang] = useState('python');
+  const [soundEffects, setSoundEffects] = useState(() => localStorage.getItem('shaivika_sound_muted') !== 'true');
+
+  const [transactions, setTransactions] = useState<PaymentRecord[]>([]);
+  const [loadingTransactions, setLoadingTransactions] = useState(true);
+  const [sendingReset, setSendingReset] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(prefsKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.emailUpdates === 'boolean') setEmailUpdates(parsed.emailUpdates);
+        if (typeof parsed.courseReminders === 'boolean') setCourseReminders(parsed.courseReminders);
+        if (typeof parsed.internshipAlerts === 'boolean') setInternshipAlerts(parsed.internshipAlerts);
+        if (typeof parsed.defaultIdeLang === 'string') setDefaultIdeLang(parsed.defaultIdeLang);
+      }
+    } catch {}
+  }, [prefsKey]);
+
+  const persistPrefs = (patch: Partial<{ emailUpdates: boolean; courseReminders: boolean; internshipAlerts: boolean; defaultIdeLang: string }>) => {
+    const next = {
+      emailUpdates: patch.emailUpdates ?? emailUpdates,
+      courseReminders: patch.courseReminders ?? courseReminders,
+      internshipAlerts: patch.internshipAlerts ?? internshipAlerts,
+      defaultIdeLang: patch.defaultIdeLang ?? defaultIdeLang,
+    };
+    if (patch.emailUpdates !== undefined) setEmailUpdates(patch.emailUpdates);
+    if (patch.courseReminders !== undefined) setCourseReminders(patch.courseReminders);
+    if (patch.internshipAlerts !== undefined) setInternshipAlerts(patch.internshipAlerts);
+    if (patch.defaultIdeLang !== undefined) setDefaultIdeLang(patch.defaultIdeLang);
+
+    try {
+      localStorage.setItem(prefsKey, JSON.stringify(next));
+      toast.success('Settings saved.');
+    } catch {}
+  };
+
+  const toggleSound = (enabled: boolean) => {
+    setSoundEffects(enabled);
+    localStorage.setItem('shaivika_sound_muted', enabled ? 'false' : 'true');
+    toast.success(enabled ? 'Sound effects enabled.' : 'Sound effects muted.');
+  };
+
+  useEffect(() => {
+    if (!userId) return;
+    setLoadingTransactions(true);
+    const loadPayments = async () => {
+      try {
+        let token: string | null = null;
+        if (user) {
+          try {
+            token = await user.getIdToken();
+          } catch {}
+        }
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch(`${API_BASE_URL}/payments/history?studentId=${encodeURIComponent(userId)}`, { headers });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.data)) {
+            setTransactions(json.data);
+          }
+        }
+      } catch {
+        // Offline fallback
+      } finally {
+        setLoadingTransactions(false);
+      }
+    };
+    loadPayments();
+  }, [userId, user]);
+
+  const handleBack = () => {
+    if (window.history.state && typeof window.history.state.idx === 'number' && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate(userProfile?.role === 'admin' ? '/admin/dashboard' : '/dashboard');
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    if (!email) return;
+    setSendingReset(true);
+    try {
+      await resetPassword(email);
+      toast.success(`Password reset link sent to ${email}`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to send password reset email.');
+    } finally {
+      setSendingReset(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await logout();
+    navigate('/', { replace: true });
+    toast.success('Signed out.');
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-zinc-100 font-['Sora']">
+      <SEOHead title="Settings — KaizenQ" description="Manage appearance, workspace preferences, notifications, security, and payment history." />
+
+      {/* Standalone Top Header (No Sidebar) */}
+      <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div className="max-w-4xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+            <Link to="/dashboard" className="hidden sm:flex items-center">
+              <BrandLogo size="sm" showSubtitle={false} />
+            </Link>
+          </div>
+
+          <Link
+            to="/profile"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 transition-colors"
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            <span>View Profile</span>
+          </Link>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-14">
+        <div>
+          <h1 className="font-heading font-bold text-2xl text-slate-900 dark:text-white tracking-tight">
+            Settings
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+            Account preferences, notifications, security, and receipts
+          </p>
+        </div>
+
+        {/* 1. Appearance & Workspace */}
+        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-5 space-y-4">
+          <h2 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+            Appearance &amp; Workspace
+          </h2>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
+            <div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Color Theme</p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                Choose between light and dark interface
+              </p>
+            </div>
+            <div className="inline-flex items-center self-start sm:self-auto p-1 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700">
+              <button
+                type="button"
+                onClick={() => setKqAppearance('day')}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  kqAppearance === 'day'
+                    ? 'bg-white dark:bg-zinc-900 text-indigo-600 shadow-2xs'
+                    : 'text-slate-600 dark:text-zinc-400'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5" />
+                <span>Light</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setKqAppearance('night')}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  kqAppearance === 'night'
+                    ? 'bg-white dark:bg-zinc-900 text-indigo-400 shadow-2xs'
+                    : 'text-slate-600 dark:text-zinc-400'
+                }`}
+              >
+                <Moon className="w-3.5 h-3.5" />
+                <span>Dark</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-zinc-800">
+            <div className="flex items-center gap-2.5">
+              <Code2 className="w-4 h-4 text-slate-400 shrink-0" />
+              <div>
+                <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Default Practice IDE Language</p>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">Pre-selected runtime when opening coding labs</p>
+              </div>
+            </div>
+            <select
+              value={defaultIdeLang}
+              onChange={(e) => persistPrefs({ defaultIdeLang: e.target.value })}
+              className="w-full sm:w-auto h-9 sm:h-8 px-3 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-medium text-slate-700 dark:text-zinc-200 focus:outline-hidden focus:border-indigo-500 cursor-pointer"
+            >
+              <option value="python">Python 3</option>
+              <option value="java">Java 21</option>
+              <option value="javascript">JavaScript</option>
+              <option value="c">C</option>
+              <option value="sql">SQL</option>
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-zinc-800">
+            <div className="flex items-center gap-2.5">
+              <Volume2 className="w-4 h-4 text-slate-400 shrink-0" />
+              <div>
+                <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Interactive Sound Effects</p>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">Play subtle feedback tones on completions</p>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={soundEffects}
+              onChange={(e) => toggleSound(e.target.checked)}
+              className="w-4 h-4 accent-indigo-600 cursor-pointer"
+            />
+          </div>
+        </div>
+
+        {/* 2. Notifications */}
+        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-5 space-y-3">
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-zinc-800">
+            <Bell className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+              Notifications
+            </h2>
+          </div>
+
+          <label className="flex items-center justify-between gap-4 py-1.5 cursor-pointer">
+            <div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Course Progress Updates</p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400">Alerts for quiz results and unlocked certificates</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={courseReminders}
+              onChange={(e) => persistPrefs({ courseReminders: e.target.checked })}
+              className="w-4 h-4 accent-indigo-600 cursor-pointer"
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-4 py-1.5 border-t border-slate-100 dark:border-zinc-800 pt-3 cursor-pointer">
+            <div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Internship Status Alerts</p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400">Application review, interview, and task feedback notices</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={internshipAlerts}
+              onChange={(e) => persistPrefs({ internshipAlerts: e.target.checked })}
+              className="w-4 h-4 accent-indigo-600 cursor-pointer"
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-4 py-1.5 border-t border-slate-100 dark:border-zinc-800 pt-3 cursor-pointer">
+            <div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Product &amp; Curriculum Announcements</p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400">Occasional email updates when new courses launch</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={emailUpdates}
+              onChange={(e) => persistPrefs({ emailUpdates: e.target.checked })}
+              className="w-4 h-4 accent-indigo-600 cursor-pointer"
+            />
+          </label>
+        </div>
+
+        {/* 3. Account & Security */}
+        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-5 space-y-4">
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-zinc-800">
+            <Lock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+              Account &amp; Security
+            </h2>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Signed-in Email</p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                {email || 'Not available'} ({userProfile?.provider === 'google.com' ? 'Google Sign-In' : 'Email & Password'})
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {userProfile?.provider !== 'google.com' && email && (
+                <button
+                  type="button"
+                  onClick={handlePasswordReset}
+                  disabled={sendingReset}
+                  className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer disabled:opacity-60"
+                >
+                  {sendingReset ? 'Sending...' : 'Reset Password'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="px-3.5 py-2 rounded-lg border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold text-rose-600 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Payment History */}
+        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-5 space-y-4">
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-zinc-800">
+            <Receipt className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+              Payment History
+            </h2>
+          </div>
+
+          {loadingTransactions ? (
+            <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              <span>Loading payment records...</span>
+            </div>
+          ) : transactions.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-zinc-400 py-4 text-center">
+              No payment transactions recorded yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 dark:border-zinc-800 text-slate-500 dark:text-zinc-400">
+                    <th className="py-2 pr-4 font-semibold">Item</th>
+                    <th className="py-2 pr-4 font-semibold">Method</th>
+                    <th className="py-2 pr-4 font-semibold">Date</th>
+                    <th className="py-2 pr-4 font-semibold">Amount</th>
+                    <th className="py-2 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
+                  {transactions.map((tx) => (
+                    <tr key={tx.id}>
+                      <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-white">
+                        {tx.courseTitle || tx.plan || tx.orderId || 'Course Enrollment'}
+                      </td>
+                      <td className="py-2.5 pr-4 text-slate-500 dark:text-zinc-400">
+                        {tx.paymentMethod || 'Razorpay / UPI'}
+                      </td>
+                      <td className="py-2.5 pr-4 text-slate-500 dark:text-zinc-400">
+                        {tx.paidAt || tx.date || tx.createdAt
+                          ? new Date(tx.paidAt || tx.date || tx.createdAt || '').toLocaleDateString()
+                          : '—'}
+                      </td>
+                      <td className="py-2.5 pr-4 font-semibold text-slate-900 dark:text-white">
+                        ₹{tx.amount}
+                      </td>
+                      <td className="py-2.5">
+                        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{tx.status || 'Paid'}</span>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+};

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "intern-fullstack-react",
+    "title": "Frontend & React Engineering Intern",
+    "company": "Shaivika IT Technologies",
+    "domain": "Frontend",
+    "mode": "Remote",
+    "duration": "8 Weeks",
+    "stipend": "Performance-Based + Certificate",
+    "skills": ["React", "TypeScript", "Tailwind CSS", "Supabase"],
+    "courseSlug": "react-js-complete-course",
+    "description": "Build clean, responsive React interfaces integrated with Supabase Auth and REST APIs."
+  },
+  {
+    "id": "intern-java-backend",
+    "title": "Java Backend Developer Intern",
+    "company": "Shaivika IT Technologies",
+    "domain": "Backend",
+    "mode": "Remote",
+    "duration": "8 Weeks",
+    "stipend": "Performance-Based + Certificate",
+    "skills": ["Java 21", "Spring Boot", "REST APIs", "PostgreSQL"],
+    "courseSlug": "java-through-oops",
+    "description": "Design modular REST APIs, payment verification services, and Supabase Postgres integrations."
+  },
+  {
+    "id": "intern-python-ai",
+    "title": "Python AI / ML Engineering Intern",
+    "company": "KaizenQ AI Lab",
+    "domain": "AI / ML",
+    "mode": "Remote",
+    "duration": "10 Weeks",
+    "stipend": "Performance-Based + Certificate",
+    "skills": ["Python", "FastAPI", "LLM Tutoring", "Recommendations"],
+    "courseSlug": "python-through-oops",
+    "description": "Develop intelligent tutoring assistants, adaptive quiz generators, and course recommendation engines."
+  },
+  {
+    "id": "intern-devops-linux",
+    "title": "Linux & DevOps Cloud Intern",
+    "company": "KaizenQ Infrastructure",
+    "domain": "DevOps",
+    "mode": "Hybrid",
+    "duration": "8 Weeks",
+    "stipend": "Performance-Based + Certificate",
+    "skills": ["Linux CLI", "Git & GitHub", "Kubernetes", "CI/CD"],
+    "courseSlug": "linux-systems-administration-mastery",
+    "description": "Automate deployment pipelines, harden Linux servers, and manage containerized workloads."
+  },
+  {
+    "id": "intern-database-sql",
+    "title": "Database & Supabase Data Intern",
+    "company": "Shaivika IT Technologies",
+    "domain": "Data",
+    "mode": "Remote",
+    "duration": "6 Weeks",
+    "stipend": "Verified Certificate + Mentorship",
+    "skills": ["SQL", "PostgreSQL", "Row-Level Security", "Storage Buckets"],
+    "courseSlug": "database-management-system",
+    "description": "Architect relational schemas, write RLS security policies, and organize bucket storage pipelines."
+  },
+  {
+    "id": "intern-git-opensource",
+    "title": "Git & Open Source Workflow Intern",
+    "company": "KaizenQ Engineering",
+    "domain": "DevTools",
+    "mode": "Remote",
+    "duration": "4 Weeks",
+    "stipend": "Verified Certificate + Mentorship",
+    "skills": ["Git CLI", "GitHub Actions", "Code Review", "Documentation"],
+    "courseSlug": "git-github-mastery",
+    "description": "Lead repository hygiene, automated workflows, pull-request reviews, and release versioning."
+  }
+]

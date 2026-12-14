@@ -128,5 +128,12 @@ scratch/
 
 # Java & Maven
 backend-java/target/
+**/target/
 .mvn/wrapper/maven-wrapper.jar
 .neon
+
+# Python AI service cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/

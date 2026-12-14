@@ -1,10 +1,12 @@
 import { apiClient, type ApiResponse } from './apiClient';
-import { db } from '@/firebase';
-import { collection, doc, setDoc, getDocs, getDoc, deleteDoc } from 'firebase/firestore';
+import { supabase, STORAGE_BUCKETS, getBucketPublicUrl } from '@/lib/supabase';
 import { DEFAULT_CAREER_OPENINGS } from './careersService';
 
 const LOCAL_STORAGE_OPPORTUNITIES_KEY = 'kaizenq_custom_opportunities';
 const LOCAL_STORAGE_DELETED_KEY = 'kaizenq_deleted_opportunities';
+const LOCAL_STORAGE_APPLICATIONS_KEY = 'kaizenq_internship_applications_v2';
+const LOCAL_STORAGE_ENROLLMENTS_KEY = 'kaizenq_internship_enrollments_v2';
+const LOCAL_STORAGE_CERTIFICATES_KEY = 'kaizenq_internship_certificates_v2';
 
 export function getDeletedOpportunityIds(): string[] {
   try {
@@ -24,7 +26,6 @@ export function markOpportunityAsDeletedLocally(ids: string | string[]) {
     });
     localStorage.setItem(LOCAL_STORAGE_DELETED_KEY, JSON.stringify(Array.from(currentDeleted)));
 
-    // Clean up from custom opportunities list
     const existing = getLocalCustomOpportunities().filter((e) => !currentDeleted.has(e.id));
     localStorage.setItem(LOCAL_STORAGE_OPPORTUNITIES_KEY, JSON.stringify(existing));
   } catch (err) {
@@ -69,8 +70,227 @@ function saveCustomOpportunityLocally(op: Internship) {
   }
 }
 
-function removeCustomOpportunityLocally(id: string | string[]) {
-  markOpportunityAsDeletedLocally(id);
+function readLocalArray<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalArray<T>(key: string, items: T[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch {}
+}
+
+async function getCurrentAuthIdentity(): Promise<{ uid?: string; email?: string; name?: string }> {
+  try {
+    if (supabase) {
+      const { data } = await supabase.auth.getUser();
+      if (data?.user) {
+        return {
+          uid: data.user.id,
+          email: (data.user.email || '').toLowerCase(),
+          name:
+            data.user.user_metadata?.full_name ||
+            data.user.user_metadata?.name ||
+            data.user.email?.split('@')[0],
+        };
+      }
+    }
+  } catch {}
+  try {
+    const raw = localStorage.getItem('shaivika_user');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        uid: parsed.uid || parsed.id,
+        email: (parsed.email || '').toLowerCase(),
+        name: parsed.fullName || parsed.name,
+      };
+    }
+  } catch {}
+  return {};
+}
+
+function toStringField(val: any): string {
+  if (Array.isArray(val)) return val.join(', ');
+  return typeof val === 'string' ? val : val != null ? String(val) : '';
+}
+
+function toStringArray(val: any): string[] {
+  if (Array.isArray(val)) return val.map((x) => String(x).trim()).filter(Boolean);
+  if (typeof val === 'string') {
+    return val
+      .split(/[,\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function mapDbToInternship(row: any): Internship {
+  return {
+    id: row.id || row.slug,
+    title: row.title || 'Engineering Internship',
+    slug: row.slug || row.id,
+    domain: row.domain || 'Full Stack',
+    department: row.department || row.domain || 'Engineering',
+    employmentType: row.employment_type || row.employmentType || 'INTERNSHIP',
+    experienceLevel: row.experience_level || row.experienceLevel || 'ENTRY_LEVEL',
+    internshipType: row.internship_type || row.internshipType || (row.mode ? String(row.mode).toUpperCase() : 'REMOTE'),
+    duration: row.duration || '8 Weeks',
+    location: row.location || row.mode || 'Remote, India',
+    openings: Number(row.openings ?? 10),
+    deadline: row.deadline || undefined,
+    stipendType: row.stipend_type || row.stipendType || 'PERFORMANCE_BASED',
+    stipendAmount: row.stipend_amount || row.stipendAmount || row.stipend || 'Performance-Based + Certificate',
+    eligibility: row.eligibility || 'Engineering / CS Students & Graduates',
+    requiredSkills: toStringField(row.required_skills ?? row.requiredSkills ?? row.skills),
+    preferredSkills: toStringField(row.preferred_skills ?? row.preferredSkills),
+    description: row.description || '',
+    curriculum: toStringField(row.curriculum),
+    responsibilities: toStringField(row.responsibilities),
+    learningOutcomes: toStringField(row.learning_outcomes ?? row.learningOutcomes),
+    mentorName: row.mentor_name || row.mentorName || 'KaizenQ Engineering Mentor',
+    mentorTitle: row.mentor_title || row.mentorTitle || 'Senior Principal Engineer',
+    status: row.status || (row.active === false ? 'DRAFT' : 'PUBLISHED'),
+    isFeatured: Boolean(row.is_featured ?? row.isFeatured ?? true),
+    createdAt: row.created_at || row.createdAt || new Date().toISOString(),
+    updatedAt: row.updated_at || row.updatedAt || new Date().toISOString(),
+  };
+}
+
+function mapInternshipToDb(item: Partial<Internship> & { id: string }): Record<string, any> {
+  const skillsArr = toStringArray(item.requiredSkills);
+  return {
+    id: item.id,
+    slug: item.slug || item.id,
+    title: item.title || 'Untitled Program',
+    company: 'KaizenQ',
+    domain: item.domain || 'Full Stack',
+    department: item.department || item.domain || 'Engineering',
+    employment_type: item.employmentType || 'INTERNSHIP',
+    internship_type: item.internshipType || 'REMOTE',
+    mode: item.internshipType === 'ONSITE' ? 'Onsite' : item.internshipType === 'HYBRID' ? 'Hybrid' : 'Remote',
+    duration: item.duration || '8 Weeks',
+    location: item.location || 'Remote, India',
+    openings: Number(item.openings ?? 10),
+    stipend_type: item.stipendType || 'PERFORMANCE_BASED',
+    stipend_amount: item.stipendAmount || '',
+    stipend: item.stipendAmount || 'Performance-Based + Certificate',
+    eligibility: item.eligibility || 'Engineering / CS Students & Graduates',
+    required_skills: skillsArr,
+    preferred_skills: toStringArray(item.preferredSkills),
+    skills: skillsArr,
+    description: item.description || '',
+    curriculum: toStringArray(item.curriculum),
+    responsibilities: toStringArray(item.responsibilities),
+    learning_outcomes: toStringArray(item.learningOutcomes),
+    status: item.status || 'PUBLISHED',
+    is_featured: Boolean(item.isFeatured),
+    active: (item.status || 'PUBLISHED') === 'PUBLISHED' || item.status === 'OPEN',
+    deadline: item.deadline || null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function mapDbToApplication(row: any): InternshipApplication {
+  return {
+    id: row.id,
+    applicationId: row.id,
+    referenceNumber: row.reference_number || row.referenceNumber || `KZN-${String(row.id || '').slice(-6).toUpperCase()}`,
+    internshipId: row.internship_id || row.internshipId,
+    internshipTitle: row.internship_title || row.internshipTitle || 'Internship Track',
+    domain: row.domain || 'Full Stack',
+    userId: row.user_id || row.userId,
+    fullName: row.full_name || row.fullName || 'Student',
+    email: row.student_email || row.email || '',
+    phone: row.phone || '',
+    college: row.college || '',
+    degree: row.degree || '',
+    currentYear: row.current_year || row.currentYear || '',
+    skills: row.skills || '',
+    resumeUrl: row.resume_url || row.resumeUrl,
+    githubUrl: row.github_url || row.githubUrl,
+    linkedinUrl: row.linkedin_url || row.linkedinUrl,
+    portfolioUrl: row.portfolio_url || row.portfolioUrl,
+    statementOfPurpose: row.statement || row.statementOfPurpose || row.cover_note,
+    coverLetter: row.cover_note || row.coverLetter,
+    status: row.status || 'UNDER_REVIEW',
+    adminNotes: row.admin_notes || row.adminNotes,
+    withdrawalReason: row.withdrawal_reason || row.withdrawalReason,
+    withdrawnAt: row.withdrawn_at || row.withdrawnAt,
+    interview: row.interview || undefined,
+    appliedAt: row.applied_at || row.created_at || row.appliedAt || new Date().toISOString(),
+  };
+}
+
+function buildDefaultTasksForInternship(title: string, domain: string): EnrollmentTaskSubmission[] {
+  return [
+    {
+      taskId: `task_${Date.now()}_1`,
+      weekNumber: 1,
+      title: 'Week 1: Environment Setup & Architecture Proposal',
+      description: `Initialize repository, set up clean project structure for ${title}, and document architecture decisions.`,
+      deliverables: 'GitHub repo link + README architecture summary',
+      maxScore: 100,
+      submissionStatus: 'PENDING',
+    },
+    {
+      taskId: `task_${Date.now()}_2`,
+      weekNumber: 2,
+      title: `Week 2: Core ${domain} Module Implementation`,
+      description: `Build the primary feature workflow, database integration, and unit verification tests.`,
+      deliverables: 'Working PR / commit history + demo screenshots or preview link',
+      maxScore: 100,
+      submissionStatus: 'PENDING',
+    },
+    {
+      taskId: `task_${Date.now()}_3`,
+      weekNumber: 3,
+      title: 'Week 3: Production Polish & Final Capstone Review',
+      description: 'Complete deployment, performance checks, and submit final capstone deliverable.',
+      deliverables: 'Live Demo URL + GitHub repository',
+      maxScore: 100,
+      submissionStatus: 'PENDING',
+    },
+  ];
+}
+
+function mapDbToEnrollment(row: any): InternshipEnrollment {
+  const tasks = Array.isArray(row.tasks) ? row.tasks : Array.isArray(row.taskSubmissions) ? row.taskSubmissions : [];
+  return {
+    id: row.id,
+    internshipId: row.internship_id || row.internshipId,
+    internshipTitle: row.internship_title || row.internshipTitle || 'Internship Cohort',
+    domain: row.domain || 'Full Stack',
+    userId: row.user_id || row.userId || '',
+    studentEmail: row.student_email || row.studentEmail || '',
+    status: row.status || 'ACTIVE',
+    startDate: row.start_date || row.startDate || row.created_at || new Date().toISOString(),
+    endDate: row.end_date || row.endDate,
+    progressPercentage: Number(row.progress_percentage ?? row.progressPercentage ?? 0),
+    mentorNotes: row.mentor_notes || row.mentorNotes,
+    taskSubmissions: tasks,
+    createdAt: row.created_at || row.createdAt || new Date().toISOString(),
+  } as InternshipEnrollment;
+}
+
+async function syncInternshipsJsonBucket(list: Internship[]) {
+  if (!supabase) return;
+  try {
+    const clean = list.filter((i) => i.status !== 'DELETED' && !(i as any).isDeleted);
+    const payload = JSON.stringify(clean, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    await supabase.storage.from(STORAGE_BUCKETS.COURSES_JSON).upload('internships.json', blob, {
+      contentType: 'application/json',
+      upsert: true,
+    });
+  } catch {}
 }
 
 export interface Internship {
@@ -209,6 +429,7 @@ export interface InternshipEnrollment {
   internshipTitle: string;
   domain: string;
   userId: string;
+  studentEmail?: string;
   status: 'ACTIVE' | 'COMPLETED' | 'DROPPED';
   startDate: string;
   endDate?: string;
@@ -258,99 +479,107 @@ export interface InternshipAnalytics {
 }
 
 export const internshipService = {
-  // Public
   async getOpenInternships(params?: {
+    search?: string;
     domain?: string;
     department?: string;
     employmentType?: string;
-    type?: string;
     internshipType?: string;
-    search?: string;
+    featured?: boolean;
     page?: number;
     size?: number;
   }) {
     const deletedIds = new Set(getDeletedOpportunityIds());
-    let list: Internship[] = [];
+    const map = new Map<string, Internship>();
+
+    DEFAULT_CAREER_OPENINGS.forEach((o) => {
+      if (!deletedIds.has(o.id)) map.set(o.id, o);
+    });
+
+    // 1. Storage JSON bucket (`courses-json/internships.json`) fallback
     try {
-      const res = await apiClient.get<ApiResponse<{ content: Internship[]; totalElements: number; totalPages: number }>>('/careers', {
-        params,
-      });
-      if (res.data?.data?.content) {
-        list = res.data.data.content.filter(
-          (o) => !deletedIds.has(o.id) && o.status !== 'DELETED' && !(o as any).isDeleted
-        );
-      }
-    } catch (apiErr) {
-      console.warn('Backend /careers offline or unreachable, falling back to cloud Firestore & local storage:', apiErr);
-    }
-
-    if (list.length === 0) {
-      // Read from Firestore client
-      let cloudList: Internship[] = [];
-      try {
-        if (db) {
-          const snap = await getDocs(collection(db, 'careers'));
-          cloudList = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() } as Internship))
-            .filter((o) => !deletedIds.has(o.id) && o.status !== 'DELETED' && !(o as any).isDeleted);
+      const url = getBucketPublicUrl(STORAGE_BUCKETS.COURSES_JSON, 'internships.json');
+      if (url) {
+        const res = await fetch(`${url}?t=${Date.now()}`);
+        if (res.ok) {
+          const items = await res.json();
+          if (Array.isArray(items)) {
+            items.forEach((raw) => {
+              const item = mapDbToInternship(raw);
+              if (!deletedIds.has(item.id) && (item.status === 'PUBLISHED' || item.status === 'OPEN')) {
+                map.set(item.id, item);
+              }
+            });
+          }
         }
-      } catch (fsErr) {
-        console.warn('Firestore client read notice:', fsErr);
       }
+    } catch {}
 
-      const localList = getLocalCustomOpportunities().filter(
-        (o) => !deletedIds.has(o.id) && o.status !== 'DELETED' && !(o as any).isDeleted
-      );
-      const map = new Map<string, Internship>();
-      DEFAULT_CAREER_OPENINGS.forEach((o) => {
-        if (!deletedIds.has(o.id)) {
-          map.set(o.id, o);
+    // 2. Backend REST API (best-effort)
+    try {
+      const res = await apiClient.get<ApiResponse<{ content: Internship[]; totalElements: number; totalPages: number }>>('/careers', { params });
+      if (res.data?.data?.content && Array.isArray(res.data.data.content)) {
+        res.data.data.content.forEach((item) => {
+          if (!deletedIds.has(item.id)) map.set(item.id, item);
+        });
+      }
+    } catch {}
+
+    // 3. Authoritative Supabase Postgres table (`public.internships`)
+    try {
+      if (supabase) {
+        const { data } = await supabase.from('internships').select('*').order('created_at', { ascending: false });
+        if (Array.isArray(data)) {
+          data.forEach((row: any) => {
+            const mapped = mapDbToInternship(row);
+            if (!deletedIds.has(mapped.id) && (mapped.status === 'PUBLISHED' || mapped.status === 'OPEN')) {
+              map.set(mapped.id, mapped);
+            } else if (mapped.status === 'DRAFT' || mapped.status === 'ARCHIVED') {
+              map.delete(mapped.id);
+            }
+          });
         }
-      });
-      cloudList.forEach((o) => map.set(o.id, o));
-      localList.forEach((o) => map.set(o.id, o));
-      list = Array.from(map.values());
-    }
+      }
+    } catch {}
 
-    // Filter only published/open opportunities and exclude any deleted items
-    let filtered = list.filter(
-      (o) =>
-        !deletedIds.has(o.id) &&
-        o.status !== 'DELETED' &&
-        !(o as any).isDeleted &&
-        (o.status === 'PUBLISHED' || o.status === 'OPEN' || !o.status)
-    );
+    // 4. Local custom overrides (instant reflection after admin action)
+    getLocalCustomOpportunities().forEach((o) => {
+      if (!deletedIds.has(o.id) && (o.status === 'PUBLISHED' || o.status === 'OPEN')) {
+        map.set(o.id, o);
+      } else if (o.status === 'DRAFT' || o.status === 'ARCHIVED') {
+        map.delete(o.id);
+      }
+    });
 
-    if (params?.domain && params.domain !== 'ALL') {
-      filtered = filtered.filter((o) => o.domain.toLowerCase() === params.domain!.toLowerCase());
-    }
-    if (params?.department && params.department !== 'ALL') {
-      filtered = filtered.filter((o) => o.department?.toLowerCase() === params.department!.toLowerCase());
-    }
-    if (params?.employmentType && params.employmentType !== 'ALL') {
-      filtered = filtered.filter((o) => o.employmentType?.toUpperCase() === params.employmentType!.toUpperCase());
-    }
-    if (params?.internshipType && params.internshipType !== 'ALL') {
-      filtered = filtered.filter((o) => o.internshipType?.toUpperCase() === params.internshipType!.toUpperCase());
-    }
+    let combined = Array.from(map.values());
     if (params?.search) {
       const q = params.search.toLowerCase();
-      filtered = filtered.filter(
-        (o) =>
-          o.title.toLowerCase().includes(q) ||
-          o.requiredSkills.toLowerCase().includes(q) ||
-          (o.description && o.description.toLowerCase().includes(q))
+      combined = combined.filter(
+        (i) =>
+          i.title.toLowerCase().includes(q) ||
+          i.domain.toLowerCase().includes(q) ||
+          i.requiredSkills.toLowerCase().includes(q) ||
+          i.description.toLowerCase().includes(q)
       );
+    }
+    if (params?.domain && params.domain !== 'ALL') {
+      combined = combined.filter((i) => i.domain.toLowerCase() === params.domain!.toLowerCase());
+    }
+    if (params?.internshipType && params.internshipType !== 'ALL') {
+      combined = combined.filter((i) => i.internshipType.toUpperCase() === params.internshipType!.toUpperCase());
+    }
+    if (params?.featured) {
+      combined = combined.filter((i) => i.isFeatured);
     }
 
     return {
-      content: filtered,
-      totalElements: filtered.length,
+      content: combined,
+      totalElements: combined.length,
       totalPages: 1,
     };
   },
 
-  async getInternshipDetail(slugOrId: string) {
+  async getInternshipDetail(slugOrId: string): Promise<InternshipDetail> {
     const deletedIds = new Set(getDeletedOpportunityIds());
     if (deletedIds.has(slugOrId)) {
       throw new Error('Opportunity has been removed.');
@@ -358,120 +587,416 @@ export const internshipService = {
 
     try {
       const res = await apiClient.get<ApiResponse<InternshipDetail>>(`/careers/${slugOrId}`);
-      if (res.data?.data) {
-        if (deletedIds.has(res.data.data.id)) {
-          throw new Error('Opportunity has been removed.');
-        }
+      if (res.data?.data && !deletedIds.has(res.data.data.id)) {
         return res.data.data;
       }
-    } catch (apiErr: any) {
-      if (apiErr?.message?.includes('removed')) throw apiErr;
-      console.warn('Backend get detail offline, checking Firestore and local catalog:', apiErr);
+    } catch {}
+
+    if (supabase) {
+      try {
+        const { data } = await supabase
+          .from('internships')
+          .select('*')
+          .or(`id.eq.${slugOrId},slug.eq.${slugOrId}`)
+          .maybeSingle();
+        if (data) {
+          const item = mapDbToInternship(data);
+          return { ...item, tasks: [] };
+        }
+      } catch {}
     }
 
-    // Fallback to local or default
     const localList = getLocalCustomOpportunities().filter((o) => !deletedIds.has(o.id));
     const found =
       localList.find((o) => o.id === slugOrId || o.slug === slugOrId) ||
       DEFAULT_CAREER_OPENINGS.find((o) => !deletedIds.has(o.id) && (o.id === slugOrId || o.slug === slugOrId));
 
     if (found) {
-      return {
-        ...found,
-        curriculum: found.curriculum || '',
-        tasks: [],
-      } as InternshipDetail;
+      return { ...found, tasks: [] };
     }
-
-    throw new Error('Opportunity not found.');
+    throw new Error('Opportunity not found');
   },
 
-  async submitApplication(payload: SubmitApplicationPayload) {
-    const res = await apiClient.post<ApiResponse<InternshipApplication>>('/careers/apply', payload);
-    return res.data;
+  async submitApplication(payload: SubmitApplicationPayload): Promise<InternshipApplication> {
+    const auth = await getCurrentAuthIdentity();
+    const { content: allInternships } = await this.getOpenInternships({ size: 100 });
+    const matched = allInternships.find((i) => i.id === payload.internshipId || i.slug === payload.internshipId);
+
+    const newApp: InternshipApplication = {
+      id: `app_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      referenceNumber: `KZN-${Date.now().toString().slice(-6)}`,
+      internshipId: payload.internshipId,
+      internshipTitle: matched?.title || 'KaizenQ Internship Track',
+      domain: matched?.domain || 'Engineering',
+      userId: auth.uid,
+      fullName: payload.fullName,
+      email: (payload.email || auth.email || '').toLowerCase(),
+      phone: payload.phone,
+      college: payload.college,
+      degree: payload.degree,
+      branch: payload.branch,
+      currentYear: payload.currentYear,
+      graduationYear: payload.graduationYear,
+      skills: payload.skills,
+      resumeUrl: payload.resumeUrl,
+      githubUrl: payload.githubUrl,
+      linkedinUrl: payload.linkedinUrl,
+      portfolioUrl: payload.portfolioUrl,
+      statementOfPurpose: payload.statementOfPurpose,
+      status: 'UNDER_REVIEW',
+      appliedAt: new Date().toISOString(),
+    };
+
+    try {
+      const res = await apiClient.post<ApiResponse<InternshipApplication>>('/careers/apply', payload);
+      if (res.data?.data) {
+        newApp.id = res.data.data.id || newApp.id;
+        newApp.referenceNumber = res.data.data.referenceNumber || newApp.referenceNumber;
+      }
+    } catch {}
+
+    // Persist to Supabase Postgres (`public.internship_applications`)
+    if (supabase) {
+      try {
+        const dbPayload = {
+          id: newApp.id,
+          internship_id: newApp.internshipId,
+          internship_title: newApp.internshipTitle,
+          domain: newApp.domain,
+          user_id: auth.uid || null,
+          student_email: newApp.email,
+          full_name: newApp.fullName,
+          phone: newApp.phone,
+          college: newApp.college,
+          degree: newApp.degree,
+          current_year: newApp.currentYear,
+          skills: newApp.skills || '',
+          resume_url: newApp.resumeUrl || null,
+          github_url: newApp.githubUrl || null,
+          linkedin_url: newApp.linkedinUrl || null,
+          portfolio_url: newApp.portfolioUrl || null,
+          statement: newApp.statementOfPurpose || '',
+          status: 'UNDER_REVIEW',
+          reference_number: newApp.referenceNumber,
+          applied_at: newApp.appliedAt,
+        };
+        await supabase.from('internship_applications').upsert(dbPayload, { onConflict: 'id' });
+      } catch (sbErr) {
+        console.warn('[InternshipService] Supabase application save notice:', sbErr);
+      }
+    }
+
+    const existing = readLocalArray<InternshipApplication>(LOCAL_STORAGE_APPLICATIONS_KEY);
+    writeLocalArray(LOCAL_STORAGE_APPLICATIONS_KEY, [
+      newApp,
+      ...existing.filter((a) => a.id !== newApp.id),
+    ]);
+    return newApp;
   },
 
   async withdrawApplication(applicationId: string, reason?: string) {
-    const res = await apiClient.post<ApiResponse<InternshipApplication>>(`/careers/applications/${applicationId}/withdraw`, { reason });
-    return res.data.data;
+    try {
+      await apiClient.post(`/careers/applications/${applicationId}/withdraw`, { reason });
+    } catch {}
+
+    if (supabase) {
+      try {
+        await supabase
+          .from('internship_applications')
+          .update({
+            status: 'WITHDRAWN',
+            withdrawn_at: new Date().toISOString(),
+            withdrawal_reason: reason || null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', applicationId);
+      } catch {}
+    }
+
+    const existing = readLocalArray<InternshipApplication>(LOCAL_STORAGE_APPLICATIONS_KEY);
+    const updated = existing.map((a) =>
+      a.id === applicationId
+        ? { ...a, status: 'WITHDRAWN', withdrawnAt: new Date().toISOString(), withdrawalReason: reason }
+        : a
+    );
+    writeLocalArray(LOCAL_STORAGE_APPLICATIONS_KEY, updated);
+    return { success: true };
   },
 
-  async getMyApplications() {
-    const res = await apiClient.get<ApiResponse<InternshipApplication[]>>('/careers/my-applications');
-    return res.data.data;
+  async getMyApplications(): Promise<InternshipApplication[]> {
+    const auth = await getCurrentAuthIdentity();
+    const map = new Map<string, InternshipApplication>();
+
+    try {
+      const res = await apiClient.get<ApiResponse<InternshipApplication[]>>('/careers/my-applications');
+      if (Array.isArray(res.data?.data)) {
+        res.data.data.forEach((a) => map.set(a.id, a));
+      }
+    } catch {}
+
+    if (supabase && (auth.uid || auth.email)) {
+      try {
+        let q = supabase.from('internship_applications').select('*').order('applied_at', { ascending: false });
+        if (auth.uid && auth.email) {
+          q = q.or(`user_id.eq.${auth.uid},student_email.ilike.${auth.email}`);
+        } else if (auth.uid) {
+          q = q.eq('user_id', auth.uid);
+        } else if (auth.email) {
+          q = q.ilike('student_email', auth.email);
+        }
+        const { data } = await q;
+        if (Array.isArray(data)) {
+          data.forEach((row) => map.set(row.id, mapDbToApplication(row)));
+        }
+      } catch {}
+    }
+
+    // Merge current user's local applications
+    readLocalArray<InternshipApplication>(LOCAL_STORAGE_APPLICATIONS_KEY).forEach((a) => {
+      const matchesUser =
+        (auth.uid && a.userId === auth.uid) ||
+        (auth.email && (a.email || '').toLowerCase() === auth.email.toLowerCase());
+      if (matchesUser && !map.has(a.id)) {
+        map.set(a.id, a);
+      }
+    });
+
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime()
+    );
   },
 
-  async getMyEnrollments() {
-    const res = await apiClient.get<ApiResponse<InternshipEnrollment[]>>('/internships/my-enrollments');
-    return res.data.data;
+  async getMyEnrollments(): Promise<InternshipEnrollment[]> {
+    const auth = await getCurrentAuthIdentity();
+    const map = new Map<string, InternshipEnrollment>();
+
+    try {
+      const res = await apiClient.get<ApiResponse<InternshipEnrollment[]>>('/careers/my-enrollments');
+      if (Array.isArray(res.data?.data)) {
+        res.data.data.forEach((e) => map.set(e.id, e));
+      }
+    } catch {}
+
+    if (supabase && (auth.uid || auth.email)) {
+      try {
+        let q = supabase.from('internship_enrollments').select('*').order('created_at', { ascending: false });
+        if (auth.uid && auth.email) {
+          q = q.or(`user_id.eq.${auth.uid},student_email.ilike.${auth.email}`);
+        } else if (auth.uid) {
+          q = q.eq('user_id', auth.uid);
+        } else if (auth.email) {
+          q = q.ilike('student_email', auth.email);
+        }
+        const { data } = await q;
+        if (Array.isArray(data)) {
+          data.forEach((row) => map.set(row.id, mapDbToEnrollment(row)));
+        }
+      } catch {}
+    }
+
+    readLocalArray<InternshipEnrollment>(LOCAL_STORAGE_ENROLLMENTS_KEY).forEach((e) => {
+      const matchesUser =
+        (auth.uid && e.userId === auth.uid) ||
+        (auth.email && (e.studentEmail || '').toLowerCase() === auth.email.toLowerCase());
+      if (matchesUser && !map.has(e.id)) {
+        map.set(e.id, e);
+      }
+    });
+
+    return Array.from(map.values());
   },
 
   async submitTask(taskId: string, payload: { enrollmentId: string; repoUrl?: string; liveDemoUrl?: string; notes?: string }) {
-    const res = await apiClient.post<ApiResponse<EnrollmentTaskSubmission>>(`/internships/tasks/${taskId}/submit`, payload);
-    return res.data.data;
+    try {
+      const res = await apiClient.post<ApiResponse<EnrollmentTaskSubmission>>(`/careers/tasks/${taskId}/submit`, payload);
+      if (res.data?.data) return res.data.data;
+    } catch {}
+
+    const allEnrollments = readLocalArray<InternshipEnrollment>(LOCAL_STORAGE_ENROLLMENTS_KEY);
+    let updatedTasks: EnrollmentTaskSubmission[] = [];
+    let progressPct = 0;
+
+    if (supabase) {
+      try {
+        const { data: row } = await supabase
+          .from('internship_enrollments')
+          .select('*')
+          .eq('id', payload.enrollmentId)
+          .maybeSingle();
+        if (row && Array.isArray(row.tasks)) {
+          updatedTasks = row.tasks.map((t: EnrollmentTaskSubmission) =>
+            t.taskId === taskId
+              ? {
+                  ...t,
+                  repoUrl: payload.repoUrl || t.repoUrl,
+                  liveDemoUrl: payload.liveDemoUrl || t.liveDemoUrl,
+                  notes: payload.notes || t.notes,
+                  submissionStatus: 'SUBMITTED',
+                  submittedAt: new Date().toISOString(),
+                }
+              : t
+          );
+          const doneCount = updatedTasks.filter((t) => t.submissionStatus !== 'PENDING').length;
+          progressPct = updatedTasks.length ? Math.round((doneCount / updatedTasks.length) * 100) : 0;
+          await supabase
+            .from('internship_enrollments')
+            .update({
+              tasks: updatedTasks,
+              progress_percentage: progressPct,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', payload.enrollmentId);
+        }
+      } catch {}
+    }
+
+    const updatedLocal = allEnrollments.map((en) => {
+      if (en.id !== payload.enrollmentId) return en;
+      const tasks = en.taskSubmissions.map((t) =>
+        t.taskId === taskId
+          ? {
+              ...t,
+              repoUrl: payload.repoUrl || t.repoUrl,
+              liveDemoUrl: payload.liveDemoUrl || t.liveDemoUrl,
+              notes: payload.notes || t.notes,
+              submissionStatus: 'SUBMITTED',
+              submittedAt: new Date().toISOString(),
+            }
+          : t
+      );
+      const doneCount = tasks.filter((t) => t.submissionStatus !== 'PENDING').length;
+      const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : en.progressPercentage;
+      return { ...en, taskSubmissions: tasks, progressPercentage: pct };
+    });
+    writeLocalArray(LOCAL_STORAGE_ENROLLMENTS_KEY, updatedLocal);
+
+    return updatedTasks.find((t) => t.taskId === taskId) || { taskId, submissionStatus: 'SUBMITTED' };
   },
 
-  async getMyCertificates() {
-    const res = await apiClient.get<ApiResponse<InternshipCertificate[]>>('/internships/my-certificates');
-    return res.data.data;
+  async getMyCertificates(): Promise<InternshipCertificate[]> {
+    const auth = await getCurrentAuthIdentity();
+    const map = new Map<string, InternshipCertificate>();
+
+    try {
+      const res = await apiClient.get<ApiResponse<InternshipCertificate[]>>('/careers/my-certificates');
+      if (Array.isArray(res.data?.data)) {
+        res.data.data.forEach((c) => map.set(c.id, c));
+      }
+    } catch {}
+
+    if (supabase && (auth.uid || auth.email)) {
+      try {
+        let q = supabase.from('certificates').select('*').order('issue_date', { ascending: false });
+        if (auth.uid && auth.email) {
+          q = q.or(`user_id.eq.${auth.uid},student_email.ilike.${auth.email}`);
+        } else if (auth.uid) {
+          q = q.eq('user_id', auth.uid);
+        } else if (auth.email) {
+          q = q.ilike('student_email', auth.email);
+        }
+        const { data } = await q;
+        if (Array.isArray(data)) {
+          data.forEach((row: any) => {
+            map.set(row.id, {
+              id: row.id,
+              enrollmentId: row.course_id || row.id,
+              userId: row.user_id || '',
+              certificateNumber: row.certificate_code,
+              studentName: row.student_name,
+              internshipTitle: row.course_title,
+              domain: 'KaizenQ Credential',
+              duration: 'Verified Track',
+              issueDate: row.issue_date,
+              verificationHash: row.certificate_code,
+              verificationUrl: `${window.location.origin}/verify-certificate/${row.certificate_code}`,
+              pdfUrl: row.pdf_url,
+              status: row.verified === false ? 'REVOKED' : 'VALID',
+              createdAt: row.issue_date,
+            });
+          });
+        }
+      } catch {}
+    }
+
+    readLocalArray<InternshipCertificate>(LOCAL_STORAGE_CERTIFICATES_KEY).forEach((c) => {
+      if (!map.has(c.id)) map.set(c.id, c);
+    });
+
+    return Array.from(map.values());
   },
 
   async verifyCertificate(certificateNumber: string) {
-    const res = await apiClient.get<ApiResponse<InternshipCertificate>>(`/careers/verify/${certificateNumber}`);
-    return res.data.data;
+    try {
+      const res = await apiClient.get<ApiResponse<InternshipCertificate>>(`/careers/verify-certificate/${certificateNumber}`);
+      if (res.data?.data) return res.data.data;
+    } catch {}
+
+    if (supabase) {
+      const { data } = await supabase
+        .from('certificates')
+        .select('*')
+        .eq('certificate_code', certificateNumber)
+        .maybeSingle();
+      if (data) {
+        return {
+          id: data.id,
+          enrollmentId: data.course_id || data.id,
+          userId: data.user_id || '',
+          certificateNumber: data.certificate_code,
+          studentName: data.student_name,
+          internshipTitle: data.course_title,
+          domain: 'KaizenQ Verified',
+          duration: 'Verified',
+          issueDate: data.issue_date,
+          verificationHash: data.certificate_code,
+          verificationUrl: `${window.location.origin}/verify-certificate/${data.certificate_code}`,
+          status: data.verified === false ? 'REVOKED' : 'VALID',
+          createdAt: data.issue_date,
+        } as InternshipCertificate;
+      }
+    }
+    throw new Error('Certificate not found');
   },
 
-  // Admin APIs
-  async adminGetInternships(params?: { page?: number; size?: number }) {
+  async adminGetInternships(_params?: { page?: number; size?: number }) {
     const deletedIds = new Set(getDeletedOpportunityIds());
-
-    try {
-      const res = await apiClient.get<ApiResponse<{ content: Internship[]; totalElements: number; totalPages: number }>>('/admin/careers/opportunities', {
-        params,
-      });
-      if (res.data?.data?.content) {
-        const cleaned = res.data.data.content.filter(
-          (o) => !deletedIds.has(o.id) && o.status !== 'DELETED' && !(o as any).isDeleted
-        );
-        return {
-          content: cleaned,
-          totalElements: cleaned.length,
-          totalPages: 1,
-        };
-      }
-    } catch (apiErr) {
-      console.warn('Backend get opportunities unavailable, loading from Firestore & local cache:', apiErr);
-    }
-
-    // Read from Firestore client
-    let cloudList: Internship[] = [];
-    try {
-      if (db) {
-        const snap = await getDocs(collection(db, 'careers'));
-        cloudList = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() } as Internship))
-          .filter((o) => !deletedIds.has(o.id) && o.status !== 'DELETED' && !(o as any).isDeleted);
-      }
-    } catch (fsErr) {
-      console.warn('Firestore client read notice:', fsErr);
-    }
-
-    const localList = getLocalCustomOpportunities().filter(
-      (o) => !deletedIds.has(o.id) && o.status !== 'DELETED' && !(o as any).isDeleted
-    );
     const map = new Map<string, Internship>();
+
     DEFAULT_CAREER_OPENINGS.forEach((o) => {
-      if (!deletedIds.has(o.id)) {
-        map.set(o.id, o);
-      }
+      if (!deletedIds.has(o.id)) map.set(o.id, o);
     });
-    cloudList.forEach((o) => map.set(o.id, o));
-    localList.forEach((o) => map.set(o.id, o));
 
-    const combined = Array.from(map.values()).filter(
-      (o) => !deletedIds.has(o.id) && o.status !== 'DELETED' && !(o as any).isDeleted
-    );
+    try {
+      const res = await apiClient.get<ApiResponse<{ content: Internship[]; totalElements: number; totalPages: number }>>(
+        '/admin/careers/opportunities',
+        { params: _params }
+      );
+      if (res.data?.data?.content && Array.isArray(res.data.data.content)) {
+        res.data.data.content.forEach((o) => {
+          if (!deletedIds.has(o.id) && o.status !== 'DELETED') map.set(o.id, o);
+        });
+      }
+    } catch {}
 
+    try {
+      if (supabase) {
+        const { data } = await supabase.from('internships').select('*').order('created_at', { ascending: false });
+        if (Array.isArray(data)) {
+          data.forEach((d: any) => {
+            const mapped = mapDbToInternship(d);
+            if (!deletedIds.has(mapped.id) && mapped.status !== 'DELETED') {
+              map.set(mapped.id, mapped);
+            }
+          });
+        }
+      }
+    } catch {}
+
+    getLocalCustomOpportunities().forEach((o) => {
+      if (!deletedIds.has(o.id) && o.status !== 'DELETED') map.set(o.id, o);
+    });
+
+    const combined = Array.from(map.values());
     return {
       content: combined,
       totalElements: combined.length,
@@ -487,29 +1012,18 @@ export const internshipService = {
 
     try {
       const res = await apiClient.get<ApiResponse<Internship>>(`/admin/careers/opportunities/${id}`);
-      if (res.data?.data) {
-        if (deletedIds.has(res.data.data.id)) {
-          throw new Error('Opportunity has been removed.');
-        }
+      if (res.data?.data && !deletedIds.has(res.data.data.id)) {
         return res.data.data;
       }
-    } catch (apiErr: any) {
-      if (apiErr?.message?.includes('removed')) throw apiErr;
-      console.warn('Backend get by ID unavailable, checking Firestore and local storage:', apiErr);
-    }
+    } catch {}
 
-    try {
-      if (db) {
-        const snap = await getDoc(doc(collection(db, 'careers'), id));
-        if (snap.exists()) {
-          const data = { id: snap.id, ...snap.data() } as Internship;
-          if (!deletedIds.has(data.id) && data.status !== 'DELETED' && !(data as any).isDeleted) {
-            return data;
-          }
+    if (supabase) {
+      try {
+        const { data } = await supabase.from('internships').select('*').eq('id', id).maybeSingle();
+        if (data && !deletedIds.has(data.id)) {
+          return mapDbToInternship(data);
         }
-      }
-    } catch (fsErr) {
-      console.warn('Firestore getDoc notice:', fsErr);
+      } catch {}
     }
 
     const localList = getLocalCustomOpportunities().filter((o) => !deletedIds.has(o.id));
@@ -523,209 +1037,134 @@ export const internshipService = {
   },
 
   async adminCreateInternship(payload: Partial<Internship>) {
-    // 1. Try backend API first
-    try {
-      const res = await apiClient.post<ApiResponse<Internship>>('/admin/careers/opportunities', payload);
-      if (res.data?.data) {
-        saveCustomOpportunityLocally(res.data.data);
-        return res.data.data;
-      }
-    } catch (apiErr) {
-      console.warn('Backend /admin/careers/opportunities unavailable, saving directly to cloud Firestore & local storage:', apiErr);
-    }
+    const generatedId = `intern-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const slug =
+      payload.slug ||
+      (payload.title || 'internship')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') + `-${Date.now().toString(36).slice(-4)}`;
 
-    // 2. Direct Firestore fallback
-    const id = payload.id || `op-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const title = payload.title?.trim() || 'Untitled Opportunity';
-    const slug = payload.slug?.trim() || title.toLowerCase().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-') + `-${randomSuffix}`;
-
-    const newOp: Internship = {
-      id,
-      title,
+    const newItem: Internship = {
+      id: payload.id || generatedId,
       slug,
-      domain: payload.domain || 'Engineering',
-      department: payload.department || 'Engineering',
+      title: payload.title || 'Untitled Program',
+      domain: payload.domain || 'Full Stack',
+      department: payload.department || payload.domain || 'Engineering',
       employmentType: payload.employmentType || 'INTERNSHIP',
-      internshipType: (payload.internshipType as any) || 'REMOTE',
-      duration: payload.duration || '12 Weeks',
+      experienceLevel: payload.experienceLevel || 'ENTRY_LEVEL',
+      internshipType: payload.internshipType || 'REMOTE',
+      duration: payload.duration || '8 Weeks',
       location: payload.location || 'Remote, India',
-      openings: Number(payload.openings) || 1,
-      stipendType: (payload.stipendType as any) || 'PERFORMANCE_BASED',
-      stipendAmount: payload.stipendAmount || 'Performance Stipend + Certificate',
-      eligibility: payload.eligibility || 'Open to qualified candidates',
-      requiredSkills: payload.requiredSkills || 'Problem Solving',
+      openings: Number(payload.openings ?? 10),
+      stipendType: payload.stipendType || 'PERFORMANCE_BASED',
+      stipendAmount: payload.stipendAmount || '',
+      eligibility: payload.eligibility || 'Open to all students and fresh graduates',
+      requiredSkills: payload.requiredSkills || 'Git, Problem Solving',
       preferredSkills: payload.preferredSkills || '',
       description: payload.description || '',
       curriculum: payload.curriculum || '',
       responsibilities: payload.responsibilities || '',
       learningOutcomes: payload.learningOutcomes || '',
-      status: (payload.status as any) || 'PUBLISHED',
+      status: payload.status || 'PUBLISHED',
       isFeatured: Boolean(payload.isFeatured),
-      deadline: payload.deadline,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      deadline: payload.deadline,
     };
 
-    // Save to Firestore if client is initialized
     try {
-      if (db) {
-        await setDoc(doc(collection(db, 'careers'), id), newOp, { merge: true });
+      const res = await apiClient.post<ApiResponse<Internship>>('/admin/careers/opportunities', newItem);
+      if (res.data?.data) {
+        newItem.id = res.data.data.id || newItem.id;
       }
-    } catch (fsErr) {
-      console.warn('Firestore client write fallback notice:', fsErr);
+    } catch {}
+
+    if (supabase) {
+      try {
+        await supabase.from('internships').upsert(mapInternshipToDb(newItem), { onConflict: 'id' });
+      } catch (err) {
+        console.warn('[InternshipService] Supabase create internship notice:', err);
+      }
     }
 
-    // Save to local cache
-    saveCustomOpportunityLocally(newOp);
-    return newOp;
+    saveCustomOpportunityLocally(newItem);
+    const all = await this.adminGetInternships({ size: 200 });
+    void syncInternshipsJsonBucket(all.content);
+    return newItem;
   },
 
   async adminUpdateInternship(id: string, payload: Partial<Internship>) {
+    let existing: Partial<Internship> = {};
     try {
-      const res = await apiClient.put<ApiResponse<Internship>>(`/admin/careers/opportunities/${id}`, payload);
-      if (res.data?.data) {
-        saveCustomOpportunityLocally(res.data.data);
-        return res.data.data;
-      }
-    } catch (apiErr) {
-      console.warn('Backend update unavailable, saving directly to cloud Firestore & local storage:', apiErr);
-    }
+      existing = await this.adminGetInternshipById(id);
+    } catch {}
 
-    const updated: any = {
+    const updatedItem: Internship = {
+      ...mapDbToInternship({ id }),
+      ...existing,
       ...payload,
       id,
       updatedAt: new Date().toISOString(),
     };
 
     try {
-      if (db) {
-        await setDoc(doc(collection(db, 'careers'), id), updated, { merge: true });
+      await apiClient.put<ApiResponse<Internship>>(`/admin/careers/opportunities/${id}`, updatedItem);
+    } catch {}
+
+    if (supabase) {
+      try {
+        await supabase.from('internships').upsert(mapInternshipToDb(updatedItem), { onConflict: 'id' });
+      } catch (err) {
+        console.warn('[InternshipService] Supabase update internship notice:', err);
       }
-    } catch (fsErr) {
-      console.warn('Firestore client update fallback notice:', fsErr);
     }
 
-    saveCustomOpportunityLocally(updated);
-    return updated as Internship;
+    saveCustomOpportunityLocally(updatedItem);
+    const all = await this.adminGetInternships({ size: 200 });
+    void syncInternshipsJsonBucket(all.content);
+    return updatedItem;
   },
 
   async adminPatchInternshipStatus(id: string, status: string) {
-    try {
-      const res = await apiClient.patch<ApiResponse<Internship>>(`/admin/careers/opportunities/${id}/status?status=${status}`);
-      if (res.data?.data) {
-        saveCustomOpportunityLocally(res.data.data);
-        return res.data.data;
-      }
-    } catch (apiErr) {
-      console.warn('Backend patch status unavailable, updating locally & in Firestore:', apiErr);
-    }
-
-    const updated: any = { id, status, updatedAt: new Date().toISOString() };
-    try {
-      if (db) {
-        await setDoc(doc(collection(db, 'careers'), id), updated, { merge: true });
-      }
-    } catch (fsErr) {
-      console.warn('Firestore status patch notice:', fsErr);
-    }
-    saveCustomOpportunityLocally(updated);
-    return updated;
+    return this.adminUpdateInternship(id, { status });
   },
 
   async adminDeleteInternship(id: string) {
-    // 1. Immediately register locally as deleted so all UI and fallbacks immediately exclude it
     markOpportunityAsDeletedLocally(id);
 
-    // 2. Call backend API delete
     try {
-      await apiClient.delete<ApiResponse<void>>(`/admin/careers/opportunities/${id}`);
-    } catch (apiErr) {
-      console.warn('Backend delete unavailable, deleting directly from cloud Firestore & local storage:', apiErr);
+      await apiClient.delete(`/admin/careers/opportunities/${id}`);
+    } catch {}
+
+    if (supabase) {
+      try {
+        await supabase.from('internships').delete().eq('id', id);
+      } catch {}
     }
 
-    // 3. Delete from Firestore and mark tombstone
-    try {
-      if (db) {
-        await setDoc(
-          doc(collection(db, 'careers'), id),
-          { status: 'DELETED', isDeleted: true, updatedAt: new Date().toISOString() },
-          { merge: true }
-        ).catch(() => null);
-        await deleteDoc(doc(collection(db, 'careers'), id)).catch(() => null);
-      }
-    } catch (fsErr) {
-      console.warn('Firestore client delete fallback notice:', fsErr);
-    }
-
-    return { success: true };
+    const all = await this.adminGetInternships({ size: 200 });
+    void syncInternshipsJsonBucket(all.content);
+    return true;
   },
 
   async adminBulkActionInternships(
-    action: 'publish' | 'unpublish' | 'archive' | 'feature' | 'unfeature' | 'delete',
+    action: 'publish' | 'unpublish' | 'archive' | 'delete' | 'feature' | 'unfeature',
     ids: string[]
   ): Promise<BulkActionResult> {
     if (!ids || ids.length === 0) return { processedCount: 0, failedIds: [], message: 'No opportunities selected' };
 
-    // If deleting, immediately register all IDs locally so they vanish instantly
-    if (action === 'delete') {
-      markOpportunityAsDeletedLocally(ids);
-    }
-
-    try {
-      const res = await apiClient.post<ApiResponse<{ action: string; processedCount: number; processedIds: string[]; failedIds: string[]; message?: string }>>(
-        '/admin/careers/opportunities/bulk',
-        { action, ids }
-      );
-      if (res.data?.data) {
-        ids.forEach((id) => {
-          if (action === 'delete') {
-            markOpportunityAsDeletedLocally(id);
-          } else {
-            const patch: any = { id, updatedAt: new Date().toISOString() };
-            if (action === 'publish') patch.status = 'PUBLISHED';
-            else if (action === 'unpublish') patch.status = 'DRAFT';
-            else if (action === 'archive') patch.status = 'ARCHIVED';
-            else if (action === 'feature') patch.isFeatured = true;
-            else if (action === 'unfeature') patch.isFeatured = false;
-            saveCustomOpportunityLocally(patch);
-          }
-        });
-        return {
-          ...res.data.data,
-          message: (res.data as any)?.message || `Successfully executed ${action} on ${ids.length} opportunities`,
-        };
-      }
-    } catch (apiErr) {
-      console.warn('Backend bulk endpoint unavailable, executing directly on Firestore & local cache:', apiErr);
-    }
-
-    // Direct Firestore client fallback
     for (const id of ids) {
-      try {
-        if (action === 'delete') {
-          markOpportunityAsDeletedLocally(id);
-          if (db) {
-            await setDoc(
-              doc(collection(db, 'careers'), id),
-              { status: 'DELETED', isDeleted: true, updatedAt: new Date().toISOString() },
-              { merge: true }
-            ).catch(() => null);
-            await deleteDoc(doc(collection(db, 'careers'), id)).catch(() => null);
-          }
-        } else {
-          const patch: any = { updatedAt: new Date().toISOString() };
-          if (action === 'publish') patch.status = 'PUBLISHED';
-          else if (action === 'unpublish') patch.status = 'DRAFT';
-          else if (action === 'archive') patch.status = 'ARCHIVED';
-          else if (action === 'feature') patch.isFeatured = true;
-          else if (action === 'unfeature') patch.isFeatured = false;
-
-          if (db) await setDoc(doc(collection(db, 'careers'), id), patch, { merge: true });
-          saveCustomOpportunityLocally({ id, ...patch } as any);
-        }
-      } catch (err) {
-        console.warn(`Firestore bulk fallback error for ${id}:`, err);
+      if (action === 'delete') {
+        await this.adminDeleteInternship(id);
+      } else {
+        const patch: Partial<Internship> = {};
+        if (action === 'publish') patch.status = 'PUBLISHED';
+        else if (action === 'unpublish') patch.status = 'DRAFT';
+        else if (action === 'archive') patch.status = 'ARCHIVED';
+        else if (action === 'feature') patch.isFeatured = true;
+        else if (action === 'unfeature') patch.isFeatured = false;
+        await this.adminUpdateInternship(id, patch);
       }
     }
 
@@ -734,66 +1173,336 @@ export const internshipService = {
       processedCount: ids.length,
       processedIds: ids,
       failedIds: [],
-      message: `Successfully executed ${action} on ${ids.length} opportunities`,
+      message: `Executed ${action} on ${ids.length} item(s).`,
     };
   },
 
   async adminGetApplications(params?: { internshipId?: string; status?: string; search?: string; page?: number; size?: number }) {
-    const res = await apiClient.get<ApiResponse<{ content: InternshipApplication[]; totalElements: number; totalPages: number }>>(
-      '/admin/careers/applications',
-      { params }
+    const map = new Map<string, InternshipApplication>();
+
+    try {
+      const res = await apiClient.get<ApiResponse<{ content: InternshipApplication[]; totalElements: number; totalPages: number }>>(
+        '/admin/careers/applications',
+        { params }
+      );
+      if (res.data?.data?.content && Array.isArray(res.data.data.content)) {
+        res.data.data.content.forEach((a) => map.set(a.id, a));
+      }
+    } catch {}
+
+    if (supabase) {
+      try {
+        const { data } = await supabase
+          .from('internship_applications')
+          .select('*')
+          .order('applied_at', { ascending: false });
+        if (Array.isArray(data)) {
+          data.forEach((row) => map.set(row.id, mapDbToApplication(row)));
+        }
+      } catch {}
+    }
+
+    readLocalArray<InternshipApplication>(LOCAL_STORAGE_APPLICATIONS_KEY).forEach((a) => {
+      if (!map.has(a.id)) map.set(a.id, a);
+    });
+
+    let list = Array.from(map.values()).sort(
+      (a, b) => new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime()
     );
-    return res.data.data;
+
+    if (params?.internshipId) {
+      list = list.filter((a) => a.internshipId === params.internshipId);
+    }
+    if (params?.status && params.status !== 'ALL') {
+      list = list.filter((a) => String(a.status).toUpperCase() === params.status!.toUpperCase());
+    }
+    if (params?.search) {
+      const q = params.search.toLowerCase();
+      list = list.filter(
+        (a) =>
+          (a.fullName || '').toLowerCase().includes(q) ||
+          (a.email || '').toLowerCase().includes(q) ||
+          (a.internshipTitle || '').toLowerCase().includes(q) ||
+          (a.referenceNumber || '').toLowerCase().includes(q)
+      );
+    }
+
+    return {
+      content: list,
+      totalElements: list.length,
+      totalPages: 1,
+    };
   },
 
   async adminUpdateApplicationStatus(id: string, status: string, adminNotes?: string, sendStatusEmail?: boolean) {
-    const res = await apiClient.patch<ApiResponse<InternshipApplication>>(`/admin/careers/applications/${id}/status`, {
-      status,
-      adminNotes,
-      sendStatusEmail,
-    });
-    return res.data.data;
+    try {
+      await apiClient.patch<ApiResponse<InternshipApplication>>(`/admin/careers/applications/${id}/status`, {
+        status,
+        adminNotes,
+        sendStatusEmail: sendStatusEmail ?? false,
+      });
+    } catch {}
+
+    if (supabase) {
+      try {
+        await supabase
+          .from('internship_applications')
+          .update({
+            status,
+            ...(adminNotes !== undefined ? { admin_notes: adminNotes } : {}),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', id);
+      } catch {}
+    }
+
+    const existing = readLocalArray<InternshipApplication>(LOCAL_STORAGE_APPLICATIONS_KEY);
+    const updated = existing.map((a) =>
+      a.id === id ? { ...a, status, ...(adminNotes !== undefined ? { adminNotes } : {}) } : a
+    );
+    writeLocalArray(LOCAL_STORAGE_APPLICATIONS_KEY, updated);
+
+    if (status === 'SELECTED') {
+      await this.adminEnrollStudent(id).catch(() => {});
+    }
+    return updated.find((a) => a.id === id) || ({ id, status } as InternshipApplication);
   },
 
   async adminSyncApplicationsWithGoogleSheets() {
-    const res = await apiClient.post<ApiResponse<{ totalCount: number; timestamp: string }>>('/admin/careers/sync');
-    return res.data;
+    try {
+      const res = await apiClient.post<ApiResponse<{ syncedCount: number; message: string }>>('/admin/careers/applications/sync-sheets');
+      return res.data.data || { syncedCount: 0, message: 'Synchronized applications successfully.' };
+    } catch {
+      const apps = await this.adminGetApplications({ size: 200 });
+      return { syncedCount: apps.totalElements, message: `Loaded ${apps.totalElements} Supabase records.` };
+    }
   },
 
   async adminScheduleInterview(id: string, payload: { scheduledAt: string; meetingLink?: string; interviewerName?: string; roundName?: string }) {
-    const res = await apiClient.post<ApiResponse<any>>(`/admin/careers/applications/${id}/schedule-interview`, payload);
-    return res.data.data;
+    const interviewObj = {
+      id: `int_${Date.now().toString(36)}`,
+      applicationId: id,
+      scheduledAt: payload.scheduledAt,
+      meetingLink: payload.meetingLink || '',
+      interviewerName: payload.interviewerName || 'Engineering Mentor',
+      roundName: payload.roundName || 'Technical Discussion',
+      status: 'SCHEDULED',
+    };
+
+    try {
+      const res = await apiClient.post<ApiResponse<InternshipApplication>>(`/admin/careers/applications/${id}/interview`, payload);
+      if (res.data?.data) return res.data.data;
+    } catch {}
+
+    if (supabase) {
+      try {
+        await supabase
+          .from('internship_applications')
+          .update({
+            status: 'INTERVIEW_SCHEDULED',
+            interview: interviewObj,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', id);
+      } catch {}
+    }
+
+    const existing = readLocalArray<InternshipApplication>(LOCAL_STORAGE_APPLICATIONS_KEY);
+    const updated = existing.map((a) =>
+      a.id === id ? { ...a, status: 'INTERVIEW_SCHEDULED', interview: interviewObj } : a
+    );
+    writeLocalArray(LOCAL_STORAGE_APPLICATIONS_KEY, updated);
+    return updated.find((a) => a.id === id) || ({ id, status: 'INTERVIEW_SCHEDULED', interview: interviewObj } as InternshipApplication);
   },
 
-  async adminEnrollStudent(applicationId: string) {
-    const res = await apiClient.post<ApiResponse<InternshipEnrollment>>(`/admin/careers/applications/${applicationId}/enroll`);
-    return res.data.data;
+  async adminEnrollStudent(applicationId: string): Promise<InternshipEnrollment> {
+    try {
+      const res = await apiClient.post<ApiResponse<InternshipEnrollment>>(`/admin/careers/enroll/${applicationId}`);
+      if (res.data?.data) return res.data.data;
+    } catch {}
+
+    const apps = await this.adminGetApplications({ size: 200 });
+    const app = apps.content.find((a) => a.id === applicationId || a.applicationId === applicationId);
+    if (!app) {
+      throw new Error('Application not found for enrollment.');
+    }
+
+    const tasks = buildDefaultTasksForInternship(app.internshipTitle, app.domain);
+    const newEnrollment: InternshipEnrollment = {
+      id: `enr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      internshipId: app.internshipId,
+      internshipTitle: app.internshipTitle,
+      domain: app.domain,
+      userId: app.userId || '',
+      studentEmail: app.email,
+      status: 'ACTIVE',
+      startDate: new Date().toISOString(),
+      progressPercentage: 0,
+      taskSubmissions: tasks,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (supabase) {
+      try {
+        // Check if enrollment already exists for this application or student + internship
+        const { data: existingEnr } = await supabase
+          .from('internship_enrollments')
+          .select('*')
+          .eq('application_id', applicationId)
+          .maybeSingle();
+
+        if (existingEnr) {
+          return mapDbToEnrollment(existingEnr);
+        }
+
+        await supabase.from('internship_enrollments').upsert({
+          id: newEnrollment.id,
+          application_id: applicationId,
+          internship_id: newEnrollment.internshipId,
+          internship_title: newEnrollment.internshipTitle,
+          domain: newEnrollment.domain,
+          user_id: app.userId || null,
+          student_email: app.email.toLowerCase(),
+          student_name: app.fullName,
+          mentor_name: 'KaizenQ Engineering Mentor',
+          start_date: newEnrollment.startDate,
+          status: 'ACTIVE',
+          progress_percentage: 0,
+          tasks,
+        });
+
+        await supabase
+          .from('internship_applications')
+          .update({ status: 'SELECTED', updated_at: new Date().toISOString() })
+          .eq('id', applicationId);
+      } catch (err) {
+        console.warn('[InternshipService] Supabase enroll student notice:', err);
+      }
+    }
+
+    const existingApps = readLocalArray<InternshipApplication>(LOCAL_STORAGE_APPLICATIONS_KEY);
+    writeLocalArray(
+      LOCAL_STORAGE_APPLICATIONS_KEY,
+      existingApps.map((a) => (a.id === applicationId ? { ...a, status: 'SELECTED' } : a))
+    );
+
+    const existingEnrollments = readLocalArray<InternshipEnrollment>(LOCAL_STORAGE_ENROLLMENTS_KEY);
+    writeLocalArray(LOCAL_STORAGE_ENROLLMENTS_KEY, [
+      newEnrollment,
+      ...existingEnrollments.filter((e) => e.id !== newEnrollment.id),
+    ]);
+
+    return newEnrollment;
   },
 
   async adminCompleteEnrollment(enrollmentId: string) {
-    const res = await apiClient.post<ApiResponse<InternshipCertificate>>(`/admin/careers/enrollments/${enrollmentId}/complete`);
-    return res.data.data;
+    try {
+      const res = await apiClient.post<ApiResponse<InternshipEnrollment>>(`/admin/careers/enrollments/${enrollmentId}/complete`);
+      if (res.data?.data) return res.data.data;
+    } catch {}
+
+    const certCode = `KZN-INT-${Date.now().toString(36).toUpperCase()}`;
+    if (supabase) {
+      try {
+        const { data: row } = await supabase
+          .from('internship_enrollments')
+          .update({
+            status: 'COMPLETED',
+            progress_percentage: 100,
+            certificate_id: certCode,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', enrollmentId)
+          .select('*')
+          .maybeSingle();
+
+        if (row) {
+          await supabase.from('certificates').upsert(
+            {
+              certificate_code: certCode,
+              user_id: row.user_id || null,
+              student_name: row.student_name || row.student_email?.split('@')[0] || 'Student',
+              student_email: row.student_email,
+              course_id: row.internship_id,
+              course_title: row.internship_title,
+              verified: true,
+            },
+            { onConflict: 'certificate_code' }
+          );
+        }
+      } catch {}
+    }
+
+    const existingEnrollments = readLocalArray<InternshipEnrollment>(LOCAL_STORAGE_ENROLLMENTS_KEY);
+    const updated = existingEnrollments.map((e) =>
+      e.id === enrollmentId ? { ...e, status: 'COMPLETED' as const, progressPercentage: 100 } : e
+    );
+    writeLocalArray(LOCAL_STORAGE_ENROLLMENTS_KEY, updated);
+    return updated.find((e) => e.id === enrollmentId) || ({ id: enrollmentId, status: 'COMPLETED', progressPercentage: 100 } as InternshipEnrollment);
   },
 
-  async adminGetAnalytics() {
-    const res = await apiClient.get<ApiResponse<InternshipAnalytics>>('/admin/careers/analytics');
-    return res.data.data;
+  async adminGetAnalytics(): Promise<InternshipAnalytics> {
+    try {
+      const res = await apiClient.get<ApiResponse<InternshipAnalytics>>('/admin/careers/analytics');
+      if (res.data?.data) return res.data.data;
+    } catch {}
+
+    const [{ content: programs }, { content: apps }] = await Promise.all([
+      this.adminGetInternships({ size: 200 }),
+      this.adminGetApplications({ size: 500 }),
+    ]);
+
+    const applicationsByDomain: Record<string, number> = {};
+    let underReview = 0;
+    let shortlisted = 0;
+    let interviewScheduled = 0;
+    let selected = 0;
+    let rejected = 0;
+
+    apps.forEach((a) => {
+      applicationsByDomain[a.domain || 'Engineering'] = (applicationsByDomain[a.domain || 'Engineering'] || 0) + 1;
+      const st = String(a.status || '').toUpperCase();
+      if (st === 'SHORTLISTED') shortlisted++;
+      else if (st === 'INTERVIEW_SCHEDULED' || st === 'INTERVIEW') interviewScheduled++;
+      else if (st === 'SELECTED') selected++;
+      else if (st === 'REJECTED') rejected++;
+      else if (st !== 'WITHDRAWN') underReview++;
+    });
+
+    const openCount = programs.filter((p) => p.status === 'PUBLISHED' || p.status === 'OPEN').length;
+    const draftCount = programs.filter((p) => p.status === 'DRAFT').length;
+    const archivedCount = programs.filter((p) => p.status === 'ARCHIVED').length;
+
+    return {
+      totalInternships: programs.length,
+      totalOpportunities: programs.length,
+      openInternships: openCount,
+      publishedOpportunities: openCount,
+      draftInternships: draftCount,
+      archivedInternships: archivedCount,
+      totalApplications: apps.length,
+      underReview,
+      shortlisted,
+      interviewScheduled,
+      selected,
+      rejected,
+      activeEnrollments: selected,
+      completedEnrollments: 0,
+      applicationsByDomain,
+    };
   },
 
   async adminExportApplicationsCsv(internshipId?: string, status?: string) {
-    const params = new URLSearchParams();
-    if (internshipId && internshipId !== 'ALL') params.append('internshipId', internshipId);
-    if (status && status !== 'ALL') params.append('status', status);
-
-    const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
-    const headers: Record<string, string> = {};
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch(`/api/v1/admin/careers/applications/export?${params.toString()}`, {
-      headers,
-    });
-    if (!res.ok) throw new Error('Failed to download CSV export');
-    const blob = await res.blob();
+    const apps = await this.adminGetApplications({ internshipId, status, size: 1000 });
+    const headers = ['Reference', 'Full Name', 'Email', 'Phone', 'Role', 'Domain', 'Status', 'Applied At'];
+    const escapeCsv = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = apps.content.map((a) =>
+      [a.referenceNumber, a.fullName, a.email, a.phone, a.internshipTitle, a.domain, a.status, a.appliedAt]
+        .map(escapeCsv)
+        .join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

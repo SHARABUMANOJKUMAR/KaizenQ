@@ -1,15 +1,5 @@
-import { auth, db } from '@/firebase';
-import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { getFriendlyAuthErrorMessage } from './authService';
-import {
-  collection,
-  doc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  getDocs,
-  onSnapshot
-} from 'firebase/firestore';
+import { supabase } from '@/lib/supabase';
+import { getFriendlyAuthErrorMessage, saveLocalAccount } from './authService';
 import type {
   UserProfile,
   UserStatus,
@@ -321,42 +311,29 @@ class StudentService {
    */
   async fetchFirestoreStudentsDirectly(): Promise<StudentUser[]> {
     const currentLocal = this.getLocalStudents();
-    if (!db) return currentLocal;
+    if (!supabase) return currentLocal;
 
     try {
-      const firestoreStudents: StudentUser[] = [];
-      const studentsRef = collection(db, 'students');
-      const usersRef = collection(db, 'users');
-
-      const [studentsSnap, usersSnap] = await Promise.all([
-        getDocs(studentsRef).catch(() => null),
-        getDocs(usersRef).catch(() => null),
-      ]);
-
-      if (studentsSnap) {
-        studentsSnap.forEach((docSnap: any) => {
-          const data = docSnap.data();
-          if (!this.isMockUser(data)) {
-            firestoreStudents.push(this.normalizeStudentData({ ...data, id: docSnap.id, uid: docSnap.id }));
-          }
-        });
+      const { data } = await supabase.from('profiles').select('*').neq('role', 'admin');
+      if (Array.isArray(data) && data.length > 0) {
+        const remote = data
+          .filter((row: any) => !this.isMockUser(row))
+          .map((row: any) =>
+            this.normalizeStudentData({
+              ...row,
+              id: row.id,
+              uid: row.id,
+              fullName: row.full_name || row.name,
+              name: row.full_name || row.name,
+              photoURL: row.avatar_url,
+            })
+          );
+        const finalStudents = this.deduplicateStudents([...remote, ...currentLocal]);
+        this.saveLocalStudents(finalStudents);
+        return finalStudents;
       }
-
-      if (usersSnap) {
-        usersSnap.forEach((docSnap: any) => {
-          const data = docSnap.data();
-          const role = (data.role || 'student').toLowerCase();
-          if (role !== 'admin' && !this.isMockUser(data)) {
-            firestoreStudents.push(this.normalizeStudentData({ ...data, id: docSnap.id, uid: docSnap.id }));
-          }
-        });
-      }
-
-      const finalStudents = this.deduplicateStudents([...firestoreStudents, ...currentLocal]);
-      this.saveLocalStudents(finalStudents);
-      return finalStudents;
-    } catch (e) {
-      console.warn('Direct Firestore fetch notice:', e);
+      return currentLocal;
+    } catch {
       return currentLocal;
     }
   }
@@ -382,7 +359,7 @@ class StudentService {
       if (fetched.length > 0) callback(fetched);
     });
 
-    if (!db) {
+    if (!supabase) {
       return () => {
         if (typeof window !== 'undefined') {
           window.removeEventListener('shaivika_student_updated', handleUpdate);
@@ -391,78 +368,22 @@ class StudentService {
       };
     }
 
-    try {
-      const studentsRef = collection(db, 'students');
-      const usersRef = collection(db, 'users');
+    const channel = supabase
+      .channel('students-profiles')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+        this.fetchFirestoreStudentsDirectly().then((fetched) => {
+          if (fetched.length > 0) callback(fetched);
+        });
+      })
+      .subscribe();
 
-      let firestoreStudentDocs: StudentUser[] = [];
-      let firestoreUserDocs: StudentUser[] = [];
-
-      const emitCombined = () => {
-        const currentLocal = this.getLocalStudents();
-        const finalStudents = this.deduplicateStudents([
-          ...firestoreStudentDocs,
-          ...firestoreUserDocs,
-          ...currentLocal,
-        ]);
-
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(finalStudents));
-        callback(finalStudents);
-      };
-
-      const unsubStudents = onSnapshot(
-        studentsRef,
-        (snapshot) => {
-          firestoreStudentDocs = [];
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            if (!this.isMockUser(data)) {
-              firestoreStudentDocs.push(this.normalizeStudentData({ ...data, id: docSnap.id, uid: docSnap.id }));
-            }
-          });
-          emitCombined();
-        },
-        (error) => {
-          console.warn('Realtime Firestore students listener notice:', error);
-          callback(this.getLocalStudents());
-        }
-      );
-
-      const unsubUsers = onSnapshot(
-        usersRef,
-        (snapshot) => {
-          firestoreUserDocs = [];
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            const role = (data.role || 'student').toLowerCase();
-            if (role !== 'admin' && !this.isMockUser(data)) {
-              firestoreUserDocs.push(this.normalizeStudentData({ ...data, id: docSnap.id, uid: docSnap.id }));
-            }
-          });
-          emitCombined();
-        },
-        (error) => {
-          console.warn('Realtime Firestore users listener notice:', error);
-        }
-      );
-
-      return () => {
-        if (unsubStudents) unsubStudents();
-        if (unsubUsers) unsubUsers();
-        if (typeof window !== 'undefined') {
-          window.removeEventListener('shaivika_student_updated', handleUpdate);
-          window.removeEventListener('storage', handleUpdate);
-        }
-      };
-    } catch (e) {
-      console.warn('Realtime subscription notice:', e);
-      return () => {
-        if (typeof window !== 'undefined') {
-          window.removeEventListener('shaivika_student_updated', handleUpdate);
-          window.removeEventListener('storage', handleUpdate);
-        }
-      };
-    }
+    return () => {
+      supabase?.removeChannel(channel);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('shaivika_student_updated', handleUpdate);
+        window.removeEventListener('storage', handleUpdate);
+      }
+    };
   }
 
   registerSignedUpStudent(
@@ -514,47 +435,18 @@ class StudentService {
       console.warn('Failed to sync to admin users store:', e);
     }
 
-    if (db && uid) {
-      const activeDb = db;
-      try {
-        const payload = {
-          uid,
-          fullName: newStudent.fullName,
-          name: newStudent.name,
+    if (supabase && uid) {
+      void Promise.resolve(
+        supabase.from('profiles').upsert({
+          id: uid,
           email: newStudent.email,
-          photoURL: newStudent.photoURL,
-          profilePhoto: newStudent.photoURL,
-          provider: newStudent.provider,
-          githubUsername: newStudent.githubUsername,
+          full_name: newStudent.fullName,
+          avatar_url: newStudent.photoURL,
           role: 'student',
-          status: newStudent.status || 'approved',
-          approved: true,
-          branch: newStudent.branch,
-          year: newStudent.year,
-          college: newStudent.college,
-          phone: newStudent.phone,
-          github: newStudent.github,
-          bio: newStudent.bio,
-          skills: newStudent.skills,
-          emailVerified: true,
-          isActive: true,
-          courseCount: 1,
-          completedCourses: 0,
-          currentCourse: newStudent.currentCourse,
-          learningScore: 85,
-          joinedAt: newStudent.joinedAt,
-          createdAt: newStudent.createdAt,
-          lastLogin: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-
-        const uRef = doc(activeDb, 'users', uid);
-        const sRef = doc(activeDb, 'students', uid);
-        setDoc(uRef, payload, { merge: true }).catch((err) => console.warn('Firestore setDoc notice:', err));
-        setDoc(sRef, payload, { merge: true }).catch((err) => console.warn('Firestore setDoc notice:', err));
-      } catch (err) {
-        console.warn('Firestore sync notice:', err);
-      }
+          status: newStudent.status || 'Active',
+          updated_at: new Date().toISOString(),
+        })
+      ).catch(() => {});
     }
   }
 
@@ -577,34 +469,17 @@ class StudentService {
     const updated = [newStudent, ...current];
     this.saveLocalStudents(updated);
 
-    if (db) {
-      const activeDb = db;
+    if (supabase) {
       try {
-        const payload = {
-          uid: newStudent.id,
-          fullName: newStudent.name,
-          name: newStudent.name,
+        await supabase.from('profiles').upsert({
+          id: newStudent.id,
           email: newStudent.email,
+          full_name: newStudent.name,
           role: 'student',
           status: 'Active',
-          approved: true,
-          provider,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          isActive: true,
-          emailVerified: true,
-          learningScore: 85,
-          courseCount: 1,
-          completedCourses: 0,
-        };
-
-        const uRef = doc(activeDb, 'users', newStudent.id);
-        const sRef = doc(activeDb, 'students', newStudent.id);
-        await setDoc(uRef, payload, { merge: true }).catch(() => null);
-        await setDoc(sRef, payload, { merge: true }).catch(() => null);
-      } catch (err) {
-        console.warn('Firestore add student notice:', err);
-      }
+          updated_at: new Date().toISOString(),
+        });
+      } catch {}
     }
 
     return newStudent;
@@ -615,34 +490,15 @@ class StudentService {
     const updated = current.map((s) => (s.id === student.id || s.uid === student.uid ? student : s));
     this.saveLocalStudents(updated);
 
-    if (db && student.id) {
-      const activeDb = db;
-      const id = student.id;
+    if (supabase && student.id) {
       try {
-        const payload = {
-          fullName: student.name || student.fullName,
-          name: student.name,
+        await supabase.from('profiles').update({
+          full_name: student.name || student.fullName,
           email: student.email,
           status: student.status,
-          approved: student.status === 'approved' || student.status === 'Active' || student.approved === true,
-          isActive: student.status === 'Active' || student.status === 'approved',
-          branch: student.branch,
-          year: student.year,
-          college: student.college,
-          phone: student.phone,
-          bio: student.bio,
-          skills: student.skills,
-          provider: student.provider,
-          updatedAt: new Date().toISOString(),
-        };
-
-        const uRef = doc(activeDb, 'users', id);
-        const sRef = doc(activeDb, 'students', id);
-        await updateDoc(uRef, payload).catch(() => setDoc(uRef, payload, { merge: true }));
-        await updateDoc(sRef, payload).catch(() => setDoc(sRef, payload, { merge: true }));
-      } catch (err) {
-        console.warn('Firestore update student notice:', err);
-      }
+          updated_at: new Date().toISOString(),
+        }).eq('id', student.id);
+      } catch {}
     }
   }
 
@@ -691,11 +547,8 @@ class StudentService {
       fetch(`${API_BASE_URL}/admin/student/${id}`, { method: 'DELETE' }).catch(() => null),
     ];
 
-    if (db && id) {
-      const activeDb = db;
-      const studentId = id;
-      deleteTasks.push(deleteDoc(doc(activeDb, 'users', studentId)).catch(() => null));
-      deleteTasks.push(deleteDoc(doc(activeDb, 'students', studentId)).catch(() => null));
+    if (supabase && id) {
+      deleteTasks.push(Promise.resolve(supabase.from('profiles').delete().eq('id', id)).catch(() => null));
     }
 
     await Promise.allSettled(deleteTasks);
@@ -769,34 +622,20 @@ class StudentService {
       console.warn('GitHub API fetch warning:', ghErr?.message);
     }
 
-    // Create Firebase Authentication User & Dispatch Nodemailer SMTP Welcome Email
     let authUid = 'st_' + Date.now();
     try {
-      if (auth) {
-        const userCred = await createUserWithEmailAndPassword(auth, payload.email.toLowerCase().trim(), payload.password);
-        authUid = userCred.user.uid;
-
-        // Dispatch Email via Nodemailer SMTP Backend Engine (Firebase Default Emails Disabled)
-        try {
-          await fetch(`${API_BASE_URL}/email/send`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              eventType: 'REGISTRATION_PENDING',
-              recipientEmail: payload.email.toLowerCase().trim(),
-              payload: {
-                studentName: payload.fullName,
-                email: payload.email.toLowerCase().trim(),
-                githubUrl: cleanUrl,
-                status: 'Pending Approval',
-              },
-            }),
-          });
-        } catch (vErr) {
-          console.warn('Nodemailer SMTP Email dispatch notice:', vErr);
-        }
-
-        await signOut(auth).catch(() => null);
+      if (supabase) {
+        const { data, error } = await supabase.auth.signUp({
+          email: payload.email.toLowerCase().trim(),
+          password: payload.password,
+          options: { data: { full_name: payload.fullName, role: 'student' } },
+        });
+        if (error) throw error;
+        if (data.user?.id) authUid = data.user.id;
+        await supabase.auth.signOut().catch(() => null);
+      } else {
+        const localAcc = saveLocalAccount(payload.email, payload.password, payload.fullName, 'student');
+        authUid = localAcc.uid;
       }
     } catch (authErr: any) {
       const msg = getFriendlyAuthErrorMessage(authErr);
@@ -844,26 +683,27 @@ class StudentService {
       overallAIScore: Math.min(100, 50 + ((ghProfile?.public_repos || 0) * 2)),
     };
 
-    // Store ONLY in central `users` collection (single source of truth)
-    if (db) {
+    if (supabase) {
       try {
-        await setDoc(doc(db, 'users', uid), studentData, { merge: true });
-        await setDoc(doc(db, 'students', uid), studentData, { merge: true });
-        console.log(`[FIRESTORE] Student documents created: users/${uid} & students/${uid}`);
-      } catch (fErr: any) {
-        console.error(`[FIRESTORE REJECTION] Failed writing student documents for ${uid}:`, fErr);
-        throw fErr;
-      }
+        await supabase.from('profiles').upsert({
+          id: uid,
+          email: studentData.email,
+          full_name: studentData.fullName,
+          role: 'student',
+          status: 'Active',
+          github_username: username,
+          updated_at: now,
+        });
+      } catch {}
     }
 
-    // Cache locally for real-time state sync
     const current = this.getLocalStudents();
     current.unshift(studentData);
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(current));
 
     return {
       success: true,
-      message: 'Account created in Firebase Auth & Firestore. Verification email sent.',
+      message: 'Account created successfully!',
       student: studentData,
     };
   }
@@ -876,13 +716,12 @@ class StudentService {
 
   private async getAuthToken(): Promise<string | null> {
     try {
-      if (auth?.currentUser) {
-        return await auth.currentUser.getIdToken();
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.access_token) return data.session.access_token;
       }
-    } catch (e) {
-      console.warn('Failed to retrieve Firebase ID token:', e);
-    }
-    return null;
+    } catch {}
+    return localStorage.getItem('shaivika_auth_token') || localStorage.getItem('token') || null;
   }
 
   /**
@@ -1088,14 +927,8 @@ class StudentService {
         console.warn('API approve notice:', e);
       }
 
-      // Client Firestore fallback if backend API is unreachable
-      if (db) {
-        await updateDoc(doc(db, 'users', studentId), {
-          status: 'approved',
-          approved: true,
-          isActive: true,
-          approvedAt: new Date().toISOString()
-        }).catch(() => null);
+      if (supabase) {
+        try { await supabase.from('profiles').update({ status: 'approved', updated_at: new Date().toISOString() }).eq('id', studentId); } catch {}
       }
 
       return {
@@ -1151,15 +984,8 @@ class StudentService {
         console.warn('API reject notice:', e);
       }
 
-      // Client Firestore fallback if backend API is unreachable
-      if (db) {
-        await updateDoc(doc(db, 'users', studentId), {
-          status: 'rejected',
-          approved: false,
-          isActive: false,
-          rejectionReason: reason,
-          rejectedAt: new Date().toISOString()
-        }).catch(() => null);
+      if (supabase) {
+        try { await supabase.from('profiles').update({ status: 'rejected', updated_at: new Date().toISOString() }).eq('id', studentId); } catch {}
       }
 
       return {

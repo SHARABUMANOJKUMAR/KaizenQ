@@ -1,4 +1,4 @@
-import { auth } from '@/firebase';
+import { supabase } from '@/lib/supabase';
 
 export interface QuizQuestion {
   id: string;
@@ -90,15 +90,17 @@ class QuizService {
       'Content-Type': 'application/json',
     };
     try {
-      const user = auth?.currentUser;
-      if (user) {
-        const token = await user.getIdToken();
-        headers['Authorization'] = `Bearer ${token}`;
-      } else {
-        const localToken = localStorage.getItem('token') || localStorage.getItem('shaivika_auth_token');
-        if (localToken) {
-          headers['Authorization'] = `Bearer ${localToken}`;
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        const token = data?.session?.access_token;
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+          return headers;
         }
+      }
+      const localToken = localStorage.getItem('token') || localStorage.getItem('shaivika_auth_token');
+      if (localToken) {
+        headers['Authorization'] = `Bearer ${localToken}`;
       }
     } catch {
       /* ignore */

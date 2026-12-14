@@ -1,0 +1,17 @@
+server:
+  port: ${PORT:8080}
+
+kaizenq:
+  courses-dir: ${COURSES_DIR:../data/courses}
+  cors-origin: ${CORS_ORIGIN:http://localhost:5173,https://www.kaizenq.in,https://kaizenq.in}
+
+supabase:
+  url: ${SUPABASE_URL:}
+  service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+
+razorpay:
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
+
+ai-python:
+  base-url: ${AI_PYTHON_URL:http://localhost:8000}

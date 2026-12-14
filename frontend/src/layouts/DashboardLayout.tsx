@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -16,13 +16,10 @@ import {
   CheckCheck,
   Trash2,
   ExternalLink,
-  Trophy,
   BarChart3,
   Settings,
-  Map,
   Terminal,
   HelpCircle,
-  Sparkles,
   Globe,
   Tag,
   Briefcase,
@@ -32,8 +29,6 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { LogoutConfirmModal } from '@/components/common/LogoutConfirmModal';
-import { RibbonLeaderboardWidget } from '@/components/common/RibbonLeaderboardWidget';
-import { GooeyNavbar } from '@/components/common/GooeyNavbar';
 import { useAuth } from '@/contexts/AuthContext';
 import { notificationService, type NotificationItem } from '@/services/notificationService';
 
@@ -45,10 +40,42 @@ export const DashboardLayout: React.FC = () => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [headerSearch, setHeaderSearch] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   const { user, userProfile, logout } = useAuth();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleHeaderSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = headerSearch.trim();
+    setSidebarOpen(false);
+    navigate(q ? `/dashboard/courses?q=${encodeURIComponent(q)}` : '/dashboard/courses');
+  };
+
+  useEffect(() => {
+    const onKeyDownEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setNotificationsOpen(false);
+        setProfileOpen(false);
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDownEscape);
+    return () => window.removeEventListener('keydown', onKeyDownEscape);
+  }, []);
 
   useEffect(() => {
     const unsubscribe = notificationService.subscribeToNotifications(user?.uid, (items) => {
@@ -142,97 +169,47 @@ export const DashboardLayout: React.FC = () => {
 
   const adminNavSections = [
     {
-      title: 'CORE PLATFORM',
-      accent: 'text-indigo-600 dark:text-indigo-400',
-      items: [
-        { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
-        { name: 'Course Catalog', href: '/admin/courses', icon: BookOpen },
-        { name: 'Course Content', href: '/admin/course-content', icon: FileText },
-        { name: 'Careers & Opportunities', href: '/admin/careers', icon: Briefcase },
-        { name: 'Coupons & Discounts', href: '/admin/coupons', icon: Tag },
-        { name: 'Platform Analytics', href: '/admin/analytics', icon: BarChart3 },
-      ],
-    },
-    {
-      title: 'PEOPLE & USERS',
-      accent: 'text-cyan-600 dark:text-cyan-400',
-      items: [
-        { name: 'Students Roster', href: '/admin/students', icon: UserCheck },
-        { name: 'Instructors Directory', href: '/admin/instructors', icon: GraduationCap },
-      ],
-    },
-    {
-      title: 'SYSTEM & SETTINGS',
+      title: '',
       accent: 'text-slate-500 dark:text-slate-400',
       items: [
-        { name: 'Platform Settings', href: '/admin/settings', icon: Settings },
+        { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
+        { name: 'Courses', href: '/admin/courses', icon: BookOpen },
+        { name: 'Course Content', href: '/admin/course-content', icon: FileText },
+        { name: 'Internships', href: '/admin/careers', icon: Briefcase },
+        { name: 'Students', href: '/admin/students', icon: UserCheck },
+        { name: 'Instructors', href: '/admin/instructors', icon: GraduationCap },
+        { name: 'Coupons', href: '/admin/coupons', icon: Tag },
       ],
     },
   ];
 
   const instructorNavSections = [
     {
-      title: 'TEACHING & CLASSES',
-      accent: 'text-indigo-600 dark:text-indigo-400',
-      items: [
-        { name: 'Overview Dashboard', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'Course Management', href: '/admin/courses', icon: BookOpen },
-      ],
-    },
-    {
-      title: 'STUDENTS & MENTORSHIP',
-      accent: 'text-cyan-600 dark:text-cyan-400',
-      items: [
-        { name: 'Student Roster', href: '/admin/students', icon: UserCheck },
-        { name: 'Coupons & Discounts', href: '/admin/coupons', icon: Tag },
-      ],
-    },
-    {
-      title: 'ACCOUNT',
+      title: '',
       accent: 'text-slate-500 dark:text-slate-400',
       items: [
-        { name: 'My Profile', href: '/profile', icon: UserCheck },
-        { name: 'Settings', href: '/dashboard?tab=settings', icon: Settings },
+        { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
+        { name: 'Courses', href: '/admin/courses', icon: BookOpen },
+        { name: 'Course Content', href: '/admin/course-content', icon: FileText },
+        { name: 'Students', href: '/admin/students', icon: UserCheck },
+        { name: 'Coupons', href: '/admin/coupons', icon: Tag },
       ],
     },
   ];
 
   const studentNavSections = [
     {
-      title: 'LEARNING',
-      accent: 'text-indigo-600 dark:text-indigo-400',
-      items: [
-        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'My Courses', href: '/dashboard/courses', icon: BookOpen },
-      ],
-    },
-    {
-      title: 'INTELLIGENCE & PRACTICE',
-      accent: 'text-cyan-600 dark:text-cyan-400',
-      items: [
-        { name: 'Learning Analytics', href: '/dashboard?tab=analytics', icon: BarChart3 },
-        { name: 'Leaderboard', href: '/dashboard/leaderboard', icon: Trophy },
-        { name: 'Practice Hub', href: '/dashboard?tab=practice-hub', icon: Terminal },
-        { name: 'Interview Prep', href: '/dashboard?tab=interview-prep', icon: HelpCircle },
-      ],
-    },
-    {
-      title: 'CAREER DEVELOPMENT',
-      accent: 'text-emerald-600 dark:text-emerald-400',
-      items: [
-        { name: 'Internships & Careers', href: '/dashboard?tab=internships', icon: Briefcase },
-        { name: 'Portfolio Builder', href: '/dashboard?tab=portfolio-builder', icon: Globe, isPremium: true },
-        { name: 'Resume Builder', href: '/dashboard?tab=resume-builder', icon: FileText, isPremium: true },
-        { name: 'Career Roadmap', href: '/dashboard?tab=career-roadmap', icon: Map },
-        { name: 'Certificates', href: '/dashboard?tab=certificates', icon: Award },
-        { name: 'Achievements', href: '/dashboard?tab=achievements', icon: Trophy },
-      ],
-    },
-    {
-      title: 'ACCOUNT',
+      title: '',
       accent: 'text-slate-500 dark:text-slate-400',
       items: [
-        { name: 'Settings', href: '/dashboard?tab=settings', icon: Settings },
+        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+        { name: 'Internships', href: '/dashboard?tab=internships', icon: Briefcase },
+        { name: 'Courses', href: '/dashboard/courses', icon: BookOpen },
+        { name: 'Practice IDE', href: '/dashboard/practice-lab', icon: Terminal },
+        { name: 'Interview Prep', href: '/dashboard?tab=interview-prep', icon: HelpCircle },
+        { name: 'Resume Builder', href: '/dashboard?tab=resume-builder', icon: FileText },
+        { name: 'Portfolio', href: '/dashboard?tab=portfolio-builder', icon: Globe },
+        { name: 'Certificates', href: '/dashboard?tab=certificates', icon: Award },
       ],
     },
   ];
@@ -253,121 +230,82 @@ export const DashboardLayout: React.FC = () => {
   const activeNavSections = isAdmin ? adminNavSections : (isInstructor ? instructorNavSections : studentNavSections);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 flex flex-col font-sans selection:bg-indigo-600 selection:text-white transition-colors duration-300">
-      <SEOHead 
-        title="Dashboard"
-        description="Kaizen Q User Dashboard"
-        noindex={true}
-      />
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex font-['Sora']">
+      <SEOHead title="Dashboard" description="KaizenQ Workspace Dashboard" noindex={true} />
+
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-slate-900/50 dark:bg-black/70 z-40 lg:hidden backdrop-blur-sm"
+          className="fixed inset-0 bg-slate-900/40 z-40 lg:hidden"
         />
       )}
 
-      {/* ── Desktop Gooey Elastic Pill Navbar (User Spec) ── */}
-      <div className="hidden lg:flex">
-        <GooeyNavbar onSignOutClick={handleSignOutClick} />
-      </div>
-
       <aside
-        className={`fixed top-0 left-0 bottom-0 w-64 bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl z-50 flex flex-col transition-transform duration-300 border-r border-slate-200/80 dark:border-slate-800/80 shadow-2xl shadow-blue-500/5 lg:hidden ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed top-0 left-0 bottom-0 w-64 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 z-50 flex flex-col transition-transform duration-200 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
-        <div className="flex flex-col h-full min-h-0 relative overflow-hidden">
-          {/* Ambient Glow in Sidebar Background */}
-          <div className="absolute -top-12 -right-12 w-36 h-36 bg-blue-500/10 dark:bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute top-1/2 -left-12 w-36 h-36 bg-indigo-500/5 dark:bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
+        <div className="flex flex-col h-full min-h-0">
           {/* Top Brand Bar */}
-          <div className="h-16 px-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 shrink-0 relative z-10">
-            <BrandLogo size="sm" showSubtitle={true} className="shrink-0" />
+          <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 shrink-0">
+            <Link to="/" className="shrink-0">
+              <BrandLogo size="sm" showSubtitle={true} />
+            </Link>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="lg:hidden text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
+              className="lg:hidden text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 p-1.5 rounded-lg cursor-pointer"
+              aria-label="Close sidebar"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Portal Status Badge */}
-          <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800/60 shrink-0 relative z-10">
-            <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl border shadow-xs ${
-              isAdmin
-                ? 'bg-linear-to-r from-purple-500/10 via-indigo-500/10 to-blue-500/10 border-purple-500/20 dark:border-purple-500/30'
-                : isInstructor
-                ? 'bg-linear-to-r from-indigo-500/10 to-cyan-500/10 border-indigo-500/20 dark:border-indigo-500/30'
-                : 'bg-linear-to-r from-blue-500/10 via-cyan-500/10 to-emerald-500/10 border-blue-500/20 dark:border-blue-500/30'
-            }`}>
-              <div className={`w-2 h-2 rounded-full animate-pulse ${
-                isAdmin ? 'bg-purple-500' : isInstructor ? 'bg-indigo-500' : 'bg-cyan-500'
-              }`} />
-              <span className={`text-[11px] font-bold font-mono tracking-wider uppercase ${
-                isAdmin
-                  ? 'text-purple-700 dark:text-purple-300'
-                  : isInstructor
-                  ? 'text-indigo-700 dark:text-indigo-300'
-                  : 'text-cyan-700 dark:text-cyan-300'
-              }`}>
-                {isAdmin ? '🛡️ Admin Studio' : isInstructor ? '👨‍🏫 Mentor Console' : '🎓 Student Portal'}
-              </span>
+          {/* Mobile Search Inside Drawer */}
+          <form onSubmit={handleHeaderSearchSubmit} className="px-3.5 pt-4 lg:hidden">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={headerSearch}
+                onChange={(e) => setHeaderSearch(e.target.value)}
+                placeholder="Search courses, labs..."
+                className="w-full h-9 bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg pl-9 pr-3 text-xs text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-indigo-400"
+              />
             </div>
-          </div>
+          </form>
 
           {/* Navigation Section Links */}
-          <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-6 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
+          <nav className="flex-1 min-h-0 overflow-y-auto px-3.5 py-5 lg:py-6 flex flex-col justify-start">
             {activeNavSections.map((section, idx) => (
-              <div key={idx} className="space-y-1.5">
-                <div className="px-3 py-1 flex items-center justify-between">
-                  <span className={`text-[10px] font-black tracking-wider uppercase font-mono ${section.accent}`}>
-                    {section.title}
-                  </span>
-                  <div className="h-px bg-slate-200/60 dark:bg-slate-800 flex-1 ml-3" />
-                </div>
+              <div key={idx} className={idx > 0 ? 'mt-6 space-y-2' : 'space-y-2.5'}>
+                {section.title && (
+                  <div className="px-3.5 pb-1 pt-1">
+                    <span className="text-[11px] font-bold tracking-wider uppercase text-slate-400">
+                      {section.title}
+                    </span>
+                  </div>
+                )}
 
-                <div className="space-y-1">
+                <div className="space-y-2">
                   {section.items.map((item: any) => {
                     const Icon = item.icon;
                     const isActive = isNavItemActive(item.href);
-                    const isParentActive = isActive || (item.subItems && item.subItems.some((s: any) => location.pathname + location.search === s.href));
 
                     return (
-                      <div key={item.name} className="space-y-0.5">
-                        <Link
-                          to={item.href}
-                          onClick={() => !item.subItems && setSidebarOpen(false)}
-                          className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 group relative ${
-                            isParentActive
-                              ? 'bg-linear-to-r from-blue-600 via-indigo-600 to-cyan-600 text-white shadow-md shadow-blue-500/20 font-bold'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-900/60'
+                      <Link
+                        key={item.name}
+                        to={item.href}
+                        onClick={() => setSidebarOpen(false)}
+                        className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive
+                          ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
                           }`}
-                        >
-                          <Icon className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
-                            isParentActive ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-blue-600 dark:group-hover:text-cyan-400'
-                          }`} />
-
-                          <span className="truncate flex-1 font-semibold">{item.name}</span>
-
-                          {/* Premium VIP Badge */}
-                          {item.isPremium && (
-                            <span className={`text-[8.5px] font-black uppercase px-2 py-0.5 rounded-full border tracking-wider shrink-0 shadow-xs flex items-center gap-1 ${
-                              isActive 
-                                ? 'bg-amber-300 text-amber-950 border-amber-200 shadow-amber-900/30' 
-                                : 'bg-linear-to-r from-amber-400 via-amber-500 to-orange-500 text-slate-950 border-amber-300 shadow-amber-500/25 font-black'
-                            }`}>
-                              <Sparkles className="w-2.5 h-2.5 fill-current" />
-                              <span>VIP</span>
-                            </span>
-                          )}
-
-                          {/* Active Indicator Dot */}
-                          {isActive && !item.isPremium && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_#ffffff] shrink-0" />
-                          )}
-                        </Link>
-                      </div>
+                      >
+                        <Icon
+                          className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'
+                            }`}
+                        />
+                        <span className="truncate flex-1">{item.name}</span>
+                      </Link>
                     );
                   })}
                 </div>
@@ -375,44 +313,12 @@ export const DashboardLayout: React.FC = () => {
             ))}
           </nav>
         </div>
-
-        {/* Bottom User Card */}
-        <div className="p-3 border-t border-slate-100 dark:border-slate-800/80 shrink-0 bg-slate-50/50 dark:bg-slate-950/50 relative z-10">
-          <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md transition-all group">
-            {userProfile?.photoURL || user?.photoURL ? (
-              <img
-                src={userProfile?.photoURL || user?.photoURL || ''}
-                alt={userProfile?.name || 'User'}
-                className="w-9 h-9 rounded-xl object-cover border border-blue-200 dark:border-blue-900/60 shrink-0 shadow-xs"
-              />
-            ) : (
-              <div className="w-9 h-9 rounded-xl bg-linear-to-br from-blue-600 to-cyan-500 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm">
-                {((userProfile?.name && userProfile.name !== 'Student User' ? userProfile.name : '') || userProfile?.fullName || user?.displayName || userProfile?.githubUsername || (user?.email ? user.email.split('@')[0] : 'S')).charAt(0).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <span className="font-heading font-bold text-xs text-slate-900 dark:text-white block truncate leading-tight">
-                {(userProfile?.name && userProfile.name !== 'Student User' ? userProfile.name : '') || userProfile?.fullName || user?.displayName || userProfile?.githubUsername || (user?.email ? user.email.split('@')[0] : 'Learner')}
-              </span>
-              <span className="text-[10px] font-medium text-blue-600 dark:text-cyan-400 capitalize block truncate">
-                {userProfile?.role || 'student'} • KaizenQ
-              </span>
-            </div>
-            <button
-              onClick={handleSignOutClick}
-              className="text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all cursor-pointer shrink-0"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
       </aside>
 
-      <div className="lg:pl-28 flex-1 flex flex-col transition-all duration-300">
-        <header className="h-14 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-zinc-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 shadow-sm transition-colors duration-300">
-          
-          <div className="flex items-center gap-3">
+      <div className="lg:pl-64 flex-1 flex flex-col min-w-0">
+        <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+
+          <div className="flex items-center gap-3 flex-1 max-w-xl">
             <button
               onClick={() => setSidebarOpen(true)}
               className="lg:hidden text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
@@ -424,39 +330,54 @@ export const DashboardLayout: React.FC = () => {
               <BrandLogo size="sm" showSubtitle={false} />
             </div>
 
-            <div className="relative w-48 sm:w-72 lg:w-88">
+            <form onSubmit={handleHeaderSearchSubmit} className="relative flex-1 max-w-md hidden sm:block">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
               <input
+                ref={searchInputRef}
                 type="text"
-                placeholder="Search courses, modules, quizzes..."
-                className="w-full bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-xl py-1.5 pl-9 pr-4 text-xs text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-indigo-400 dark:focus:border-indigo-600 font-medium placeholder:text-slate-400 dark:placeholder:text-zinc-600 transition-colors"
+                value={headerSearch}
+                onChange={(e) => setHeaderSearch(e.target.value)}
+                placeholder="Search courses, labs, internships..."
+                className="w-full bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg py-1.5 pl-9 pr-14 text-xs text-slate-700 dark:text-zinc-200 focus:outline-none focus:border-indigo-400 dark:focus:border-indigo-600 font-medium placeholder:text-slate-400 dark:placeholder:text-zinc-500 transition-colors"
               />
-            </div>
+              <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded">
+                Ctrl K
+              </kbd>
+            </form>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <ThemeToggle />
-            
+
             <div className="relative">
               <button
-                onClick={() => setNotificationsOpen(!notificationsOpen)}
-                className="p-2 text-slate-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-800 relative transition-colors cursor-pointer"
+                onClick={() => {
+                  setProfileOpen(false);
+                  setNotificationsOpen(!notificationsOpen);
+                }}
+                className="p-2 text-slate-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 relative transition-colors cursor-pointer"
                 title="Notifications"
               >
                 <Bell className="w-[18px] h-[18px]" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-500 text-white text-[8px] font-extrabold ring-2 ring-white dark:ring-zinc-900 flex items-center justify-center animate-pulse">
-                    {unreadCount}
+                  <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold ring-2 ring-white dark:ring-zinc-900 flex items-center justify-center">
+                    {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </button>
 
               {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-88 sm:w-104 max-w-[calc(100vw-24px)] bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 overflow-hidden flex flex-col max-h-[520px]">
+                <>
+                  <div
+                    onClick={() => setNotificationsOpen(false)}
+                    className="fixed inset-0 z-40"
+                    aria-hidden="true"
+                  />
+                  <div className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col max-h-[75vh] sm:max-h-[520px]">
                   {/* Top Header */}
-                  <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between shrink-0 bg-slate-50/50 dark:bg-slate-900/50">
+                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between shrink-0 bg-slate-50/50 dark:bg-slate-900/50">
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                       <span className="font-heading font-bold text-xs text-slate-900 dark:text-white">
                         Notifications
                       </span>
@@ -503,17 +424,15 @@ export const DashboardLayout: React.FC = () => {
                         <button
                           key={tab.id}
                           onClick={() => setNotificationFilter(tab.id as any)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                            isTabActive
-                              ? 'bg-blue-600 text-white shadow-xs'
-                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-900'
-                          }`}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${isTabActive
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-900'
+                            }`}
                         >
                           <span>{tab.label}</span>
                           {tab.count !== undefined && tab.count > 0 && (
-                            <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                              isTabActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                            }`}>
+                            <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono font-bold ${isTabActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                              }`}>
                               {tab.count}
                             </span>
                           )}
@@ -545,31 +464,29 @@ export const DashboardLayout: React.FC = () => {
                         return (
                           <div
                             key={n.id}
-                            className={`p-3 rounded-xl text-xs space-y-2 border transition-all duration-200 relative group ${
-                              n.read
-                                ? 'bg-slate-50/80 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/60 text-slate-600 dark:text-slate-400'
-                                : 'bg-linear-to-r from-blue-50/80 via-indigo-50/40 to-cyan-50/60 dark:from-blue-950/40 dark:via-indigo-950/20 dark:to-cyan-950/30 border-blue-200/90 dark:border-blue-800/60 text-slate-900 dark:text-zinc-100 shadow-xs'
-                            }`}
+                            className={`p-3 rounded-xl text-xs space-y-2 border transition-all duration-200 relative group ${n.read
+                              ? 'bg-slate-50/80 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/60 text-slate-600 dark:text-slate-400'
+                              : 'bg-linear-to-r from-blue-50/80 via-indigo-50/40 to-cyan-50/60 dark:from-blue-950/40 dark:via-indigo-950/20 dark:to-cyan-950/30 border-blue-200/90 dark:border-blue-800/60 text-slate-900 dark:text-zinc-100 shadow-xs'
+                              }`}
                           >
                             <div className="flex items-start gap-3">
                               {/* Icon Box */}
-                              <div className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center shadow-xs ${
-                                isAchievement
-                                  ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
-                                  : isAssignment
+                              <div className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center shadow-xs ${isAchievement
+                                ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                                : isAssignment
                                   ? 'bg-cyan-500/10 text-cyan-500 border border-cyan-500/20'
                                   : isLearning
-                                  ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
-                                  : 'bg-purple-500/10 text-purple-500 border border-purple-500/20'
-                              }`}>
+                                    ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
+                                    : 'bg-purple-500/10 text-purple-500 border border-purple-500/20'
+                                }`}>
                                 {isAchievement ? (
-                                  <Trophy className="w-4 h-4" />
+                                  <Award className="w-4 h-4" />
                                 ) : isAssignment ? (
                                   <Terminal className="w-4 h-4" />
                                 ) : isLearning ? (
                                   <BookOpen className="w-4 h-4" />
                                 ) : (
-                                  <Sparkles className="w-4 h-4" />
+                                  <Bell className="w-4 h-4" />
                                 )}
                               </div>
 
@@ -618,11 +535,10 @@ export const DashboardLayout: React.FC = () => {
                                         e.stopPropagation();
                                         handleToggleRead(n.id);
                                       }}
-                                      className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                                        n.read
-                                          ? 'text-slate-400 hover:text-blue-600 hover:bg-slate-200/50 dark:hover:bg-slate-800'
-                                          : 'text-blue-600 dark:text-cyan-400 hover:bg-blue-100 dark:hover:bg-blue-900/40'
-                                      }`}
+                                      className={`p-1 rounded-lg transition-colors cursor-pointer ${n.read
+                                        ? 'text-slate-400 hover:text-blue-600 hover:bg-slate-200/50 dark:hover:bg-slate-800'
+                                        : 'text-blue-600 dark:text-cyan-400 hover:bg-blue-100 dark:hover:bg-blue-900/40'
+                                        }`}
                                       title={n.read ? 'Mark as unread' : 'Mark as read'}
                                     >
                                       <CheckCheck className="w-3.5 h-3.5" />
@@ -646,69 +562,92 @@ export const DashboardLayout: React.FC = () => {
                       })
                     )}
                   </div>
-                </div>
+                  </div>
+                </>
               )}
             </div>
 
             <div className="relative">
               <button
-                onClick={() => setProfileOpen(!profileOpen)}
-                className="flex items-center gap-2 py-1 px-2 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-200/70 dark:border-zinc-700 transition-all cursor-pointer"
+                onClick={() => {
+                  setNotificationsOpen(false);
+                  setProfileOpen(!profileOpen);
+                }}
+                className="flex items-center gap-2 py-1 px-1.5 sm:px-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
                 {userProfile?.photoURL || user?.photoURL ? (
                   <img
                     src={userProfile?.photoURL || user?.photoURL || ''}
                     alt={userProfile?.name || 'User'}
-                    className="w-6 h-6 rounded-full object-cover border border-indigo-200 dark:border-indigo-800"
+                    className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700"
                   />
                 ) : (
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
                     {(userProfile?.name || user?.displayName || 'S').charAt(0).toUpperCase()}
                   </div>
                 )}
-                <span className="hidden sm:inline font-semibold text-xs text-slate-800 dark:text-zinc-200 truncate max-w-24">
-                  {(userProfile?.name && userProfile.name !== 'Student User' ? userProfile.name : '') || userProfile?.fullName || user?.displayName || userProfile?.githubUsername || 'Student'}
-                </span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
+                <div className="hidden sm:block text-left leading-tight">
+                  <span className="block font-semibold text-xs text-slate-800 dark:text-zinc-200 truncate max-w-28">
+                    {(userProfile?.name && userProfile.name !== 'Student User' ? userProfile.name : '') || userProfile?.fullName || user?.displayName || 'Student'}
+                  </span>
+                  <span className="block text-[10px] text-slate-500 capitalize">
+                    {userProfile?.role || 'Student'}
+                  </span>
+                </div>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-2xl shadow-2xl p-2 z-50 space-y-1">
-                  <div className="px-3 py-2 border-b border-slate-100 dark:border-zinc-800">
-                    <span className="block font-bold text-xs text-slate-900 dark:text-zinc-100 truncate">
-                      {(userProfile?.name && userProfile.name !== 'Student User' ? userProfile.name : '') || userProfile?.fullName || user?.displayName || userProfile?.githubUsername || 'Learner'}
-                    </span>
-                    <span className="block text-[10px] text-slate-500 dark:text-zinc-500 truncate">
-                      {userProfile?.email || user?.email}
-                    </span>
-                  </div>
-                  <Link
-                    to="/profile"
+                <>
+                  <div
                     onClick={() => setProfileOpen(false)}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <UserCheck className="w-3.5 h-3.5" />
-                    <span>View Profile</span>
-                  </Link>
-                  <button
-                    onClick={handleSignOutClick}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
+                    className="fixed inset-0 z-40"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-24px)] bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-2xl shadow-2xl p-2 z-50 space-y-1">
+                    <div className="px-3 py-2 border-b border-slate-100 dark:border-zinc-800">
+                      <span className="block font-bold text-xs text-slate-900 dark:text-zinc-100 truncate">
+                        {(userProfile?.name && userProfile.name !== 'Student User' ? userProfile.name : '') || userProfile?.fullName || user?.displayName || userProfile?.githubUsername || 'Learner'}
+                      </span>
+                      <span className="block text-[10px] text-slate-500 dark:text-zinc-500 truncate">
+                        {userProfile?.email || user?.email}
+                      </span>
+                    </div>
+                    <Link
+                      to="/profile"
+                      onClick={() => setProfileOpen(false)}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>View Profile</span>
+                    </Link>
+                    <Link
+                      to="/settings"
+                      onClick={() => setProfileOpen(false)}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>Settings</span>
+                    </Link>
+                    <button
+                      onClick={handleSignOutClick}
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </>
               )}
             </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pt-6 sm:pt-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 max-w-6xl w-full mx-auto overflow-x-hidden">
           <Outlet />
         </main>
       </div>
 
-      {/* Sign Out Confirmation Modal */}
       <LogoutConfirmModal
         isOpen={logoutModalOpen}
         userName={userProfile?.name || user?.displayName || userProfile?.fullName || 'User'}
@@ -719,11 +658,6 @@ export const DashboardLayout: React.FC = () => {
         onCancel={() => setLogoutModalOpen(false)}
         isProcessing={isLoggingOut}
       />
-
-      {/* Floating Ribbon Hover CSS Leaderboard Widget */}
-      {!location.pathname.includes('/dashboard/leaderboard') && !location.pathname.includes('/leaderboard') && (
-        <RibbonLeaderboardWidget />
-      )}
     </div>
   );
 };

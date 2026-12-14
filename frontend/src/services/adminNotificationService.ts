@@ -1,5 +1,4 @@
-import { db, auth } from '@/firebase';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { supabase } from '@/lib/supabase';
 
 export interface AdminNotification {
   id: string;
@@ -23,93 +22,51 @@ class AdminNotificationService {
     // Lazily initialized when someone subscribes
   }
 
-  private initFirestoreListener() {
-    const firestore = db;
-    if (!firestore) return;
+  private initSupabaseListener() {
+    const sb = supabase;
+    if (!sb) return null;
 
-    // Listen to Auth state changes to ensure we only subscribe to Firestore when authenticated as admin
-    const authUnsubscribe = auth?.onAuthStateChanged(async (user) => {
-      if (user) {
-        if (this.unsubscribeListener) return;
-
+    let channel: any = null;
+    try {
+      const fetchAdminNotifications = async () => {
         try {
-          // Verify admin role before attaching admin-only listener to respect least-privilege Firestore rules
-          let isAdmin = false;
-          try {
-            const tokenResult = await user.getIdTokenResult();
-            isAdmin = Boolean(tokenResult?.claims?.role === 'admin' || tokenResult?.claims?.admin);
-          } catch {}
-
-          if (!isAdmin) {
-            const cachedRole = localStorage.getItem('user_role') || localStorage.getItem('shaivika_user_role');
-            if (cachedRole === 'admin') {
-              isAdmin = true;
-            }
+          const { data } = await sb
+            .from('notifications')
+            .select('*')
+            .eq('recipient_role', 'admin')
+            .order('created_at', { ascending: false })
+            .limit(50);
+          if (Array.isArray(data) && data.length > 0) {
+            const remote: AdminNotification[] = data.map((row: any) => ({
+              id: row.id,
+              type: row.type || 'NEW_STUDENT',
+              title: row.title || 'Notification',
+              message: row.message || row.desc || '',
+              timestamp: row.created_at ? this.formatTimeAgo(row.created_at) : 'Recently',
+              read: Boolean(row.read || row.is_read),
+              link: row.link || '/admin/students?status=pending',
+            }));
+            const local = this.getLocalNotifications();
+            const merged = new Map<string, AdminNotification>();
+            local.forEach((n) => merged.set(n.id, n));
+            remote.forEach((n) => merged.set(n.id, n));
+            this.saveNotifications(Array.from(merged.values()));
           }
+        } catch {}
+      };
 
-          if (!isAdmin) {
-            // Non-admin user (e.g. student or instructor) — isolate and skip admin query
-            return;
-          }
-
-          const notifRef = collection(firestore, 'notifications');
-          const q = query(notifRef, where('recipientRole', '==', 'admin'));
-          
-          this.unsubscribeListener = onSnapshot(
-            q,
-            (snapshot) => {
-              const firestoreNotifs: AdminNotification[] = [];
-              snapshot.forEach((docSnap) => {
-                const data = docSnap.data();
-                const titleStr = data.title || 'Notification';
-                const defaultLink = titleStr.toLowerCase().includes('lecturer') || titleStr.toLowerCase().includes('instructor')
-                  ? '/admin/instructors'
-                  : '/admin/students?status=pending';
-
-                firestoreNotifs.push({
-                  id: docSnap.id,
-                  type: data.type === 'info' ? 'NEW_STUDENT' : (data.type || 'NEW_STUDENT'),
-                  title: titleStr,
-                  message: data.message || data.desc || '',
-                  timestamp: data.createdAt ? this.formatTimeAgo(data.createdAt) : 'Recently',
-                  read: Boolean(data.read || data.isRead),
-                  link: data.link || defaultLink,
-                });
-              });
-
-              // Merge Firestore notifications with locally created real-time actions
-              const local = this.getLocalNotifications();
-              const mergedMap = new Map<string, AdminNotification>();
-              
-              local.forEach(n => mergedMap.set(n.id, n));
-              firestoreNotifs.forEach(n => mergedMap.set(n.id, n));
-
-              const merged = Array.from(mergedMap.values()).sort((a, b) => {
-                return b.id.localeCompare(a.id);
-              });
-
-              this.saveNotifications(merged);
-            },
-            (error) => {
-              console.warn(`[Firestore Admin Notification Listener] Notice: ${error.message}`);
-            }
-          );
-        } catch (e: any) {
-          console.warn(`[Firestore Audit] Notice on admin notifications: ${e.message || e}`);
-        }
-      } else {
-        if (this.unsubscribeListener) {
-          this.unsubscribeListener();
-          this.unsubscribeListener = null;
-        }
-      }
-    });
+      void fetchAdminNotifications();
+      channel = sb
+        .channel('admin-notifications')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
+          void fetchAdminNotifications();
+        })
+        .subscribe();
+    } catch {}
 
     return () => {
-      if (authUnsubscribe) authUnsubscribe();
-      if (this.unsubscribeListener) {
-        this.unsubscribeListener();
-        this.unsubscribeListener = null;
+      if (channel && supabase) {
+        supabase.removeChannel(channel);
       }
     };
   }
@@ -194,7 +151,7 @@ class AdminNotificationService {
     callback(this.getNotifications());
 
     if (this.listeners.length === 1) {
-      this.listenerCleanup = this.initFirestoreListener() || null;
+      this.listenerCleanup = this.initSupabaseListener() || null;
     }
 
     return () => {

@@ -26,7 +26,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:8080',
         changeOrigin: true,
         secure: false,
       }
@@ -51,8 +51,8 @@ export default defineConfig({
             ) {
               return 'vendor-core';
             }
-            if (normalizedId.includes('firebase')) {
-              return 'vendor-firebase';
+            if (normalizedId.includes('@supabase/')) {
+              return 'vendor-supabase';
             }
             if (normalizedId.includes('framer-motion')) {
               return 'vendor-motion';

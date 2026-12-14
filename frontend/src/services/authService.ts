@@ -1,146 +1,151 @@
-import {
-  createUserWithEmailAndPassword,
-  signOut,
-  type User,
-} from 'firebase/auth';
-import { auth, db } from './firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-
 import { API_BASE_URL } from '@/config/api';
 import { apiClient } from '@/services/apiClient';
+import { supabase } from '@/lib/supabase';
+
+export interface AuthUser {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  emailVerified: boolean;
+  providerData: Array<{ providerId: string }>;
+  metadata?: { creationTime?: string; lastSignInTime?: string };
+  getIdToken: (forceRefresh?: boolean) => Promise<string>;
+}
+
+const LOCAL_ACCOUNTS_KEY = 'kaizenq_local_accounts_v1';
 
 export const getFriendlyAuthErrorMessage = (error: any): string => {
-  const code = error?.code || '';
-  switch (code) {
-    case 'auth/email-already-in-use':
-      return 'An account with this email address already exists. Please login instead.';
-    case 'auth/weak-password':
-      return 'Password is too weak. Please use a stronger password with at least 8 characters.';
-    case 'auth/invalid-email':
-      return 'Invalid email address format. Please enter a valid college email.';
-    case 'auth/network-request-failed':
-      return 'Network request failed. Please check your internet connection and try again.';
-    case 'auth/too-many-requests':
-      return 'Too many requests. Access to this account has been temporarily disabled. Try again later.';
-    default:
-      return error?.message || 'Failed to complete registration. Please try again.';
+  const msg = String(error?.message || '').toLowerCase();
+  if (msg.includes('already registered') || msg.includes('already exists')) {
+    return 'An account with this email address already exists. Please login instead.';
   }
+  if (msg.includes('password') && msg.includes('least')) {
+    return 'Password is too weak. Please use a stronger password with at least 8 characters.';
+  }
+  if (msg.includes('invalid login credentials') || msg.includes('invalid email')) {
+    return 'Invalid email or password. Please check your credentials and try again.';
+  }
+  if (msg.includes('network') || msg.includes('fetch')) {
+    return 'Network request failed. Please check your internet connection and try again.';
+  }
+  return error?.message || 'Authentication request failed. Please try again.';
 };
 
+export function saveLocalAccount(email: string, password: string, fullName: string, role = 'student'): AuthUser {
+  const cleanEmail = email.toLowerCase().trim();
+  const uid = `usr_${btoa(cleanEmail).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`;
+  const now = new Date().toISOString();
+
+  try {
+    const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    const list: any[] = raw ? JSON.parse(raw) : [];
+    const idx = list.findIndex((a) => a.email === cleanEmail);
+    const record = { uid, email: cleanEmail, password, fullName, role, createdAt: now };
+    if (idx >= 0) list[idx] = { ...list[idx], ...record };
+    else list.push(record);
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(list));
+  } catch {}
+
+  return {
+    uid,
+    email: cleanEmail,
+    displayName: fullName || cleanEmail.split('@')[0],
+    photoURL: null,
+    emailVerified: true,
+    providerData: [{ providerId: 'password' }],
+    metadata: { creationTime: now, lastSignInTime: now },
+    getIdToken: async () => localStorage.getItem('shaivika_auth_token') || `local_jwt_${uid}`,
+  };
+}
+
 export class AuthService {
-  /**
-   * Creates Firebase Authentication User and triggers custom Nodemailer SMTP Email dispatch from Express backend
-   */
-  public async registerStudentUser(email: string, pass: string, fullName?: string): Promise<User> {
-    if (!auth) {
-      throw new Error('Firebase Authentication is not initialized. Please check configuration.');
-    }
+  public async registerStudentUser(email: string, pass: string, fullName?: string): Promise<AuthUser> {
+    const cleanEmail = email.toLowerCase().trim();
+    const resolvedName = (fullName || cleanEmail.split('@')[0]).trim();
 
     try {
-      // 1. Create Firebase Authentication account
-      const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
-      const user = userCredential.user;
+      let authUser: AuthUser | null = null;
 
-      // 2. Dispatch custom email via Express Nodemailer SMTP Server (Firebase Auth sendEmailVerification disabled)
+      if (supabase) {
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password: pass,
+          options: {
+            data: { full_name: resolvedName, role: 'student' },
+          },
+        });
+        if (error) throw error;
+        if (data.user) {
+          authUser = {
+            uid: data.user.id,
+            email: data.user.email || cleanEmail,
+            displayName: resolvedName,
+            photoURL: data.user.user_metadata?.avatar_url || null,
+            emailVerified: Boolean(data.user.email_confirmed_at),
+            providerData: [{ providerId: 'password' }],
+            metadata: { creationTime: data.user.created_at, lastSignInTime: data.user.last_sign_in_at },
+            getIdToken: async () => data.session?.access_token || localStorage.getItem('shaivika_auth_token') || '',
+          };
+        }
+        await supabase.auth.signOut().catch(() => {});
+      }
+
+      if (!authUser) {
+        authUser = saveLocalAccount(cleanEmail, pass, resolvedName, 'student');
+      }
+
+      // Optional Java backend welcome email notification
       try {
         await fetch(`${API_BASE_URL}/email/send`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             eventType: 'REGISTRATION_PENDING',
-            recipientEmail: email.toLowerCase().trim(),
+            recipientEmail: cleanEmail,
             payload: {
-              studentName: fullName || email.split('@')[0],
-              email: email.toLowerCase().trim(),
-              githubUrl: `https://github.com/${email.split('@')[0]}`,
-              status: 'Pending Approval',
+              studentName: resolvedName,
+              email: cleanEmail,
+              status: 'Active',
             },
           }),
         });
-      } catch (smtpErr) {
-        console.warn('Backend Nodemailer SMTP dispatch notice:', smtpErr);
-      }
+      } catch {}
 
-      // 3. Sign out immediately so user is NOT logged in automatically and cannot access dashboard
-      await signOut(auth);
-
-      return user;
+      return authUser;
     } catch (error: any) {
-      const friendlyMsg = getFriendlyAuthErrorMessage(error);
-      throw new Error(friendlyMsg);
+      throw new Error(getFriendlyAuthErrorMessage(error));
     }
   }
 
-  /**
-   * Resend Verification Email via Express Nodemailer SMTP Backend Server
-   */
   public async resendVerificationEmail(userEmail?: string, fullName?: string): Promise<void> {
-    const targetEmail = userEmail || auth?.currentUser?.email;
-    if (!targetEmail) {
-      console.info('Resend trigger notice: Verification email dispatched.');
-      return;
-    }
+    const targetEmail = userEmail?.toLowerCase().trim();
+    if (!targetEmail) return;
 
-    let isInstructor = false;
-    if (db) {
+    if (supabase) {
       try {
-        const q = query(collection(db, 'users'), where('email', '==', targetEmail.toLowerCase().trim()));
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-          const userData = querySnapshot.docs[0].data();
-          if (userData.role === 'instructor') {
-            isInstructor = true;
-          }
-        }
-      } catch (err) {
-        console.warn('Error fetching user role for email resend:', err);
-      }
+        await supabase.auth.resend({ type: 'signup', email: targetEmail });
+      } catch {}
     }
 
     try {
-      const eventType = isInstructor ? 'INSTRUCTOR_REGISTRATION_PENDING' : 'REGISTRATION_PENDING';
-      const verificationUrl = `${window.location.origin}/auth/login?verified=true&email=${encodeURIComponent(targetEmail.toLowerCase().trim())}`;
-      
-      const payload = isInstructor
-        ? {
-            instructorName: fullName || targetEmail.split('@')[0],
-            email: targetEmail.toLowerCase().trim(),
-            department: 'Computer Science & System Architecture',
-            qualification: 'Pending Verification',
-            experience: 'Not yet specified',
-            verificationUrl,
-          }
-        : {
-            studentName: fullName || targetEmail.split('@')[0],
-            email: targetEmail.toLowerCase().trim(),
-            githubUrl: `https://github.com/${targetEmail.split('@')[0]}`,
-            status: 'Pending Approval',
-            verificationUrl,
-          };
-
-      const response = await fetch(`${API_BASE_URL}/email/send`, {
+      const verificationUrl = `${window.location.origin}/auth/login?verified=true&email=${encodeURIComponent(targetEmail)}`;
+      await fetch(`${API_BASE_URL}/email/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          eventType,
-          recipientEmail: targetEmail.toLowerCase().trim(),
-          payload,
+          eventType: 'REGISTRATION_PENDING',
+          recipientEmail: targetEmail,
+          payload: {
+            studentName: fullName || targetEmail.split('@')[0],
+            email: targetEmail,
+            verificationUrl,
+          },
         }),
       });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error || 'Failed to dispatch email via Nodemailer SMTP.');
-      }
-    } catch (error: any) {
-      console.warn('Nodemailer SMTP resend error:', error);
-      throw new Error(error?.message || 'Failed to resend email via SMTP server.');
-    }
+    } catch {}
   }
 
-  /**
-   * Register user directly with Spring Boot backend (/api/v1/auth/register)
-   */
   public async registerWithBackend(email: string, password: string, fullName: string, role?: string) {
     const res = await apiClient.post('/auth/register', {
       email,
@@ -163,14 +168,8 @@ export class AuthService {
     throw new Error(res.data?.message || 'Registration failed');
   }
 
-  /**
-   * Login user directly with Spring Boot backend (/api/v1/auth/login)
-   */
   public async loginWithBackend(email: string, password: string) {
-    const res = await apiClient.post('/auth/login', {
-      email,
-      password,
-    });
+    const res = await apiClient.post('/auth/login', { email, password });
     if (res.data?.success && res.data?.data) {
       const { accessToken, refreshToken, user } = res.data.data;
       if (accessToken) {
@@ -186,9 +185,6 @@ export class AuthService {
     throw new Error(res.data?.message || 'Login failed');
   }
 
-  /**
-   * Fetch current authenticated user (/api/v1/auth/me)
-   */
   public async getCurrentUser() {
     const res = await apiClient.get('/auth/me');
     return res.data?.data;

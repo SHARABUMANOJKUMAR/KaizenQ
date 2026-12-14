@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
+import { supabase } from '@/lib/supabase';
 
 export interface CouponItem {
   id: string;
@@ -107,16 +108,88 @@ class CouponService {
       });
 
       const data = await res.json();
-      return data;
+      if (data?.success || data?.valid) return data;
     } catch (err: any) {
-      console.error('[CouponService] validateCoupon error:', err);
-      return {
-        success: false,
-        valid: false,
-        error: err?.message || 'Failed to validate coupon',
-        message: err?.message || 'Failed to validate coupon',
-      };
+      console.warn('[CouponService] Backend validateCoupon unavailable, checking Supabase:', err?.message);
     }
+
+    // Supabase public.coupons fallback validation
+    try {
+      if (supabase) {
+        const code = params.couponCode.trim().toUpperCase();
+        const { data: row, error } = await supabase
+          .from('coupons')
+          .select('*')
+          .ilike('code', code)
+          .maybeSingle();
+
+        if (!error && row && row.is_active !== false && row.is_archived !== true) {
+          const coursePrice = Number(params.coursePrice ?? 0);
+          if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) {
+            return { success: false, valid: false, message: 'This coupon has expired' };
+          }
+          if (row.max_uses && (row.used_count || 0) >= row.max_uses) {
+            return { success: false, valid: false, message: 'Coupon usage limit reached' };
+          }
+          if (row.min_purchase_amount && coursePrice < Number(row.min_purchase_amount)) {
+            return { success: false, valid: false, message: `Minimum purchase of ₹${row.min_purchase_amount} required` };
+          }
+          const isPercent = String(row.discount_type || '').toLowerCase() === 'percentage';
+          let discountAmount = isPercent
+            ? Math.round((coursePrice * Number(row.discount_value || 0)) / 100)
+            : Math.round(Number(row.discount_value || 0));
+          if (row.max_discount_amount && discountAmount > Number(row.max_discount_amount)) {
+            discountAmount = Number(row.max_discount_amount);
+          }
+          discountAmount = Math.min(discountAmount, coursePrice);
+          const finalPrice = Math.max(0, coursePrice - discountAmount);
+          return {
+            success: true,
+            valid: true,
+            couponId: row.id,
+            discountType: isPercent ? 'percentage' : 'fixed',
+            discountValue: Number(row.discount_value || 0),
+            discountAmount,
+            originalPrice: coursePrice,
+            finalPrice,
+            message: 'Coupon applied!',
+          };
+        }
+      }
+    } catch (sbErr) {
+      console.warn('[CouponService] Supabase validateCoupon notice:', sbErr);
+    }
+
+    return {
+      success: false,
+      valid: false,
+      error: 'Invalid or inactive coupon code',
+      message: 'Invalid or inactive coupon code',
+    };
+  }
+
+  private mapDbCoupon(row: any): CouponItem {
+    const rawType = String(row.discount_type || 'percentage').toLowerCase();
+    return {
+      id: row.id,
+      code: row.code,
+      description: row.description || '',
+      discountType: rawType === 'percentage' ? 'percentage' : 'fixed',
+      discountValue: Number(row.discount_value || 0),
+      maxDiscountAmount: row.max_discount_amount != null ? Number(row.max_discount_amount) : null,
+      minPurchaseAmount: Number(row.min_purchase_amount || 0),
+      applicableCourses: Array.isArray(row.applicable_courses) ? row.applicable_courses : [],
+      totalUsageLimit: row.max_uses != null ? Number(row.max_uses) : 500,
+      totalUsed: Number(row.used_count || 0),
+      perUserLimit: 1,
+      isActive: row.is_active !== false,
+      isArchived: Boolean(row.is_archived),
+      startDate: row.created_at || null,
+      endDate: row.expires_at || null,
+      version: Number(row.version || 1),
+      createdAt: row.created_at || new Date().toISOString(),
+      updatedAt: row.updated_at || new Date().toISOString(),
+    } as CouponItem;
   }
 
   /**
@@ -145,11 +218,32 @@ class CouponService {
           count: data.data.count || 0,
         };
       }
-      return { success: false, data: [], count: 0, error: data.message || 'Failed to fetch coupons' };
+    } catch {}
+
+    // Supabase public.coupons source
+    try {
+      if (supabase) {
+        let q = supabase.from('coupons').select('*').order('created_at', { ascending: false });
+        if (!params.includeArchived) {
+          q = q.or('is_archived.is.null,is_archived.eq.false');
+        }
+        if (params.isActive !== undefined) {
+          q = q.eq('is_active', params.isActive);
+        }
+        if (params.search) {
+          q = q.ilike('code', `%${params.search}%`);
+        }
+        const { data: rows, error } = await q;
+        if (!error && Array.isArray(rows)) {
+          const mapped = rows.map((r) => this.mapDbCoupon(r));
+          return { success: true, data: mapped, count: mapped.length };
+        }
+      }
     } catch (err: any) {
-      console.error('[CouponService] listCoupons error:', err);
-      return { success: false, data: [], count: 0, error: err.message };
+      console.error('[CouponService] Supabase listCoupons error:', err);
+      return { success: false, data: [], count: 0, error: err?.message };
     }
+    return { success: true, data: [], count: 0 };
   }
 
   /**
@@ -159,21 +253,52 @@ class CouponService {
     payload: CreateCouponPayload,
     token?: string
   ): Promise<{ success: boolean; data?: CouponItem; error?: string; message?: string }> {
+    const dbRow = {
+      id: `cpn_${Date.now().toString(36)}`,
+      code: payload.code.trim().toUpperCase(),
+      description: payload.description || '',
+      discount_type: payload.discountType === 'fixed' ? 'fixed' : 'percentage',
+      discount_value: payload.discountValue,
+      max_discount_amount: payload.maxDiscountAmount ?? null,
+      min_purchase_amount: payload.minPurchaseAmount ?? 0,
+      applicable_courses: payload.applicableCourses || [],
+      max_uses: payload.totalUsageLimit ?? 500,
+      used_count: 0,
+      is_active: payload.isActive !== false,
+      is_archived: false,
+      active: payload.isActive !== false,
+      expires_at: payload.endDate || null,
+      version: 1,
+      updated_at: new Date().toISOString(),
+    };
+
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
-
       const res = await fetch(`${API_BASE_URL}/coupons`, {
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      return data;
+      if (data?.success && data?.data) {
+        if (supabase) {
+          await supabase.from('coupons').upsert({ ...dbRow, id: data.data.id || dbRow.id }, { onConflict: 'code' });
+        }
+        return data;
+      }
+    } catch {}
+
+    try {
+      if (supabase) {
+        const { data: inserted, error } = await supabase.from('coupons').insert(dbRow).select('*').single();
+        if (error) return { success: false, error: error.message, message: error.message };
+        return { success: true, data: this.mapDbCoupon(inserted), message: 'Coupon created in Supabase' };
+      }
     } catch (err: any) {
-      console.error('[CouponService] createCoupon error:', err);
-      return { success: false, error: err.message, message: err.message };
+      return { success: false, error: err?.message, message: err?.message };
     }
+    return { success: false, error: 'Database unavailable', message: 'Database unavailable' };
   }
 
   /**
@@ -193,15 +318,37 @@ class CouponService {
         headers,
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
       if (res.status === 409) {
+        const data = await res.json();
         return { success: false, conflict: true, error: data.message || 'Revision conflict', message: data.message };
       }
-      return data;
+      const data = await res.json();
+      if (data?.success) return data;
+    } catch {}
+
+    try {
+      if (supabase) {
+        const patch: Record<string, any> = { updated_at: new Date().toISOString() };
+        if (payload.code !== undefined) patch.code = payload.code.trim().toUpperCase();
+        if (payload.description !== undefined) patch.description = payload.description;
+        if (payload.discountType !== undefined) patch.discount_type = payload.discountType === 'fixed' ? 'fixed' : 'percentage';
+        if (payload.discountValue !== undefined) patch.discount_value = payload.discountValue;
+        if (payload.maxDiscountAmount !== undefined) patch.max_discount_amount = payload.maxDiscountAmount;
+        if (payload.minPurchaseAmount !== undefined) patch.min_purchase_amount = payload.minPurchaseAmount;
+        if (payload.applicableCourses !== undefined) patch.applicable_courses = payload.applicableCourses;
+        if (payload.totalUsageLimit !== undefined) patch.max_uses = payload.totalUsageLimit;
+        if (payload.isActive !== undefined) { patch.is_active = payload.isActive; patch.active = payload.isActive; }
+        if (payload.endDate !== undefined) patch.expires_at = payload.endDate;
+        if (payload.expectedRevision !== undefined) patch.version = payload.expectedRevision + 1;
+
+        const { data: updated, error } = await supabase.from('coupons').update(patch).eq('id', id).select('*').single();
+        if (error) return { success: false, error: error.message, message: error.message };
+        return { success: true, data: this.mapDbCoupon(updated) };
+      }
     } catch (err: any) {
-      console.error('[CouponService] updateCoupon error:', err);
-      return { success: false, error: err.message, message: err.message };
+      return { success: false, error: err?.message, message: err?.message };
     }
+    return { success: false, error: 'Failed to update coupon' };
   }
 
   /**
@@ -221,11 +368,25 @@ class CouponService {
         headers,
         body: JSON.stringify({ isActive }),
       });
-      return await res.json();
+      const data = await res.json();
+      if (data?.success) return data;
+    } catch {}
+
+    try {
+      if (supabase) {
+        const { data: updated, error } = await supabase
+          .from('coupons')
+          .update({ is_active: isActive, active: isActive, updated_at: new Date().toISOString() })
+          .eq('id', id)
+          .select('*')
+          .single();
+        if (error) return { success: false, error: error.message };
+        return { success: true, data: this.mapDbCoupon(updated) };
+      }
     } catch (err: any) {
-      console.error('[CouponService] toggleCoupon error:', err);
-      return { success: false, error: err.message };
+      return { success: false, error: err?.message };
     }
+    return { success: false, error: 'Failed to toggle coupon' };
   }
 
   /**
@@ -240,11 +401,23 @@ class CouponService {
         method: 'DELETE',
         headers,
       });
-      return await res.json();
+      const data = await res.json();
+      if (data?.success) return data;
+    } catch {}
+
+    try {
+      if (supabase) {
+        const { error } = await supabase
+          .from('coupons')
+          .update({ is_archived: true, is_active: false, active: false, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) return { success: false, error: error.message };
+        return { success: true };
+      }
     } catch (err: any) {
-      console.error('[CouponService] archiveCoupon error:', err);
-      return { success: false, error: err.message };
+      return { success: false, error: err?.message };
     }
+    return { success: false, error: 'Failed to archive coupon' };
   }
 
   /**
@@ -264,11 +437,36 @@ class CouponService {
       if (data.success && data.data) {
         return { success: true, data: data.data };
       }
-      return { success: false, data: [], error: data.message || 'Failed to fetch usages' };
-    } catch (err: any) {
-      console.error('[CouponService] getCouponUsages error:', err);
-      return { success: false, data: [], error: err.message };
-    }
+    } catch {}
+
+    try {
+      if (supabase) {
+        const { data: coupon } = await supabase.from('coupons').select('code').eq('id', id).maybeSingle();
+        if (coupon?.code) {
+          const { data: rows } = await supabase
+            .from('payments')
+            .select('id, user_id, course_id, amount, created_at')
+            .eq('coupon_code', coupon.code)
+            .order('created_at', { ascending: false })
+            .limit(limit);
+          const usages: CouponUsageItem[] = (rows || []).map((r: any) => ({
+            id: r.id,
+            couponId: id,
+            couponCode: coupon.code,
+            courseId: r.course_id || '',
+            userId: r.user_id || '',
+            orderId: r.id,
+            paymentId: r.id,
+            originalPrice: Number(r.amount || 0),
+            discountAmount: 0,
+            finalPrice: Number(r.amount || 0),
+            usedAt: r.created_at || new Date().toISOString(),
+          }));
+          return { success: true, data: usages };
+        }
+      }
+    } catch {}
+    return { success: true, data: [] };
   }
 }
 
