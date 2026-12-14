@@ -1,17 +1,4 @@
-import { db } from '@/firebase';
-import {
-  collection,
-  doc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  getDocs,
-  onSnapshot,
-  query,
-  where,
-  orderBy,
-  limit,
-} from 'firebase/firestore';
+import { supabase } from '@/lib/supabase';
 import { webNotificationService } from './webNotificationService';
 import { toast } from 'sonner';
 
@@ -118,152 +105,64 @@ class NotificationService {
   }
 
   /**
-   * Subscribe to real-time notification updates from Firestore database & local store.
+   * Subscribe to real-time notification updates from Supabase database & local store.
    */
   subscribeToNotifications(
     userId: string | undefined,
     callback: (notifications: NotificationItem[]) => void
   ): () => void {
     this.listeners.add(callback);
-    const initialData = this.getLocalNotifications();
-    callback(initialData);
+    callback(this.getLocalNotifications());
 
-    const unsubscribers: (() => void)[] = [];
-
-    if (!userId) {
-      console.log('[Firestore Audit] Skipped notifications listener: No authenticated userId.');
+    const sb = supabase;
+    if (!userId || !sb) {
       return () => {
         this.listeners.delete(callback);
       };
     }
 
-    if (db) {
+    const deletedIds = this.getDeletedIds();
+    const syncRemote = async () => {
       try {
-        const notifRef = collection(db, 'notifications');
-        const deletedIds = this.getDeletedIds();
-
-        // Check if user is admin
-        const isAdminUser = userId === 'admin_system' || (userId && (userId.toLowerCase().startsWith('admin') || userId.includes('admin')));
-
-        console.log(`[Firestore Audit] Collection: notifications | Authenticated UID: ${userId} | Subscribing...`);
-
-        // Global map to hold and merge notifications from all query snapshot channels
-        const notificationCacheMap = new Map<string, NotificationItem>();
-        let isInitialSnapshot = true;
-
-        const handleSnapshot = (snapshot: any, sourceLabel: string) => {
-          console.log(`[Firestore Audit] Received update from: ${sourceLabel} | Count: ${snapshot.size}`);
-          
-          if (!isInitialSnapshot) {
-            snapshot.docChanges().forEach((change: any) => {
-              if (change.type === 'added' && !change.doc.metadata?.hasPendingWrites) {
-                const data = change.doc.data();
-                if (data && !deletedIds.has(change.doc.id)) {
-                  const createdMs = data.createdAt ? new Date(data.createdAt).getTime() : 0;
-                  const isRecent = Date.now() - createdMs < 5 * 60 * 1000;
-                  if (isRecent) {
-                    webNotificationService.sendNotification(data.title || 'Platform Notification', {
-                      body: data.desc || '',
-                      url: data.link || '/dashboard/courses',
-                      urgent: false,
-                    });
-                    toast.info(data.title || 'Platform Notification', {
-                      description: data.desc || '',
-                      duration: 8000,
-                      action: data.link ? {
-                        label: 'View',
-                        onClick: () => { window.location.href = data.link; },
-                      } : undefined,
-                    });
-                  }
-                }
-              }
-            });
-          }
-          isInitialSnapshot = false;
-
-          snapshot.forEach((docSnap: any) => {
-            const data = docSnap.data();
-            if (!deletedIds.has(docSnap.id)) {
-              notificationCacheMap.set(docSnap.id, {
-                id: docSnap.id,
-                title: data.title || 'Platform Alert',
-                desc: data.desc || '',
-                time: data.createdAt ? this.formatTimeAgo(data.createdAt) : 'Recently',
-                read: Boolean(data.read),
-                type: data.type || 'info',
-                createdAt: data.createdAt || new Date().toISOString(),
-                link: data.link,
-                recipientId: data.recipientId,
-                recipientRole: data.recipientRole,
-              });
-            }
-          });
-
-          // Sort and save
-          const mergedList = Array.from(notificationCacheMap.values());
-          mergedList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-          this.saveLocalNotifications(mergedList);
-        };
-
-        if (isAdminUser || !userId) {
-          // Admin listens to newest 50 notifications
-          const qAdmin = query(notifRef, orderBy('createdAt', 'desc'), limit(50));
-          const unsub = onSnapshot(
-            qAdmin,
-            (snap) => handleSnapshot(snap, 'admin_all_notifications'),
-            (error) => {
-              console.error(`[Firestore Permission Audit] Collection: notifications | Authenticated UID: ${userId} | Error: ${error.message}`);
-              callback(this.getLocalNotifications());
-            }
-          );
-          unsubscribers.push(unsub);
-        } else {
-          // Constrained role-based queries bounded to latest 50 docs per channel
-          const qUser = query(notifRef, where('recipientId', '==', userId), limit(50));
-          const qAll = query(notifRef, where('recipientRole', '==', 'all'), limit(50));
-          const qStudent = query(notifRef, where('recipientRole', '==', 'student'), limit(50));
-
-          const unsubUser = onSnapshot(
-            qUser,
-            (snap) => handleSnapshot(snap, `user_${userId}_notifications`),
-            (error) => {
-              console.warn(`[Firestore Permission Notice] Query: recipientId==${userId} | Authenticated UID: ${userId} | ${error.message}`);
-            }
-          );
-
-          const unsubAll = onSnapshot(
-            qAll,
-            (snap) => handleSnapshot(snap, 'global_all_notifications'),
-            (error) => {
-              console.warn(`[Firestore Permission Notice] Query: recipientRole==all | Authenticated UID: ${userId} | ${error.message}`);
-            }
-          );
-
-          const unsubStudent = onSnapshot(
-            qStudent,
-            (snap) => handleSnapshot(snap, 'global_student_notifications'),
-            (error) => {
-              console.warn(`[Firestore Permission Notice] Query: recipientRole==student | Authenticated UID: ${userId} | ${error.message}`);
-            }
-          );
-
-          unsubscribers.push(unsubUser, unsubAll, unsubStudent);
+        const { data } = await sb
+          .from('notifications')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (Array.isArray(data) && data.length > 0) {
+          const items: NotificationItem[] = data
+            .filter((row: any) => !deletedIds.has(row.id) && (!row.recipient_id || row.recipient_id === userId || row.recipient_role === 'all'))
+            .map((row: any) => ({
+              id: row.id,
+              title: row.title || 'Platform Alert',
+              desc: row.description || row.desc || '',
+              time: row.created_at ? this.formatTimeAgo(row.created_at) : 'Recently',
+              read: Boolean(row.read),
+              type: row.type || 'info',
+              createdAt: row.created_at || new Date().toISOString(),
+              link: row.link,
+              recipientId: row.recipient_id,
+              recipientRole: row.recipient_role,
+            }));
+          if (items.length > 0) this.saveLocalNotifications(items);
         }
-      } catch (e: any) {
-        console.warn(`[Firestore Audit] Subscription notice on notifications: ${e.message || e}`);
-      }
-    }
+      } catch {}
+    };
+
+    void syncRemote();
+    const channel = sb
+      .channel(`notifications-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
+        void syncRemote();
+      })
+      .subscribe();
 
     return () => {
       this.listeners.delete(callback);
-      unsubscribers.forEach((unsub) => unsub());
+      supabase?.removeChannel(channel);
     };
   }
 
-  /**
-   * Toggle read/unread state for a single notification.
-   */
   async toggleRead(notificationId: string): Promise<void> {
     const current = this.getLocalNotifications();
     let nextReadState = true;
@@ -276,19 +175,11 @@ class NotificationService {
     });
     this.saveLocalNotifications(updated);
 
-    if (db) {
-      try {
-        const docRef = doc(db, 'notifications', notificationId);
-        await updateDoc(docRef, { read: nextReadState });
-      } catch (e) {
-        console.warn('Firestore toggle read notice:', e);
-      }
+    if (supabase) {
+      try { await supabase.from('notifications').update({ read: nextReadState }).eq('id', notificationId); } catch {}
     }
   }
 
-  /**
-   * Mark a single notification as read.
-   */
   async markAsRead(notificationId: string): Promise<void> {
     const current = this.getLocalNotifications();
     const updated = current.map((item) =>
@@ -296,86 +187,32 @@ class NotificationService {
     );
     this.saveLocalNotifications(updated);
 
-    if (db) {
-      try {
-        const docRef = doc(db, 'notifications', notificationId);
-        await updateDoc(docRef, { read: true });
-      } catch (e) {
-        console.warn('Firestore mark as read notice:', e);
-      }
+    if (supabase) {
+      try { await supabase.from('notifications').update({ read: true }).eq('id', notificationId); } catch {}
     }
   }
 
-  /**
-   * Delete a single notification.
-   */
   async deleteNotification(notificationId: string): Promise<void> {
     this.addDeletedId(notificationId);
-
     const current = this.getLocalNotifications();
-    const updated = current.filter((item) => item.id !== notificationId);
-    this.saveLocalNotifications(updated);
+    this.saveLocalNotifications(current.filter((item) => item.id !== notificationId));
 
-    if (db) {
-      try {
-        const docRef = doc(db, 'notifications', notificationId);
-        await deleteDoc(docRef);
-      } catch (e) {
-        console.warn('Firestore delete notification notice:', e);
-      }
+    if (supabase) {
+      try { await supabase.from('notifications').delete().eq('id', notificationId); } catch {}
     }
   }
 
-  /**
-   * Mark all notifications as read.
-   */
   async markAllAsRead(): Promise<void> {
     const current = this.getLocalNotifications();
-    const updated = current.map((item) => ({ ...item, read: true }));
-    this.saveLocalNotifications(updated);
-
-    if (!db) return;
-
-    try {
-      const notifRef = collection(db, 'notifications');
-      const snapshot = await getDocs(query(notifRef, limit(100)));
-      snapshot.forEach(async (docSnap) => {
-        if (db) {
-          await updateDoc(doc(db, 'notifications', docSnap.id), { read: true }).catch(() => null);
-        }
-      });
-    } catch (e) {
-      console.warn('Firestore mark all read notice:', e);
-    }
+    this.saveLocalNotifications(current.map((item) => ({ ...item, read: true })));
   }
 
-  /**
-   * Clear all notifications.
-   */
   async clearAll(): Promise<void> {
     const current = this.getLocalNotifications();
     current.forEach((item) => this.addDeletedId(item.id));
-
     this.saveLocalNotifications([]);
-
-    if (!db) return;
-
-    try {
-      const notifRef = collection(db, 'notifications');
-      const snapshot = await getDocs(query(notifRef, limit(100)));
-      snapshot.forEach(async (docSnap) => {
-        if (db) {
-          await deleteDoc(doc(db, 'notifications', docSnap.id)).catch(() => null);
-        }
-      });
-    } catch (e) {
-      console.warn('Firestore clear all notice:', e);
-    }
   }
 
-  /**
-   * Send a new real-time notification doc to Firestore & Local storage.
-   */
   async sendNotification(payload: {
     title: string;
     desc: string;
@@ -399,15 +236,29 @@ class NotificationService {
     };
 
     const current = this.getLocalNotifications();
-    const updated = [newItem, ...current];
-    this.saveLocalNotifications(updated);
+    this.saveLocalNotifications([newItem, ...current]);
 
-    if (db) {
+    if (supabase) {
       try {
-        await setDoc(doc(db, 'notifications', newId), newItem);
-      } catch (e) {
-        console.warn('Firestore send notification notice:', e);
-      }
+        await supabase.from('notifications').insert({
+          id: newId,
+          title: newItem.title,
+          description: newItem.desc,
+          type: newItem.type,
+          recipient_id: newItem.recipientId,
+          recipient_role: newItem.recipientRole,
+          link: newItem.link,
+          read: false,
+          created_at: newItem.createdAt,
+        });
+      } catch {}
+    } else {
+      try {
+        webNotificationService.sendNotification(newItem.title, {
+          body: newItem.desc,
+          url: newItem.link || '/dashboard/courses',
+        });
+      } catch {}
     }
   }
 

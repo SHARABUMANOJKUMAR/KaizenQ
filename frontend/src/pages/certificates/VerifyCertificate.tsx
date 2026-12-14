@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { ShieldCheck, ShieldAlert, Award, Calendar, User, BookOpen, Download, Loader2, ArrowLeft } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import {
+  ShieldCheck,
+  ShieldAlert,
+  Award,
+  Calendar,
+  User,
+  BookOpen,
+  Loader2,
+  Search,
+  Printer,
+} from 'lucide-react';
 import { API_BASE_URL } from '@/config/api';
+import { supabase } from '@/lib/supabase';
 
 export interface VerifiedCertificate {
   certificateId: string;
@@ -17,23 +26,27 @@ export interface VerifiedCertificate {
   issueDate?: string;
   completionDate?: string;
   status?: string;
-  pdfUrl?: string;
 }
+
+const LOCAL_CERT_REGISTRY_KEY = 'kaizenq_certificates_registry_v1';
 
 export const VerifyCertificate: React.FC = () => {
   const { verificationId: routeParamId } = useParams<{ verificationId: string }>();
   const [searchParams] = useSearchParams();
-  const certId = routeParamId || searchParams.get('id') || searchParams.get('certificateId') || '';
+  const navigate = useNavigate();
 
-  const [loading, setLoading] = useState<boolean>(true);
+  const certId = routeParamId || searchParams.get('id') || searchParams.get('certificateId') || '';
+  const [lookupInput, setLookupInput] = useState(certId);
+  const [loading, setLoading] = useState<boolean>(Boolean(certId));
   const [certificate, setCertificate] = useState<VerifiedCertificate | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { user } = useAuth();
 
   useEffect(() => {
+    setLookupInput(certId);
     if (!certId) {
       setLoading(false);
-      setError('No Verification ID provided.');
+      setCertificate(null);
+      setError(null);
       return;
     }
 
@@ -41,204 +54,205 @@ export const VerifyCertificate: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        let token: string | null = null;
-        if (user) {
+        // 1. Check Java backend API
+        try {
+          const res = await fetch(`${API_BASE_URL}/certificates/verify/${encodeURIComponent(certId)}`);
+          if (res.ok) {
+            const data = await res.json();
+            const certPayload = data.data || data.certificate;
+            if (data.success && certPayload) {
+              setCertificate(certPayload);
+              return;
+            }
+          }
+        } catch {}
+
+        // 2. Check Supabase certificates table if configured
+        if (supabase) {
           try {
-            token = await user.getIdToken();
-          } catch (tErr) {
-            console.warn('Failed to fetch initial ID token:', tErr);
+            const { data } = await supabase
+              .from('certificates')
+              .select('*')
+              .eq('verification_id', certId)
+              .maybeSingle();
+            if (data) {
+              setCertificate({
+                certificateId: data.verification_id || data.id,
+                verificationId: data.verification_id || data.id,
+                studentName: data.student_name,
+                courseTitle: data.course_title,
+                instructorName: 'KaizenQ Academic Board',
+                issueDate: data.issued_at ? new Date(data.issued_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '',
+                status: 'VALID',
+              });
+              return;
+            }
+          } catch {}
+        }
+
+        // 3. Check local browser registry
+        const raw = localStorage.getItem(LOCAL_CERT_REGISTRY_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            const found = arr.find(
+              (c: any) =>
+                String(c.verificationId || '').toLowerCase() === certId.toLowerCase() ||
+                String(c.certificateId || '').toLowerCase() === certId.toLowerCase()
+            );
+            if (found) {
+              setCertificate(found);
+              return;
+            }
           }
         }
-        if (!token) {
-          token = localStorage.getItem('token') || localStorage.getItem('shaivika_auth_token');
-        }
 
-        const getHeaders = (t: string | null) => {
-          const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-          if (t) {
-            headers['Authorization'] = `Bearer ${t}`;
-          }
-          return headers;
-        };
-
-        let response = await fetch(`${API_BASE_URL}/certificates/verify/${encodeURIComponent(certId)}`, {
-          headers: getHeaders(token),
-        });
-
-        let data = await response.json();
-        const isAuthError = response.status === 401 || (data.error && String(data.error).toLowerCase().includes('firebase id token'));
-
-        if (isAuthError && user) {
-          console.warn('Verification request unauthorized (token expired/invalid). Refreshing token...');
-          try {
-            token = await user.getIdToken(true);
-            response = await fetch(`${API_BASE_URL}/certificates/verify/${encodeURIComponent(certId)}`, {
-              headers: getHeaders(token),
-            });
-            data = await response.json();
-          } catch (refreshErr) {
-            console.error('Failed to retry verification with refreshed ID token:', refreshErr);
-          }
-        }
-
-        const certPayload = data.data || data.certificate;
-        if (response.ok && data.success && certPayload) {
-          setCertificate(certPayload);
-        } else {
-          setError(data.error || 'Certificate Not Found');
-        }
-      } catch (err: any) {
-        setError('Certificate Not Found');
+        setCertificate(null);
+        setError('No matching certificate found for this Verification ID.');
       } finally {
         setLoading(false);
       }
     };
 
-    fetchVerification();
-  }, [certId, user]);
+    void fetchVerification();
+  }, [certId]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = lookupInput.trim();
+    if (!cleaned) return;
+    navigate(`/verify-certificate/${encodeURIComponent(cleaned)}`);
+  };
 
   const isRevoked = certificate?.status?.toUpperCase() === 'REVOKED';
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
-      <div className="w-full max-w-xl bg-slate-800/90 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
-        
-        {/* Top Header Logo */}
-        <div className="flex items-center justify-between border-b border-slate-700/80 pb-6 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-black text-white text-lg shadow-lg">
-              K
-            </div>
-            <div>
-              <h1 className="text-lg font-black text-white tracking-wide">KAIZEN Q</h1>
-              <p className="text-xs text-blue-400 font-semibold uppercase tracking-wider">Credential Verification</p>
-            </div>
-          </div>
-          <a
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Home
-          </a>
-        </div>
-
-        {/* Loading State */}
-        {loading && (
-          <div className="flex flex-col items-center justify-center py-12 gap-3">
-            <Loader2 className="w-8 h-8 text-blue-400 animate-spin" />
-            <p className="text-sm font-medium text-slate-400">Verifying credential in KaizenQ registry...</p>
-          </div>
-        )}
-
-        {/* Error / Not Found State */}
-        {!loading && error && (
-          <div className="flex flex-col items-center text-center py-8">
-            <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 mb-4">
-              <ShieldAlert className="w-8 h-8" />
-            </div>
-            <h2 className="text-2xl font-bold text-white mb-2">Certificate Not Found</h2>
-            <p className="text-sm text-slate-400 max-w-md mb-6">
-              The requested Verification ID <span className="font-mono text-amber-400 font-bold">{certId || 'N/A'}</span> could not be verified in the official KaizenQ LMS credential registry.
-            </p>
-            <div className="bg-slate-900/60 border border-slate-700/50 rounded-xl p-4 text-xs text-slate-400 max-w-md text-left">
-              <p className="font-semibold text-slate-300 mb-1">Possible Reasons:</p>
-              <ul className="list-disc list-inside space-y-1">
-                <li>The verification URL or certificate ID is incorrect.</li>
-                <li>The certificate has not yet been issued or registered.</li>
-                <li>The credential may have been revoked or invalidated.</li>
-              </ul>
-            </div>
-          </div>
-        )}
-
-        {/* Verified Certificate Details */}
-        {!loading && certificate && (
-          <div className="space-y-6">
-            {/* Status Badge */}
-            {isRevoked ? (
-              <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center text-red-400 flex-shrink-0">
-                  <ShieldAlert className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-red-400 uppercase tracking-wider">Credential Status</span>
-                  <h3 className="text-base font-bold text-white">INVALID / REVOKED</h3>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
-                  <ShieldCheck className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Authenticity Verified</span>
-                  <h3 className="text-base font-bold text-white">Valid Official Credential</h3>
-                </div>
-              </div>
-            )}
-
-            {/* Credential Details Grid */}
-            <div className="space-y-4 bg-slate-900/60 border border-slate-700/50 rounded-xl p-5">
-              <div className="flex items-start gap-3">
-                <User className="w-5 h-5 text-blue-400 mt-0.5" />
-                <div>
-                  <span className="text-xs font-semibold text-slate-400 uppercase">Recipient Student</span>
-                  <p className="text-base font-bold text-white">{certificate.studentName}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 border-t border-slate-800 pt-3">
-                <BookOpen className="w-5 h-5 text-indigo-400 mt-0.5" />
-                <div>
-                  <span className="text-xs font-semibold text-slate-400 uppercase">Completed Course</span>
-                  <p className="text-base font-bold text-white">{certificate.courseTitle || certificate.courseName}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 border-t border-slate-800 pt-3">
-                <Award className="w-5 h-5 text-amber-400 mt-0.5" />
-                <div>
-                  <span className="text-xs font-semibold text-slate-400 uppercase">Instructor / Board</span>
-                  <p className="text-sm font-semibold text-slate-200">{certificate.instructorName || 'SHAIVIKA LMS Academic Board'}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 border-t border-slate-800 pt-3">
-                <div className="flex items-start gap-2.5">
-                  <Calendar className="w-4 h-4 text-emerald-400 mt-0.5" />
-                  <div>
-                    <span className="text-xs font-semibold text-slate-400 uppercase">Issue Date</span>
-                    <p className="text-sm font-bold text-slate-200">{certificate.issueDate || certificate.completionDate}</p>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-xs font-semibold text-slate-400 uppercase">Verification ID</span>
-                  <p className="text-xs font-mono font-bold text-blue-400 truncate">{certificate.certificateId || certificate.verificationId}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <a
-                href={`${API_BASE_URL}/certificates/download?certificateId=${certificate.certificateId}&studentId=${certificate.studentId || 'student'}&studentName=${encodeURIComponent(certificate.studentName)}&courseTitle=${encodeURIComponent(certificate.courseTitle || certificate.courseName || 'Course')}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-5 py-3 rounded-xl transition-all shadow-lg shadow-blue-600/20"
-              >
-                <Download className="w-4 h-4" /> Download Official PDF
-              </a>
-            </div>
-          </div>
-        )}
-
-        {/* Footer */}
-        <div className="border-t border-slate-700/80 mt-8 pt-4 text-center text-xs text-slate-500">
-          Powered by <strong className="text-slate-400">SHAIVIKA LMS</strong> &bull; Secure Credential Verification Engine
-        </div>
-
+    <div className="space-y-6 max-w-2xl mx-auto">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-950 dark:text-white tracking-tight">
+          Verify Certificate
+        </h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          Check authenticity of any KaizenQ &amp; Shaivika IT Technologies course or internship credential
+        </p>
       </div>
+
+      {/* Verification Search Card */}
+      <form
+        onSubmit={handleSearch}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row gap-2.5"
+      >
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={lookupInput}
+            onChange={(e) => setLookupInput(e.target.value)}
+            placeholder="Enter Certificate Verification ID (e.g. KQ-LINUX-STU-...)..."
+            className="w-full h-10 pl-9 pr-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-hidden focus:border-indigo-500"
+          />
+        </div>
+        <button
+          type="submit"
+          className="h-10 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+        >
+          Verify ID
+        </button>
+      </form>
+
+      {/* States */}
+      {!certId && !loading && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-12 px-6 text-center space-y-2">
+          <Award className="w-10 h-10 text-slate-400 mx-auto" />
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            Enter a Verification ID above
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+            Paste the certificate ID printed on a KaizenQ certificate to verify recipient, course title, and issue date.
+          </p>
+        </div>
+      )}
+
+      {loading && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-12 text-center space-y-2">
+          <Loader2 className="w-6 h-6 text-indigo-600 animate-spin mx-auto" />
+          <p className="text-xs text-slate-500">Verifying credential...</p>
+        </div>
+      )}
+
+      {!loading && error && certId && (
+        <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-xl p-6 text-center space-y-2">
+          <ShieldAlert className="w-8 h-8 text-rose-500 mx-auto" />
+          <h3 className="text-sm font-bold text-slate-950 dark:text-white">Certificate Not Found</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Verification ID <span className="font-mono font-semibold">{certId}</span> was not found in the credential registry.
+          </p>
+        </div>
+      )}
+
+      {!loading && certificate && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+          <div
+            className={`p-3.5 rounded-lg border flex items-center gap-3 ${
+              isRevoked
+                ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300'
+                : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300'
+            }`}
+          >
+            {isRevoked ? <ShieldAlert className="w-5 h-5 shrink-0" /> : <ShieldCheck className="w-5 h-5 shrink-0" />}
+            <div>
+              <p className="text-xs font-bold">
+                {isRevoked ? 'Credential Revoked' : 'Valid Official Credential'}
+              </p>
+              <p className="text-[11px] opacity-80">
+                Verified by KaizenQ Credential Registry &bull; Shaivika IT Technologies
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-slate-500 inline-flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5" /> Recipient
+              </span>
+              <span className="font-bold text-slate-950 dark:text-white">{certificate.studentName}</span>
+            </div>
+            <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-slate-500 inline-flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5" /> Track
+              </span>
+              <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                {certificate.courseTitle || certificate.courseName}
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="text-slate-500 inline-flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" /> Issue Date
+              </span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                {certificate.issueDate || certificate.completionDate}
+              </span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-slate-500 inline-flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5" /> Verification ID
+              </span>
+              <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                {certificate.certificateId || certificate.verificationId}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print Verification Record</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

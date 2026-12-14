@@ -1,0 +1,1735 @@
+[
+  {
+    "id": "course_linux_101",
+    "title": "Linux Systems & Administration Mastery",
+    "slug": "linux-systems-administration-mastery",
+    "shortDescription": "Enterprise curriculum covering Linux Architecture, Kernel Mechanics, Permissions, Systemd, Bash Scripting, and SSH Security.",
+    "description": "Welcome to Linux Systems & Administration Mastery! Linux powers modern cloud infrastructure, supercomputers, and enterprise AI clusters. In this comprehensive production-ready track, you will explore Linux Kernel mechanics, master file system hierarchy standards (FHS), manage systemd background daemons, automate workflows via Bash scripts, and harden network security using SSH and host firewalls.",
+    "thumbnail": "/assets/images/linux_course_thumbnail.webp",
+    "banner": "/assets/images/linux_os_architecture.webp",
+    "category": "Linux & Systems",
+    "level": "all_levels",
+    "duration": "32 hrs",
+    "language": "English",
+    "price": 399,
+    "instructor": {
+      "id": "inst_kaizenq",
+      "name": "KaizenQ Systems Team",
+      "role": "Linux Systems Architect & LMS Specialist",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "Linux CLI",
+      "Kernel Mechanics",
+      "Systemd Services",
+      "POSIX & ACL Permissions",
+      "Bash Automation",
+      "SSH & Firewall Security"
+    ],
+    "prerequisites": [
+      "Basic computer literacy",
+      "Terminal awareness is helpful but not required"
+    ],
+    "learningOutcomes": [
+      "Understand Monolithic Kernel architecture, LKMs, and System Call execution",
+      "Manage User & Group security permissions using octal notation and ACLs",
+      "Control system daemons using systemctl and inspect binary logs with journalctl",
+      "Write modular Bash automation scripts with control loops and position arguments",
+      "Harden remote SSH daemons and configure UFW firewall rules"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "linux",
+      "sysadmin",
+      "bash",
+      "kernel",
+      "devops",
+      "security"
+    ],
+    "enrollmentCount": 3,
+    "rating": 5,
+    "ratingCount": 145,
+    "syllabus": [
+      {
+        "id": "m1",
+        "title": "🟢 Module 1: Linux Architecture, Kernel & CLI Fundamentals",
+        "description": "OS Fundamentals, Kernel Mechanics (LKMs, Syscalls), Directory Navigation, Text Editors (Vim/Nano), and I/O Pipelines.",
+        "duration": "6 hrs 30 mins",
+        "lessonsCount": 5
+      },
+      {
+        "id": "m2",
+        "title": "🟡 Module 2: File System Hierarchy, Permissions & Ownership",
+        "description": "Filesystem Hierarchy Standard (FHS), User & Group Administration, Octal Permission Matrix, and ACL Security.",
+        "duration": "8 hrs 15 mins",
+        "lessonsCount": 4
+      },
+      {
+        "id": "m3",
+        "title": "🔵 Module 3: Process Management, Log Analysis & Real-World Command Challenges",
+        "description": "Resource 7 (Linux Log Analysis Dataset: system.log, auth.log, apache.log, nginx.log, access.log, error.log) & Resource 8 (Real-World Command Challenges: largest file, failed logins, email extraction, error filtering & reports).",
+        "duration": "9 hrs 45 mins",
+        "lessonsCount": 5
+      },
+      {
+        "id": "m4",
+        "title": "🔴 Module 4: Bash Scripting, Networking & Security Hardening",
+        "description": "Bash Script Control Structures, IP Networking Diagnostics, SSH Cryptographic Keys, and Host Firewall Hardening.",
+        "duration": "7 hrs 30 mins",
+        "lessonsCount": 4
+      }
+    ],
+    "createdAt": "2026-01-15T00:00:00.000Z",
+    "updatedAt": "2026-02-10T00:00:00.000Z",
+    "modulesCount": 15,
+    "jsonUrl": "/courses-json/linux-systems-administration-mastery.json"
+  },
+  {
+    "id": "git-github-mastery",
+    "title": "Git & GitHub Mastery",
+    "slug": "git-github-mastery",
+    "shortDescription": "Learn Git & GitHub from beginner to professional, including version control, branching, pull requests, and CI/CD.",
+    "description": "Learn Git & GitHub from beginner to professional, including version control, branching, pull requests, GitHub Actions, CI/CD, Codespaces, and Copilot.",
+    "thumbnail": "/assets/images/github_course_banner.webp",
+    "banner": "/assets/images/github_course_banner.webp",
+    "category": "Development Tools",
+    "level": "all_levels",
+    "duration": "20 Hours",
+    "language": "English",
+    "price": 199,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen Q Team",
+      "role": "Senior Technical Instructor",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "Git CLI",
+      "Version Control",
+      "GitHub Actions",
+      "Codespaces",
+      "Semantic Versioning"
+    ],
+    "prerequisites": [
+      "Basic computer literacy"
+    ],
+    "learningOutcomes": [
+      "Master version control concepts and the local Git commit cycle",
+      "Create pull requests and manage collaborative branching strategies",
+      "Build continuous integration pipelines using GitHub Actions",
+      "Manage issues, milestones, and Kanban boards with GitHub Projects"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "git",
+      "github",
+      "devops",
+      "version-control"
+    ],
+    "enrollmentCount": 180,
+    "rating": 5,
+    "ratingCount": 180,
+    "syllabus": [
+      {
+        "id": "git-mod-1",
+        "title": "Module 1: Introduction to Version Control, Git & GitHub",
+        "description": "Introduction to Version Control, Git & GitHub",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-2",
+        "title": "Module 2: Installing Git and Initial Configuration",
+        "description": "Installing Git and Initial Configuration",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-3",
+        "title": "Module 3: Git Repository Fundamentals",
+        "description": "Git Repository Fundamentals",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-4",
+        "title": "Module 4: Basic Git Commands",
+        "description": "Basic Git Commands",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-5",
+        "title": "Module 5: Branching and Merging",
+        "description": "Branching and Merging",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-6",
+        "title": "Module 6: GitHub Basics",
+        "description": "GitHub Basics",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-7",
+        "title": "Module 7: Remote Repository Management",
+        "description": "Remote Repository Management",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-8",
+        "title": "Module 8: Git Collaboration",
+        "description": "Git Collaboration",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-9",
+        "title": "Module 9: Advanced Git Commands",
+        "description": "Advanced Git Commands",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-10",
+        "title": "Module 10: Git Internals",
+        "description": "Git Internals",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-11",
+        "title": "Module 11: GitHub Features",
+        "description": "GitHub Features",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-12",
+        "title": "Module 12: Git Best Practices",
+        "description": "Git Best Practices",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-13",
+        "title": "Module 13: Real-World Git Workflow",
+        "description": "Real-World Git Workflow",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-14",
+        "title": "Module 14: Git & GitHub Projects",
+        "description": "Git & GitHub Projects",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      },
+      {
+        "id": "git-mod-15",
+        "title": "Module 15: Git & GitHub Interview Preparation",
+        "description": "Git & GitHub Interview Preparation",
+        "duration": "1 Hour",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-01-20T00:00:00.000Z",
+    "updatedAt": "2026-02-15T00:00:00.000Z",
+    "modulesCount": 15,
+    "jsonUrl": "/courses-json/git-github-mastery.json"
+  },
+  {
+    "id": "database-management-system",
+    "title": "Database Management System (DBMS): Beginner to Advanced",
+    "slug": "database-management-system",
+    "shortDescription": "Learn Database Management System from fundamentals to advanced concepts including SQL, normalization, transactions, database design, optimization, and real-world projects.",
+    "description": "Learn Database Management System from fundamentals to advanced concepts including SQL, normalization, transactions, database design, optimization, and real-world projects.",
+    "thumbnail": "/assets/images/dbms_course_thumbnail.png",
+    "banner": "/assets/images/dbms_course_thumbnail.png",
+    "category": "Database",
+    "level": "all_levels",
+    "duration": "25 Hours",
+    "language": "English",
+    "price": 299,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen-Q Academy",
+      "role": "Database Systems Specialists",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "Database Design",
+      "SQL Queries",
+      "Relational Model",
+      "Normalization (1NF-BCNF)",
+      "Transactions & ACID",
+      "Database Security"
+    ],
+    "prerequisites": [
+      "Basic computer literacy"
+    ],
+    "learningOutcomes": [
+      "Understand relational database design and normalization rules",
+      "Write efficient SQL queries including joins, aggregations, and subqueries",
+      "Handle database transactions and ACID properties",
+      "Build real-world database projects from scratch"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "database",
+      "dbms",
+      "sql",
+      "normalization",
+      "acid"
+    ],
+    "enrollmentCount": 0,
+    "rating": 5,
+    "ratingCount": 120,
+    "syllabus": [
+      {
+        "id": "dbms-mod-1",
+        "title": "Module 1 - Database Fundamentals",
+        "description": "Fundamentals of databases, DBMS vs File System, advantages, and database types.",
+        "duration": "4 Hours",
+        "lessonsCount": 8
+      },
+      {
+        "id": "dbms-mod-2",
+        "title": "Module 2 - Relational Database Concepts",
+        "description": "Tables, keys, constraints, ER model and diagram.",
+        "duration": "4 Hours",
+        "lessonsCount": 7
+      },
+      {
+        "id": "dbms-mod-3",
+        "title": "Module 3 - SQL Fundamentals",
+        "description": "DDL, DML, and core query syntax.",
+        "duration": "4 Hours",
+        "lessonsCount": 10
+      },
+      {
+        "id": "dbms-mod-4",
+        "title": "Module 4 - Advanced SQL",
+        "description": "Joins, aggregations, subqueries, views, and indexes.",
+        "duration": "4 Hours",
+        "lessonsCount": 9
+      },
+      {
+        "id": "dbms-mod-5",
+        "title": "Module 5 - Database Design",
+        "description": "Functional dependencies, normalization, transactions, concurrency, and security.",
+        "duration": "5 Hours",
+        "lessonsCount": 8
+      },
+      {
+        "id": "dbms-mod-6",
+        "title": "Module 6 - Real World Database Project",
+        "description": "Creating production databases for real-world scenarios and final assessment.",
+        "duration": "4 Hours",
+        "lessonsCount": 6
+      }
+    ],
+    "createdAt": "2026-03-01T00:00:00.000Z",
+    "updatedAt": "2026-03-05T00:00:00.000Z",
+    "modulesCount": 6,
+    "jsonUrl": "/courses-json/database-management-system.json"
+  },
+  {
+    "id": "kubernetes-complete-course-beginner-to-advanced",
+    "title": "Kubernetes Complete Course – Beginner to Advanced",
+    "slug": "kubernetes-complete-course-beginner-to-advanced",
+    "shortDescription": "Learn Kubernetes from the fundamentals to production-level deployment through practical, hands-on learning.",
+    "description": "Learn Kubernetes from the fundamentals to production-level deployment through practical, hands-on learning. Understand Kubernetes architecture, Pods, Deployments, Services, Networking, Storage, Security, Scheduling, Helm, CI/CD, and real-world application deployment.",
+    "thumbnail": "https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?auto=format&fit=crop&w=800&q=80",
+    "banner": "https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?auto=format&fit=crop&w=800&q=80",
+    "category": "DevOps / Cloud / Containers",
+    "level": "all_levels",
+    "duration": "30 Hours",
+    "language": "English",
+    "price": 499,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen-Q Academy",
+      "role": "DevOps & Cloud Engineers",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "Kubernetes",
+      "Docker",
+      "kubectl",
+      "Minikube",
+      "Helm",
+      "CI/CD"
+    ],
+    "prerequisites": [
+      "Basic Linux commands",
+      "Basic Docker knowledge",
+      "Basic networking concepts",
+      "Basic YAML knowledge"
+    ],
+    "learningOutcomes": [
+      "Understand Kubernetes architecture and core worker components",
+      "Deploy and scale applications using Pods, ReplicaSets, and Deployments",
+      "Expose applications with ClusterIP, NodePort, LoadBalancer Services and Ingress",
+      "Manage persistent storage with PersistentVolumes and Claims",
+      "Secure clusters using ServiceAccounts, RBAC, and Security Contexts",
+      "Deploy microservices in cloud Kubernetes clusters using CI/CD and Helm"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "kubernetes",
+      "k8s",
+      "devops",
+      "docker",
+      "containers",
+      "helm"
+    ],
+    "enrollmentCount": 0,
+    "rating": 5,
+    "syllabus": [
+      {
+        "id": "k8s-mod-1",
+        "title": "Module 1: Introduction to Kubernetes",
+        "description": "Learn container orchestration fundamentals, why Kubernetes is used, Docker vs Kubernetes, and high-level concepts.",
+        "duration": "2.5 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-2",
+        "title": "Module 2: Kubernetes Architecture",
+        "description": "Deep dive into Kubernetes architecture, Master (Control Plane) and Worker Node components: API Server, etcd, Kubelet, and Kube-proxy.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-3",
+        "title": "Module 3: Installing Kubernetes",
+        "description": "Learn how to set up local cluster environments using Minikube, install kubectl, and verify cluster communication.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-4",
+        "title": "Module 4: Pods – The Smallest Unit",
+        "description": "Learn Pod concepts, manifests in YAML, multi-container pods, pod lifecycle, logs, and port-forwarding.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-5",
+        "title": "Module 5: Kubernetes Services & Networking",
+        "description": "Exposing applications using Services: ClusterIP, NodePort, LoadBalancer, and Ingress routing rules.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-6",
+        "title": "Module 6: Kubernetes Storage",
+        "description": "Understand Volumes, PersistentVolumes (PV), PersistentVolumeClaims (PVC), and StorageClasses.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-7",
+        "title": "Module 7: Configuration Management",
+        "description": "Inject configurations using ConfigMaps, Secrets, Environment Variables, and Volume Mounts.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-8",
+        "title": "Module 8: Advanced Workloads",
+        "description": "Manage production workloads: ReplicaSets, Deployments, Rolling Updates, Rollbacks, DaemonSets, StatefulSets, and Jobs.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-9",
+        "title": "Module 9: Kubernetes Security",
+        "description": "Secure applications using ServiceAccounts, Role-Based Access Control (RBAC), and SecurityContexts.",
+        "duration": "3.5 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-10",
+        "title": "Module 10: Monitoring & Logging",
+        "description": "Observe application performance using Prometheus, Grafana, and gather container metrics and logs.",
+        "duration": "2.5 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-11",
+        "title": "Module 11: Helm – Kubernetes Package Manager",
+        "description": "Introduction to Helm, installing Helm charts, creating templates, and managing releases.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-12",
+        "title": "Module 12: CI/CD with Kubernetes",
+        "description": "Implement automated CI/CD pipelines deploying to Kubernetes clusters using GitHub Actions and GitOps workflows.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-13",
+        "title": "Module 13: Troubleshooting Kubernetes",
+        "description": "Debug common issues: Pending Pods, ImagePullBackOff, CrashLoopBackOff, and Node NotReady states.",
+        "duration": "3.5 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-14",
+        "title": "Module 14: Real-World Kubernetes Cases",
+        "description": "Deploy full-stack applications, manage multi-environment clusters, scale deployments, and apply best practices.",
+        "duration": "4.5 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "k8s-mod-15",
+        "title": "Module 15: Interview Preparation & Cheat Sheet",
+        "description": "Theory revision, scenario questions, best practices, and kubectl cheat sheet reference.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-08-08T00:00:00.000Z",
+    "updatedAt": "2026-08-08T00:00:00.000Z",
+    "modulesCount": 15,
+    "jsonUrl": "/courses-json/kubernetes-complete-course-beginner-to-advanced.json"
+  },
+  {
+    "id": "react-js-complete-course",
+    "title": "React JS Complete Course",
+    "slug": "react-js-complete-course",
+    "shortDescription": "A complete beginner-to-advanced React JS course covering React fundamentals, environment setup, Hooks, Routing, APIs, Redux, and styling.",
+    "description": "A complete beginner-to-advanced React JS course covering React fundamentals, development environment setup, JSX, components, props, state, hooks, events, forms, conditional rendering, routing, API integration, state management, styling, real-time projects, and interview preparation.",
+    "thumbnail": "https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&fit=crop&w=800&q=80",
+    "banner": "https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&fit=crop&w=800&q=80",
+    "category": "Web Development / Frontend Development",
+    "level": "all_levels",
+    "duration": "24 Hours",
+    "language": "English",
+    "price": 299,
+    "instructor": {
+      "id": "inst_kaizenq",
+      "name": "KaizenQ Systems Team",
+      "role": "React Systems Architect & LMS Specialist",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "React JS",
+      "JavaScript",
+      "JSX",
+      "Hooks",
+      "Redux Toolkit",
+      "Tailwind CSS"
+    ],
+    "prerequisites": [
+      "Basic HTML, CSS, and intermediate JavaScript (ES6+) knowledge"
+    ],
+    "learningOutcomes": [
+      "Understand Component-Based Architecture and the Virtual DOM rendering cycle",
+      "Use JSX expressions, fragments, and conditional rendering operators",
+      "Manage local state with useState and leverage useEffect for lifecycle hooks",
+      "Coordinate routing using BrowserRouter, Routes, Route, and useNavigate",
+      "Perform remote API fetches and integration using Axios",
+      "Implement global state management via the Context API and Redux Toolkit"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "react",
+      "frontend",
+      "javascript",
+      "webdev",
+      "redux",
+      "tailwind"
+    ],
+    "enrollmentCount": 0,
+    "rating": 5,
+    "ratingCount": 0,
+    "syllabus": [
+      {
+        "id": "react-mod-1",
+        "title": "Module 1: Introduction to React JS",
+        "description": "What is React, history, features, advantages/disadvantages, React vs JS, ecosystem.",
+        "duration": "4 Hours",
+        "lessonsCount": 13
+      },
+      {
+        "id": "react-mod-2",
+        "title": "Module 2: Setting Up React Environment",
+        "description": "Node.js, npm, VS Code, Vite, CRA, folder structure, running projects, errors.",
+        "duration": "4 Hours",
+        "lessonsCount": 16
+      },
+      {
+        "id": "react-mod-3",
+        "title": "Module 3: JSX (JavaScript XML)",
+        "description": "JSX syntax, compilation, expressions, rendering, JSX vs HTML, lab.",
+        "duration": "4 Hours",
+        "lessonsCount": 14
+      },
+      {
+        "id": "react-mod-4",
+        "title": "Module 4: React Components",
+        "description": "Functional vs Class Components, architecture, rules, composition, lifecycle, lab.",
+        "duration": "4 Hours",
+        "lessonsCount": 15
+      },
+      {
+        "id": "react-mod-5",
+        "title": "Module 5: React Props",
+        "description": "Passing data, destructuring, data types, read-only, props vs state, examples, lab.",
+        "duration": "4 Hours",
+        "lessonsCount": 15
+      },
+      {
+        "id": "react-mod-6",
+        "title": "Module 6: React State & Hooks",
+        "description": "useState hook, updating state, arrays & objects, re-rendering, best practices.",
+        "duration": "4 Hours",
+        "lessonsCount": 14
+      },
+      {
+        "id": "react-mod-7",
+        "title": "Module 7: React Events & Forms",
+        "description": "Event handling, synthetic events, forms, controlled vs uncontrolled, validation.",
+        "duration": "4 Hours",
+        "lessonsCount": 16
+      },
+      {
+        "id": "react-mod-8",
+        "title": "Module 8: Lists & Conditional Rendering",
+        "description": "map(), keys, if/else, ternary operator, logical && operator, exercises.",
+        "duration": "4 Hours",
+        "lessonsCount": 15
+      },
+      {
+        "id": "react-mod-9",
+        "title": "Module 9: React Hooks",
+        "description": "useState, useEffect, useRef, useMemo, useCallback, custom hooks, practices.",
+        "duration": "4 Hours",
+        "lessonsCount": 13
+      },
+      {
+        "id": "react-mod-10",
+        "title": "Module 10: React Router",
+        "description": "BrowserRouter, Routes, Route, Link, useNavigate, parameter routing, route guards.",
+        "duration": "4 Hours",
+        "lessonsCount": 15
+      },
+      {
+        "id": "react-mod-11",
+        "title": "Module 11: API Integration",
+        "description": "Fetch, Axios, GET & POST requests, loading/error states, CRUD, architecture.",
+        "duration": "4 Hours",
+        "lessonsCount": 16
+      },
+      {
+        "id": "react-mod-12",
+        "title": "Module 12: State Management",
+        "description": "Context API, Redux basics, Redux Toolkit (store, actions, reducers, dispatch).",
+        "duration": "4 Hours",
+        "lessonsCount": 12
+      },
+      {
+        "id": "react-mod-13",
+        "title": "Module 13: Styling React",
+        "description": "CSS modules, Inline styles, Bootstrap, Tailwind CSS, Styled Components, responsive.",
+        "duration": "4 Hours",
+        "lessonsCount": 14
+      },
+      {
+        "id": "react-mod-14",
+        "title": "Module 14: Real-Time Projects",
+        "description": "Building Todo App, Weather App, Notes App, Student Management, and E-commerce UI.",
+        "duration": "4 Hours",
+        "lessonsCount": 16
+      },
+      {
+        "id": "react-mod-15",
+        "title": "Module 15: Interview Preparation",
+        "description": "Interview Q&A, cheat sheets, common errors, capstone ideas, roadmap.",
+        "duration": "4 Hours",
+        "lessonsCount": 13
+      }
+    ],
+    "createdAt": "2026-08-08T00:00:00.000Z",
+    "updatedAt": "2026-08-08T00:00:00.000Z",
+    "modulesCount": 15,
+    "jsonUrl": "/courses-json/react-js-complete-course.json"
+  },
+  {
+    "id": "c-programming-course-id",
+    "title": "C Programming",
+    "slug": "c-programming",
+    "shortDescription": "Complete C Programming course covering fundamentals, programming concepts, advanced C, data structures, practical programs, interview preparation, and final revision.",
+    "description": "Complete C Programming course covering fundamentals, programming concepts, advanced C, data structures, practical programs, interview preparation, and final revision.",
+    "thumbnail": "/assets/images/c_course_thumbnail.webp",
+    "banner": "/assets/images/c_course_thumbnail.webp",
+    "category": "Programming",
+    "level": "all_levels",
+    "duration": "35 Hours",
+    "language": "English",
+    "price": 199,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen Q Team",
+      "role": "Senior Technical Instructor",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "C Programming",
+      "Pointers",
+      "Dynamic Memory",
+      "File Handling",
+      "Data Structures",
+      "Preprocessors"
+    ],
+    "prerequisites": [
+      "Basic computer knowledge"
+    ],
+    "learningOutcomes": [
+      "Understand C fundamentals, compiler mechanics, variables and data types",
+      "Master control flow, loops, functions and recursion in C",
+      "Harness pointers, arrays, strings and dynamic memory allocation",
+      "Implement data structures like lists, stacks, and queues, and manage files"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "c",
+      "programming",
+      "basics",
+      "pointers",
+      "data-structures"
+    ],
+    "enrollmentCount": 180,
+    "rating": 5,
+    "ratingCount": 180,
+    "syllabus": [
+      {
+        "id": "c-mod-1",
+        "title": "Module 1: Introduction to C Programming",
+        "description": "History of C, Features, Applications, C program structure, Compilation process, First C program.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-2",
+        "title": "Module 2: Variables, Constants & Data Types",
+        "description": "Variables, Constants, int, float, char, double, Type conversion.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-3",
+        "title": "Module 3: Operators & Expressions",
+        "description": "Arithmetic, Relational, Logical, Assignment, Increment/Decrement, Bitwise operators.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-4",
+        "title": "Module 4: Input, Output & Decision-Making Statements",
+        "description": "printf(), scanf(), if, if-else, Nested conditions.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-5",
+        "title": "Module 5: Loops & Iteration",
+        "description": "for, while, do-while, Nested loops, break, continue.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-6",
+        "title": "Module 6: Functions",
+        "description": "Function declaration, Definition, Calling, Parameters, Return values, Recursion.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-7",
+        "title": "Module 7: Arrays",
+        "description": "One-dimensional arrays, Two-dimensional arrays, Array traversal, Searching, Sorting.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-8",
+        "title": "Module 8: Strings",
+        "description": "Character arrays, String input/output, String functions, String manipulation.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-9",
+        "title": "Module 9: Pointers",
+        "description": "Addresses, Pointer variables, Dereferencing, Pointer arithmetic, Pointers and arrays.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-10",
+        "title": "Module 10: Structures, Unions & Enumerations",
+        "description": "struct, Nested structures, Array of structures, union, enum.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-11",
+        "title": "Module 11: Dynamic Memory Allocation",
+        "description": "Stack vs Heap, malloc(), calloc(), realloc(), free.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-12",
+        "title": "Module 12: File Handling",
+        "description": "File pointers, fopen(), fclose(), fprintf(), fscanf(), Reading/writing files.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-13",
+        "title": "Module 13: Preprocessor & Advanced C",
+        "description": "#include, #define, Macros, Conditional compilation, Command-line arguments, Storage classes.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-14",
+        "title": "Module 14: Data Structures & C Projects",
+        "description": "Linked Lists, Stacks, Queues, Searching, Sorting, Real-world C projects.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "c-mod-15",
+        "title": "Module 15: Advanced C Concepts & Final Revision",
+        "description": "Important interview questions, Coding problems, Output-based questions, Debugging, Common mistakes.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-08-10T00:00:00.000Z",
+    "updatedAt": "2026-08-10T00:00:00.000Z",
+    "modulesCount": 15,
+    "jsonUrl": "/courses-json/c-programming.json"
+  },
+  {
+    "id": "python-through-oops-course-id",
+    "title": "Python Through OOPs",
+    "slug": "python-through-oops",
+    "shortDescription": "Complete Python Through OOPs course covering Python fundamentals, control flow, functions, intermediate concepts, and object-oriented programming.",
+    "description": "Complete Python Through OOPs course covering Python fundamentals, control flow, functions, intermediate concepts, object-oriented programming, and practical application.",
+    "thumbnail": "/assets/images/python_course_thumbnail.webp",
+    "banner": "/assets/images/python_course_thumbnail.webp",
+    "category": "Programming",
+    "level": "all_levels",
+    "duration": "35 Hours",
+    "language": "English",
+    "price": 299,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen Q Team",
+      "role": "Senior Technical Instructor",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "Python",
+      "OOP",
+      "Classes",
+      "Inheritance",
+      "Polymorphism",
+      "Exception Handling",
+      "File Handling"
+    ],
+    "prerequisites": [
+      "Basic computer knowledge"
+    ],
+    "learningOutcomes": [
+      "Understand Python fundamentals, variables, and data types",
+      "Master control flow, conditional statements, and loops in Python",
+      "Harness functions, modules, packages, and exception handling",
+      "Implement object-oriented programming concept pillars (encapsulation, inheritance, polymorphism, abstraction) and projects"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "python",
+      "programming",
+      "basics",
+      "oop",
+      "object-oriented"
+    ],
+    "enrollmentCount": 180,
+    "rating": 5,
+    "ratingCount": 180,
+    "syllabus": [
+      {
+        "id": "python-mod-1",
+        "title": "Module 1: Introduction to Python",
+        "description": "Python features, history, environment setup, syntax, comments, keywords, case-sensitivity, and indentation.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-2",
+        "title": "Module 2: Variables & Data Types",
+        "description": "Variables assignment, identifiers rules, dynamic typing, numeric/text/boolean types, and mutability vs immutability.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-3",
+        "title": "Module 3: Operators",
+        "description": "Arithmetic, comparison, assignment, logical short-circuit, bitwise, membership, identity, and precedence rules.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-4",
+        "title": "Module 4: Input, Output & Basic Programs",
+        "description": "Input casting, print sep/end formatting, f-strings, swapping, digit extracting, and time/interest scripts.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-5",
+        "title": "Module 5: Conditional Statements",
+        "description": "If-elif-else branches, nesting, conditional expressions (ternary), truthy/falsy objects, and range/ATM checks.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-6",
+        "title": "Module 6: Loops",
+        "description": "For, while loops, range step sequences, loop-else blocks, break/continue, pattern printing, and prime checkers.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-7",
+        "title": "Module 7: Strings",
+        "description": "String index positive/negative, slicing, immutability, built-in string methods, checks, and formatting.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-8",
+        "title": "Module 8: Python Collections",
+        "description": "Lists, tuples, sets, dictionaries definitions, methods, differences, list comprehensions, and nested collections.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-9",
+        "title": "Module 9: Functions",
+        "description": "Defining functions, parameters vs arguments, return value, default params, *args, **kwargs, scope, recursion, and lambdas.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-10",
+        "title": "Module 10: Modules, Packages & Exception Handling",
+        "description": "Modules import syntax, packages directory structures, try-except-else-finally blocks, raise exceptions, and asserts.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-11",
+        "title": "Module 11: File Handling",
+        "description": "File streams open modes, read, readline, write, append, with context managers, seek/tell pointers, and CSV.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-12",
+        "title": "Module 12: OOP Fundamentals",
+        "description": "Classes, object instances, __init__ constructor, self parameter, instance vs class attributes, methods, and dunders.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-13",
+        "title": "Module 13: Four Pillars of OOP",
+        "description": "Encapsulation, inheritance, polymorphism, abstraction, access qualifiers, getters/setters, super(), and abstract base classes.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-14",
+        "title": "Module 14: Advanced OOP in Python",
+        "description": "Inheritance types, MRO search order algorithm, Diamond problem, class methods, static methods, and operator overloading.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "python-mod-15",
+        "title": "Module 15: Intermediate Python & OOP Project",
+        "description": "Iterators, generators, decorators, map/filter/reduce lambdas, zip/enumerate, type hints, and student management project.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-08-11T00:00:00.000Z",
+    "updatedAt": "2026-08-11T00:00:00.000Z",
+    "modulesCount": 15,
+    "jsonUrl": "/courses-json/python-through-oops.json"
+  },
+  {
+    "id": "java-through-oops-course-id",
+    "title": "Java Through OOPs",
+    "slug": "java-through-oops",
+    "shortDescription": "Complete Java Through OOPs course covering Java fundamentals, core Java, OOPs main section, intermediate Java, and practice & interview preparation.",
+    "description": "Complete Java Through OOPs course covering Java fundamentals, core Java, OOPs main section, intermediate Java, and practice & interview preparation.",
+    "thumbnail": "/assets/images/java_course_thumbnail.webp",
+    "banner": "/assets/images/java_course_thumbnail.webp",
+    "category": "Programming",
+    "level": "all_levels",
+    "duration": "35 Hours",
+    "language": "English",
+    "price": 299,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen Q Team",
+      "role": "Senior Technical Instructor",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "Java",
+      "OOP",
+      "Classes",
+      "Inheritance",
+      "Polymorphism",
+      "Interfaces",
+      "Collections",
+      "Exceptions"
+    ],
+    "prerequisites": [
+      "Basic computer knowledge"
+    ],
+    "learningOutcomes": [
+      "Understand Java fundamentals, JVM/JRE/JDK differences, variables and data types",
+      "Master core Java, loops, methods, arrays, strings and exception handling",
+      "Implement Object-Oriented Programming pillars (encapsulation, inheritance, polymorphism, abstraction) and interfaces",
+      "Harness Collections framework, wrapper classes, generics, file handling and build projects"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "java",
+      "programming",
+      "basics",
+      "oop",
+      "object-oriented"
+    ],
+    "enrollmentCount": 180,
+    "rating": 5,
+    "ratingCount": 180,
+    "syllabus": [
+      {
+        "id": "java-mod-1",
+        "title": "Module 1 — Introduction to Java",
+        "description": "What is Java, features, JDK vs JRE vs JVM, compilation flow, syntax, and hello world.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-2",
+        "title": "Module 2 — Variables & Data Types",
+        "description": "Primitive and reference variables, type casting (widening and narrowing), final constants, and naming conventions.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-3",
+        "title": "Module 3 — Operators",
+        "description": "Arithmetic, relational, logical, assignment, unary, ternary, bitwise operators, and expressions precedence.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-4",
+        "title": "Module 4 — Input & Output",
+        "description": "System.out printing methods, printf format specifiers, reading keyboard input with Scanner class.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-5",
+        "title": "Module 5 — Conditional Statements",
+        "description": "Control flow branches: if-else ladders, nested evaluations, switch statements, and fall-through checks.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-6",
+        "title": "Module 6 — Loops",
+        "description": "Count-controlled and condition-controlled loops (for, while, do-while), loop controls, and pattern logic.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-7",
+        "title": "Module 7 — Arrays",
+        "description": "Single and multi-dimensional array indices, array length properties, search queries, and bubble sorting.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-8",
+        "title": "Module 8 — Strings",
+        "description": "String pool memory references, string immutability characteristics, character extraction, checks, and StringBuilder.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-9",
+        "title": "Module 9 — Methods",
+        "description": "Designing reusable modular methods, parameters configuration, method overloading, and recursion functions.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-10",
+        "title": "Module 10 — Exception Handling",
+        "description": "Exceptions vs severe errors, try-catch-finally architectures, custom exception classes, and throwable trees.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-11",
+        "title": "Module 11 — Packages & Access Modifiers",
+        "description": "Class path packaging, package importing conventions, and scope protection keywords.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-12",
+        "title": "Module 12 — Classes & Objects",
+        "description": "Object instantiations, memory heap allocations, constructor functions, variables, and this reference.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-13",
+        "title": "Module 13 — Encapsulation",
+        "description": "Restricting direct updates of class variables, public access helpers, and setting up input validators.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-14",
+        "title": "Module 14 — Inheritance",
+        "description": "Extending attributes and methods, single vs hierarchical inheritance, parent variables mapping, and super constructor calls.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-15",
+        "title": "Module 15 — Polymorphism",
+        "description": "Different shapes: compile-time overloading, dynamic runtime overriding, upcasting class instances, and dynamic method dispatch.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-16",
+        "title": "Module 16 — Abstraction",
+        "description": "Abstract templates, abstract method rules, concrete subclasses structures, and class instantiation blocks.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-17",
+        "title": "Module 17 — Interfaces",
+        "description": "Interface contracts, keyword interface, implementing multiple parent interfaces, final variables, and default methods.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-18",
+        "title": "Module 18 — Collections Framework",
+        "description": "Standard collections framework structure: dynamic ArrayList, LinkedList, unique HashSet, and HashMap.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-19",
+        "title": "Module 19 — Wrapper Classes & Generics",
+        "description": "Primitives wrapper objects (Integer, Character), auto-conversion boxing/unboxing, generic class variables, and wildcards.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-20",
+        "title": "Module 20 — File Handling",
+        "description": "Disk data reader and writer streams, line buffering, and try-with-resources safe stream locks.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-21",
+        "title": "Module 21 — Important Java Concepts",
+        "description": "Static modifiers, final keywords, super pointer scopes, Object parent methods (toString, equals, hashCode).",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-22",
+        "title": "Module 22 — Java Coding Problems",
+        "description": "Practical logical programs: even/odd, factorials, array loops search, bubble sort code blocks, and palindromes.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-23",
+        "title": "Module 23 — OOP Mini Project",
+        "description": "Polymorphic transaction application. Creating Payment interface and UPI/Card implementations.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "java-mod-24",
+        "title": "Module 24 — Java & OOP Interview Questions",
+        "description": "Interview preps. Essential questions on structural differences, static methods limitations, and checked exceptions.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-08-11T00:00:00.000Z",
+    "updatedAt": "2026-08-11T00:00:00.000Z",
+    "modulesCount": 24,
+    "jsonUrl": "/courses-json/java-through-oops.json"
+  },
+  {
+    "id": "javascript-mastery",
+    "title": "JavaScript",
+    "slug": "javascript",
+    "shortDescription": "Learn modern JavaScript including variables, functions, arrays, objects, ES6+, asynchronous programming, promises, modules and browser APIs.",
+    "description": "Learn modern JavaScript including variables, functions, arrays, objects, ES6+, asynchronous programming, promises, modules and browser APIs.",
+    "thumbnail": "https://images.unsplash.com/photo-1579468118864-1b9ea3c0db4a?auto=format&fit=crop&w=800&q=80",
+    "banner": "https://images.unsplash.com/photo-1579468118864-1b9ea3c0db4a?auto=format&fit=crop&w=800&q=80",
+    "category": "Web Development",
+    "level": "all_levels",
+    "duration": "25 Hours",
+    "language": "English",
+    "price": 0,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen Q Team",
+      "role": "Senior Technical Instructor",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "JavaScript",
+      "ES6+",
+      "Async/Await",
+      "DOM Manipulation",
+      "Event Loop",
+      "Fetch API",
+      "Promises"
+    ],
+    "prerequisites": [
+      "Basic computer literacy",
+      "Basic HTML/CSS understanding"
+    ],
+    "learningOutcomes": [
+      "Master core JavaScript fundamentals, variables, and data structures",
+      "Understand lexical scope, closures, prototypes, and ES6+ syntax",
+      "Manipulate the DOM dynamically and handle browser events",
+      "Work with Asynchronous JavaScript, Promises, and REST API fetching"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "javascript",
+      "js",
+      "frontend",
+      "es6",
+      "webdev"
+    ],
+    "enrollmentCount": 0,
+    "rating": 5,
+    "ratingCount": 0,
+    "syllabus": [
+      {
+        "id": "js-mod-1",
+        "title": "Module 1: JavaScript Fundamentals & Syntax",
+        "description": "What is JS, runtime environments, script tags, console, and execution context.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-2",
+        "title": "Module 2: Variables, Data Types & Operators",
+        "description": "let, const, var, primitives vs objects, coercion, arithmetic and logical operators.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-3",
+        "title": "Module 3: Control Flow & Functions",
+        "description": "Conditionals, loops, function declarations, expressions, arrow functions, and scope.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-4",
+        "title": "Module 4: Arrays & Object Manipulation",
+        "description": "Array methods (map, filter, reduce), object destructuring, spread, and rest.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-5",
+        "title": "Module 5: DOM & Browser Event Handling",
+        "description": "Selecting elements, modifying attributes, event listeners, and delegation.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-6",
+        "title": "Module 6: Asynchronous JavaScript & Promises",
+        "description": "Event loop, callback queue, Promises, async/await, and Fetch API.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-7",
+        "title": "Module 7: Modern ES6+ Features & Modules",
+        "description": "Import/export modules, template literals, optional chaining, and nullish coalescing.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-8",
+        "title": "Module 8: Object-Oriented JS & Prototypes",
+        "description": "Classes, constructors, inheritance, prototype chain, and this keyword.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-9",
+        "title": "Module 9: Practical JavaScript Projects",
+        "description": "Interactive Quiz app, Weather Dashboard, and Task Management system.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "js-mod-10",
+        "title": "Module 10: JavaScript Interview Mastery",
+        "description": "Hoisting, closures, currying, event bubbling, and top technical interview Q&A.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-08-12T00:00:00.000Z",
+    "updatedAt": "2026-08-12T00:00:00.000Z",
+    "modulesCount": 10,
+    "jsonUrl": "/courses-json/javascript.json"
+  },
+  {
+    "id": "nodejs-backend-development",
+    "title": "Node.js",
+    "slug": "nodejs",
+    "shortDescription": "Learn backend development with Node.js, Express, REST APIs, authentication, middleware, databases and production backend patterns.",
+    "description": "Learn backend development with Node.js, Express, REST APIs, authentication, middleware, databases and production backend patterns.",
+    "thumbnail": "https://images.unsplash.com/photo-1627398242454-45a1465c2479?auto=format&fit=crop&w=800&q=80",
+    "banner": "https://images.unsplash.com/photo-1627398242454-45a1465c2479?auto=format&fit=crop&w=800&q=80",
+    "category": "Backend Development",
+    "level": "intermediate",
+    "duration": "28 Hours",
+    "language": "English",
+    "price": 0,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen Q Team",
+      "role": "Senior Technical Instructor",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "Node.js",
+      "Express.js",
+      "REST APIs",
+      "JWT Authentication",
+      "MongoDB & SQL",
+      "Middleware Architecture",
+      "Error Handling"
+    ],
+    "prerequisites": [
+      "Solid JavaScript fundamentals",
+      "Basic HTTP knowledge"
+    ],
+    "learningOutcomes": [
+      "Understand the Node.js runtime, Event Loop, and non-blocking I/O architecture",
+      "Build robust RESTful API servers using Express.js and middleware",
+      "Implement secure user authentication with JWT and bcrypt",
+      "Connect databases and deploy production-ready backend applications"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "nodejs",
+      "backend",
+      "express",
+      "api",
+      "javascript"
+    ],
+    "enrollmentCount": 0,
+    "rating": 5,
+    "ratingCount": 0,
+    "syllabus": [
+      {
+        "id": "node-mod-1",
+        "title": "Module 1: Introduction to Node.js & V8 Engine",
+        "description": "Node runtime, V8 architecture, REPL, and executing scripts.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-2",
+        "title": "Module 2: Node Modules, NPM & File System",
+        "description": "CommonJS vs ES Modules, fs module, path, and package management.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-3",
+        "title": "Module 3: Asynchronous Programming & Event Loop",
+        "description": "Event emitter, buffer, streams, and non-blocking I/O lifecycle.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-4",
+        "title": "Module 4: Express.js Framework & Routing",
+        "description": "Express setup, routing, URL parameters, and query strings.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-5",
+        "title": "Module 5: Middleware & Request Processing",
+        "description": "Built-in, third-party, and custom middleware patterns.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-6",
+        "title": "Module 6: RESTful API Design & Validation",
+        "description": "HTTP verbs, status codes, JSON responses, and input validation with Zod/Joi.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-7",
+        "title": "Module 7: Database Integration (SQL & MongoDB)",
+        "description": "Connecting PostgreSQL and MongoDB, ORMs, and CRUD operations.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-8",
+        "title": "Module 8: Authentication, Authorization & JWT",
+        "description": "Password hashing with bcrypt, JWT token generation, and protected routes.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-9",
+        "title": "Module 9: Error Handling, Logging & Security",
+        "description": "Global error handlers, Winston/Morgan logging, CORS, Helmet, and rate limiting.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "node-mod-10",
+        "title": "Module 10: Production Backend Project & Deployment",
+        "description": "Building and deploying a production-ready E-commerce REST API backend.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-08-13T00:00:00.000Z",
+    "updatedAt": "2026-08-13T00:00:00.000Z",
+    "modulesCount": 10,
+    "jsonUrl": "/courses-json/nodejs.json"
+  },
+  {
+    "id": "data-structures-and-algorithms",
+    "title": "Data Structures & Algorithms",
+    "slug": "data-structures-and-algorithms",
+    "shortDescription": "Learn arrays, linked lists, stacks, queues, trees, graphs, sorting, searching, recursion and algorithmic problem solving.",
+    "description": "Learn arrays, linked lists, stacks, queues, trees, graphs, sorting, searching, recursion and algorithmic problem solving.",
+    "thumbnail": "https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=800&q=80",
+    "banner": "https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=800&q=80",
+    "category": "Computer Science",
+    "level": "intermediate",
+    "duration": "40 Hours",
+    "language": "English",
+    "price": 0,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen Q Team",
+      "role": "Senior Technical Instructor",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "Arrays & Strings",
+      "Linked Lists",
+      "Stacks & Queues",
+      "Binary Trees",
+      "Graphs & Traversal",
+      "Sorting & Searching",
+      "Dynamic Programming"
+    ],
+    "prerequisites": [
+      "Proficiency in at least one programming language (C, Java, Python, or JavaScript)"
+    ],
+    "learningOutcomes": [
+      "Analyze time and space complexity using Big-O notation",
+      "Master core linear and non-linear data structures from scratch",
+      "Implement key searching, sorting, and graph traversal algorithms",
+      "Solve complex algorithmic problems for technical interviews"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "dsa",
+      "algorithms",
+      "datastructures",
+      "interviews",
+      "problemsolving"
+    ],
+    "enrollmentCount": 0,
+    "rating": 5,
+    "ratingCount": 0,
+    "syllabus": [
+      {
+        "id": "dsa-mod-1",
+        "title": "Module 1: Algorithm Analysis & Big-O Notation",
+        "description": "Time complexity, space complexity, asymptotic notation, and analysis.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-2",
+        "title": "Module 2: Arrays & Two-Pointer Techniques",
+        "description": "Array manipulations, sliding window, prefix sums, and binary search.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-3",
+        "title": "Module 3: Linked Lists (Singly & Doubly)",
+        "description": "Node structure, insertion, deletion, reversal, cycle detection, and merge.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-4",
+        "title": "Module 4: Stacks & Queues",
+        "description": "LIFO/FIFO principles, balanced parentheses, monotonic stack, and circular queue.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-5",
+        "title": "Module 5: Recursion & Backtracking",
+        "description": "Base cases, recursive trees, permutations, subsets, and N-Queens problem.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-6",
+        "title": "Module 6: Sorting & Searching Algorithms",
+        "description": "Merge sort, quick sort, heap sort, linear search, and binary search variants.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-7",
+        "title": "Module 7: Binary Trees & BST",
+        "description": "Tree traversals (Inorder, Preorder, Postorder, Level order), BST ops, and LCA.",
+        "duration": "5 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-8",
+        "title": "Module 8: Heaps & Priority Queues",
+        "description": "Min-heap, max-heap, heapify algorithm, and Top-K elements problems.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-9",
+        "title": "Module 9: Graphs & Graph Traversals",
+        "description": "Adjacency list/matrix, BFS, DFS, Dijkstra shortest path, and topological sort.",
+        "duration": "5 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "dsa-mod-10",
+        "title": "Module 10: Dynamic Programming & Greedy Algorithms",
+        "description": "Memoization, tabulation, knapsack problem, LCS, and greedy optimization.",
+        "duration": "5 Hours",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-08-14T00:00:00.000Z",
+    "updatedAt": "2026-08-14T00:00:00.000Z",
+    "modulesCount": 10,
+    "jsonUrl": "/courses-json/data-structures-and-algorithms.json"
+  },
+  {
+    "id": "web-development-fundamentals",
+    "title": "Web Development",
+    "slug": "web-development",
+    "shortDescription": "Learn HTML, CSS and JavaScript fundamentals and build responsive modern web applications.",
+    "description": "Learn HTML, CSS and JavaScript fundamentals and build responsive modern web applications.",
+    "thumbnail": "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80",
+    "banner": "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80",
+    "category": "Web Development",
+    "level": "beginner",
+    "duration": "30 Hours",
+    "language": "English",
+    "price": 299,
+    "instructor": {
+      "id": "inst_kaizen",
+      "name": "Kaizen Q Team",
+      "role": "Senior Technical Instructor",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
+    },
+    "skills": [
+      "HTML5 Semantic Elements",
+      "CSS3 Flexbox & Grid",
+      "Responsive Web Design",
+      "JavaScript Interactivity",
+      "Git & Deployment",
+      "Web Accessibility"
+    ],
+    "prerequisites": [
+      "No prior programming experience required"
+    ],
+    "learningOutcomes": [
+      "Write clean, accessible, and semantic HTML5 documents",
+      "Design modern, responsive user interfaces with CSS3, Flexbox, and Grid",
+      "Add dynamic client-side interactivity using modern JavaScript",
+      "Build and deploy complete real-world responsive website projects"
+    ],
+    "status": "published",
+    "visibility": "public",
+    "featured": true,
+    "tags": [
+      "webdevelopment",
+      "html",
+      "css",
+      "javascript",
+      "frontend",
+      "responsive"
+    ],
+    "enrollmentCount": 0,
+    "rating": 5,
+    "ratingCount": 0,
+    "syllabus": [
+      {
+        "id": "web-mod-1",
+        "title": "Module 1: Introduction to Web Development",
+        "description": "How the Web works, browsers, servers, HTTP, and developer tools.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-2",
+        "title": "Module 2: HTML5 Semantic Structure & Forms",
+        "description": "Tags, semantic elements, tables, media elements, and accessible forms.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-3",
+        "title": "Module 3: CSS3 Styling & Box Model",
+        "description": "Selectors, box model, margins, padding, borders, colors, and typography.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-4",
+        "title": "Module 4: Responsive Design with Flexbox & Grid",
+        "description": "Flex container, flex items, CSS Grid layouts, and media queries.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-5",
+        "title": "Module 5: CSS Animations & Modern Layouts",
+        "description": "Transitions, keyframe animations, glassmorphism, and modern UI tokens.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-6",
+        "title": "Module 6: JavaScript for Web Interactivity",
+        "description": "DOM manipulation, click events, form validation, and interactive menus.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-7",
+        "title": "Module 7: Working with Web APIs & Data Fetching",
+        "description": "Fetch API, async/await, JSON parsing, and displaying remote data.",
+        "duration": "3 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-8",
+        "title": "Module 8: Building a Real-World Website Project",
+        "description": "End-to-end multi-page responsive company landing page project.",
+        "duration": "4 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-9",
+        "title": "Module 9: Web Performance & SEO Optimization",
+        "description": "Lighthouse scoring, image optimization, meta tags, and accessibility.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      },
+      {
+        "id": "web-mod-10",
+        "title": "Module 10: Hosting, Deployment & Portfolio Building",
+        "description": "Deploying with Netlify/Vercel, custom domains, and portfolio presentation.",
+        "duration": "2 Hours",
+        "lessonsCount": 1
+      }
+    ],
+    "createdAt": "2026-08-15T00:00:00.000Z",
+    "updatedAt": "2026-08-15T00:00:00.000Z",
+    "modulesCount": 10,
+    "jsonUrl": "/courses-json/web-development.json"
+  }
+]

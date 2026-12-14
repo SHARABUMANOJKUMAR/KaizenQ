@@ -1,5 +1,4 @@
-import { collection, doc, onSnapshot, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { db } from '@/firebase';
+import { supabase } from '@/lib/supabase';
 import type { UserProfile, UserRole, UserStatus, UserStatistics } from '@/types/user';
 
 const LOCAL_USERS_KEY = 'shaivika_admin_users_v3';
@@ -145,7 +144,8 @@ export class UserService {
       window.addEventListener('storage', handleUpdate);
     }
 
-    if (!db) {
+    const sb = supabase;
+    if (!sb) {
       return () => {
         if (typeof window !== 'undefined') {
           window.removeEventListener('shaivika_student_updated', handleUpdate);
@@ -155,133 +155,86 @@ export class UserService {
       };
     }
 
-    try {
-      const usersRef = collection(db, 'users');
-      const unsubscribe = onSnapshot(
-        usersRef,
-        (snapshot) => {
-          const firestoreUsers: UserProfile[] = [];
-
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            const email = (data.email || '').toLowerCase();
-            const fullName = data.fullName || data.name || data.displayName || email.split('@')[0] || 'Platform User';
-            const role: UserRole = (data.role || 'student').toLowerCase() as UserRole;
-            const status: UserStatus = (data.status || 'Active') as UserStatus;
-
-            firestoreUsers.push({
-              uid: docSnap.id,
+    const syncRemote = async () => {
+      try {
+        const { data } = await sb.from('profiles').select('*');
+        if (Array.isArray(data) && data.length > 0) {
+          const remoteUsers: UserProfile[] = data.map((row: any) => {
+            const email = (row.email || '').toLowerCase();
+            const fullName = row.full_name || row.name || email.split('@')[0] || 'Platform User';
+            return {
+              uid: row.id,
               fullName,
               name: fullName,
-              email: data.email || '',
-              photoURL: data.photoURL || null,
-              role,
-              provider: data.providerId === 'github.com' || data.provider === 'github.com' ? 'github.com' : 'password',
-              status,
-              branch: data.branch || 'AI & Computer Science',
-              year: data.year || '4th Year',
-              skills: data.skills || ['Python', 'Machine Learning', 'React', 'TypeScript'],
-              github: data.github || data.githubUsername ? `https://github.com/${data.githubUsername || data.github}` : undefined,
-              linkedin: data.linkedin || undefined,
-              portfolio: data.portfolio || undefined,
-              bio: data.bio || 'Passionate AI Foundation student exploring deep learning models & intelligent agents.',
-              phone: data.phone || '',
-              createdAt: data.createdAt || new Date().toISOString(),
-              updatedAt: data.updatedAt || new Date().toISOString(),
-              lastLogin: data.lastLogin || new Date().toISOString(),
-              isVerified: data.isVerified ?? true,
-              enrolledCoursesCount: data.enrolledCoursesCount || 2,
-              completedCoursesCount: data.completedCoursesCount || 0,
-              learningProgressPercent: data.learningProgressPercent || 65,
-              quizScores: data.quizScores || [
-                { id: 'q1', title: 'Neural Networks 101', score: 95, maxScore: 100, date: '2026-03-01' },
-                { id: 'q2', title: 'Transformer Architectures', score: 88, maxScore: 100, date: '2026-03-15' },
-              ],
-              assignmentScores: data.assignmentScores || [
-                { id: 'a1', title: 'RAG Pipeline Implementation', score: 100, maxScore: 100, date: '2026-03-10' },
-              ],
-              certificates: data.certificates || [],
-            });
+              email: row.email || '',
+              photoURL: row.avatar_url || null,
+              role: ((row.role || 'student').toLowerCase()) as UserRole,
+              provider: row.github_username ? 'github.com' : 'password',
+              status: (row.status || 'Active') as UserStatus,
+              branch: row.branch || 'AI & Computer Science',
+              year: row.year || '4th Year',
+              skills: row.skills || ['Python', 'Machine Learning', 'React', 'TypeScript'],
+              createdAt: row.created_at || new Date().toISOString(),
+              updatedAt: row.updated_at || new Date().toISOString(),
+              isVerified: true,
+            };
           });
-
-          // Merge local cache non-duplicates
-          const currentLocal = this.getLocalUsers();
-          const localOnly = currentLocal.filter(
-            (lu: UserProfile) => !firestoreUsers.some((fu) => fu.email.toLowerCase() === (lu.email || '').toLowerCase())
+          const localOnly = this.getLocalUsers().filter(
+            (lu) => !remoteUsers.some((ru) => ru.email.toLowerCase() === (lu.email || '').toLowerCase())
           );
-          const finalUsers = [...firestoreUsers, ...localOnly];
-
-          this.saveLocalUsers(finalUsers);
-          const stats = this.calculateStatistics(finalUsers);
-          callback(finalUsers, stats);
-        },
-        (error) => {
-          console.warn('Realtime users listener warning:', error);
-          const fallback = this.getLocalUsers();
-          callback(fallback, this.calculateStatistics(fallback));
+          const merged = [...remoteUsers, ...localOnly];
+          this.saveLocalUsers(merged);
+          callback(merged, this.calculateStatistics(merged));
         }
-      );
+      } catch {}
+    };
 
-      return unsubscribe;
-    } catch (err) {
-      console.warn('Realtime subscription error:', err);
-      return () => {};
-    }
+    void syncRemote();
+    const channel = sb
+      .channel('users-profiles')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+        void syncRemote();
+      })
+      .subscribe();
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('shaivika_student_updated', handleUpdate);
+        window.removeEventListener('shaivika_admin_users_updated', handleUpdate);
+        window.removeEventListener('storage', handleUpdate);
+      }
+      supabase?.removeChannel(channel);
+    };
   }
 
-  /**
-   * Get single user by UID
-   */
   public async getUser(uid: string): Promise<UserProfile | null> {
-    if (db) {
+    if (supabase) {
       try {
-        const userRef = doc(db, 'users', uid);
-        const snap = await getDoc(userRef);
-        if (snap.exists()) {
-          const data = snap.data();
+        const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
+        if (data) {
           const email = (data.email || '').toLowerCase();
-          const fullName = data.fullName || data.name || data.displayName || email.split('@')[0] || 'Platform User';
+          const fullName = data.full_name || email.split('@')[0] || 'Platform User';
           return {
-            uid: snap.id,
+            uid: data.id,
             fullName,
             name: fullName,
             email: data.email || '',
-            photoURL: data.photoURL || null,
-            role: (data.role || 'student').toLowerCase() as UserRole,
-            provider: data.providerId === 'github.com' || data.provider === 'github.com' ? 'github.com' : 'password',
+            photoURL: data.avatar_url || null,
+            role: ((data.role || 'student').toLowerCase()) as UserRole,
+            provider: 'password',
             status: (data.status || 'Active') as UserStatus,
-            branch: data.branch || 'AI & Computer Science',
-            year: data.year || '4th Year',
-            skills: data.skills || ['Python', 'PyTorch', 'React', 'Node.js'],
-            github: data.github || undefined,
-            linkedin: data.linkedin || undefined,
-            portfolio: data.portfolio || undefined,
-            bio: data.bio || 'AI Learner',
-            phone: data.phone || '',
-            createdAt: data.createdAt || new Date().toISOString(),
-            updatedAt: data.updatedAt || new Date().toISOString(),
-            lastLogin: data.lastLogin || new Date().toISOString(),
-            isVerified: data.isVerified ?? true,
-            enrolledCoursesCount: data.enrolledCoursesCount || 2,
-            completedCoursesCount: data.completedCoursesCount || 0,
-            learningProgressPercent: data.learningProgressPercent || 50,
-            quizScores: data.quizScores || [],
-            assignmentScores: data.assignmentScores || [],
-            certificates: data.certificates || [],
+            createdAt: data.created_at || new Date().toISOString(),
+            updatedAt: data.updated_at || new Date().toISOString(),
+            isVerified: true,
           };
         }
-      } catch (err) {
-        console.warn('Failed to fetch single user from Firestore:', err);
-      }
+      } catch {}
     }
 
     const localUsers = this.getLocalUsers();
     return localUsers.find((u) => u.uid === uid) || null;
   }
 
-  /**
-   * Update user details
-   */
   public async updateUser(uid: string, data: Partial<UserProfile>): Promise<void> {
     const payload: Partial<UserProfile> = {
       ...data,
@@ -292,13 +245,18 @@ export class UserService {
     const updated = localUsers.map((u) => (u.uid === uid ? { ...u, ...payload } : u));
     this.saveLocalUsers(updated);
 
-    if (db) {
+    if (supabase) {
       try {
-        const userRef = doc(db, 'users', uid);
-        await updateDoc(userRef, payload);
-      } catch (e) {
-        console.warn('Firestore update user warning:', e);
-      }
+        await supabase
+          .from('profiles')
+          .update({
+            ...(data.fullName ? { full_name: data.fullName } : {}),
+            ...(data.role ? { role: data.role } : {}),
+            ...(data.status ? { status: data.status } : {}),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', uid);
+      } catch {}
     }
   }
 
@@ -331,13 +289,8 @@ export class UserService {
     const updated = localUsers.filter((u) => u.uid !== uid);
     this.saveLocalUsers(updated);
 
-    if (db) {
-      try {
-        const userRef = doc(db, 'users', uid);
-        await deleteDoc(userRef);
-      } catch (e) {
-        console.warn('Firestore delete user warning:', e);
-      }
+    if (supabase) {
+      try { await supabase.from('profiles').delete().eq('id', uid); } catch {}
     }
   }
 }

@@ -1,16 +1,4 @@
-import { auth, db } from '@/firebase';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  onSnapshot,
-  query,
-  where,
-} from 'firebase/firestore';
+import { supabase } from '@/lib/supabase';
 import { API_BASE_URL } from '@/config/api';
 import { webNotificationService } from './webNotificationService';
 import { notificationService } from './notificationService';
@@ -70,19 +58,16 @@ class InstructorService {
    */
   private async getFreshToken(): Promise<string> {
     try {
-      if (auth?.currentUser) {
-        // Force refresh = true to always get a valid, non-expired token
-        const freshToken = await auth.currentUser.getIdToken(true);
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        const freshToken = data?.session?.access_token;
         if (freshToken) {
           localStorage.setItem('shaivika_auth_token', freshToken);
           localStorage.setItem('token', freshToken);
           return freshToken;
         }
       }
-    } catch (e) {
-      console.warn('[INSTRUCTOR SERVICE] Token refresh notice:', e);
-    }
-    // Fallback to cached token
+    } catch {}
     return localStorage.getItem('shaivika_auth_token') || localStorage.getItem('token') || '';
   }
 
@@ -159,60 +144,21 @@ class InstructorService {
    * Used as an immediate data source before onSnapshot listeners warm up.
    */
   async fetchFromFirestoreDirectly(): Promise<InstructorUser[]> {
-    if (!db) return [];
+    if (!supabase) return [];
     try {
-      const map = new Map<string, InstructorUser>();
-
-      // Query 1: users collection where role == 'instructor'
-      try {
-        const q = query(collection(db, 'users'), where('role', '==', 'instructor'));
-        const snap = await getDocs(q);
-        console.log(`[INSTRUCTOR SERVICE] getDocs(users where role==instructor): ${snap.size} docs`);
-        snap.forEach((docSnap) => {
-          const mapped = this.mapDocToInstructor(docSnap);
-          if (mapped) map.set(mapped.id, mapped);
-        });
-      } catch (e) {
-        console.warn('[INSTRUCTOR SERVICE] users query notice:', e);
-      }
-
-      // Query 2: instructors collection
-      try {
-        const instSnap = await getDocs(collection(db, 'instructors'));
-        console.log(`[INSTRUCTOR SERVICE] getDocs(instructors collection): ${instSnap.size} docs`);
-        instSnap.forEach((docSnap) => {
-          if (!map.has(docSnap.id)) {
-            const mapped = this.mapDocToInstructor(docSnap);
-            if (mapped) map.set(mapped.id, mapped);
-          }
-        });
-      } catch (e) {
-        console.warn('[INSTRUCTOR SERVICE] instructors collection query notice:', e);
-      }
-
-      const results = Array.from(map.values());
-      console.log(`[INSTRUCTOR SERVICE] Direct Firestore read result: ${results.length} instructors`);
-      return results;
-    } catch (e) {
-      console.warn('[INSTRUCTOR SERVICE] getDocs error:', e);
+      const { data } = await supabase.from('profiles').select('*').eq('role', 'instructor');
+      if (!Array.isArray(data)) return [];
+      return data
+        .map((row: any) => this.mapRowToInstructor(row))
+        .filter((x): x is InstructorUser => x !== null);
+    } catch {
       return [];
     }
   }
 
-
-  /**
-   * Helper to map a Firestore doc snapshot to InstructorUser shape.
-   */
-  private mapDocToInstructor(docSnap: any): InstructorUser | null {
-    const data = docSnap.data();
+  private mapRowToInstructor(data: any): InstructorUser | null {
     const email = (data.email || '').toLowerCase();
     if (MOCK_INSTRUCTOR_EMAILS.includes(email)) return null;
-
-    // Accept docs where role is 'instructor' (any casing) OR where specialty/department is set and no role set yet
-    const roleRaw = (data.role || '').toLowerCase();
-    const isInstructorDoc = roleRaw === 'instructor' || (docSnap.ref && docSnap.ref.path && docSnap.ref.path.startsWith('instructors/')) || Boolean(data.specialty);
-    if (!isInstructorDoc) return null;
-
     const statusRaw = ((data.status || '') as string).toLowerCase();
     const normalizedStatus: InstructorUser['status'] =
       statusRaw === 'approved' || data.approved === true ? 'approved'
@@ -220,120 +166,56 @@ class InstructorService {
         : 'pending';
 
     return {
-      id: docSnap.id,
-      name: data.fullName || data.name || data.displayName || 'Faculty Member',
+      id: data.id,
+      name: data.full_name || data.name || 'Faculty Member',
       email: data.email || '',
       specialty: data.department || data.specialty || 'Linux & Systems Architecture',
-      joined: data.createdAt
-        ? new Date(data.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      joined: data.created_at
+        ? new Date(data.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         : 'Recently',
-      assignedCourses: data.assignedCourses || 1,
-      studentsCount: data.studentsCount || '0',
+      assignedCourses: data.assigned_courses || 1,
+      studentsCount: data.students_count || '0',
       rating: data.rating || 5.0,
       status: normalizedStatus,
       approved: data.approved === true || normalizedStatus === 'approved',
-      avatar: data.photoURL || '',
+      avatar: data.avatar_url || '',
       skills: data.skills || ['Linux', 'Git', 'Python'],
       experience: data.experience || 'Not Specified',
-      appliedDate: data.createdAt || new Date().toISOString(),
+      appliedDate: data.created_at || new Date().toISOString(),
       phone: data.phone || '',
-      approvedBy: data.approvedBy || null,
-      approvedAt: data.approvedAt || null,
-      rejectedAt: data.rejectedAt || null,
-      rejectionReason: data.rejectionReason || data.rejectReason || '',
+      approvedBy: data.approved_by || null,
+      approvedAt: data.approved_at || null,
+      rejectedAt: data.rejected_at || null,
+      rejectionReason: data.rejection_reason || '',
     };
   }
 
-  /**
-   * Subscribe to real-time instructor updates.
-   * Strategy:
-   * 1. Immediately emit localStorage cache (avoids blank flash)
-   * 2. Fire a one-shot getDocs (immediate Firestore read, no token expiry issue)
-   * 3. REST API call with fresh token via auth.currentUser.getIdToken()
-   * 4. Server-filtered onSnapshot listeners for real-time updates (role==instructor & instructors collection)
-   */
   subscribeToInstructors(callback: (instructors: InstructorUser[]) => void): () => void {
-    // Step 1: Emit localStorage cache immediately
     const localData = this.getLocalInstructors();
-    callback(localData); // Always call (even if empty) so loading=false fires
+    callback(localData);
 
-    // Step 2: One-shot immediate Firestore getDocs (uses Firebase SDK auth, not localStorage token)
     this.fetchFromFirestoreDirectly().then((instructors) => {
-      console.log(`[INSTRUCTOR SERVICE] One-shot getDocs returned ${instructors.length} instructors`);
-      const merged = this.mergeWithLocal(instructors);
-      callback(merged);
+      if (instructors.length > 0) callback(this.mergeWithLocal(instructors));
     });
 
-    // Step 3: REST API with fresh token
     this.fetchFirestoreInstructorsDirectly().then((instructors) => {
-      if (instructors.length > 0) {
-        console.log(`[INSTRUCTOR SERVICE] REST sync returned ${instructors.length} instructors`);
-        callback(instructors);
-      }
+      if (instructors.length > 0) callback(instructors);
     });
 
-    if (!db) {
-      return () => {};
-    }
+    if (!supabase) return () => {};
 
-    let filteredResult: InstructorUser[] = [];
-    let instructorsColResult: InstructorUser[] = [];
+    const channel = supabase
+      .channel('instructors-profiles')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+        this.fetchFromFirestoreDirectly().then((instructors) => {
+          if (instructors.length > 0) callback(this.mergeWithLocal(instructors));
+        });
+      })
+      .subscribe();
 
-    const emit = () => {
-      const combined = new Map<string, InstructorUser>();
-      filteredResult.forEach(i => combined.set(i.id, i));
-      instructorsColResult.forEach(i => combined.set(i.id, i));
-      const result = Array.from(combined.values());
-      console.log(`[INSTRUCTOR SERVICE] onSnapshot merged — total: ${result.length}`);
-      this.saveLocalInstructors(result);
-      callback(result);
+    return () => {
+      supabase?.removeChannel(channel);
     };
-
-    const unsubscribers: (() => void)[] = [];
-
-    try {
-      // Strategy 1: Server-filtered onSnapshot on users collection (where role==instructor)
-      const filteredQuery = query(collection(db, 'users'), where('role', '==', 'instructor'));
-      const unsubFiltered = onSnapshot(
-        filteredQuery,
-        (snapshot) => {
-          console.log(`[INSTRUCTOR SERVICE] onSnapshot(role==instructor): ${snapshot.size} docs`);
-          filteredResult = [];
-          snapshot.forEach((docSnap) => {
-            const mapped = this.mapDocToInstructor(docSnap);
-            if (mapped) filteredResult.push(mapped);
-          });
-          emit();
-        },
-        (err) => console.warn('[INSTRUCTOR SERVICE] Filtered onSnapshot error:', err)
-      );
-      unsubscribers.push(unsubFiltered);
-    } catch (e) {
-      console.warn('[INSTRUCTOR SERVICE] Filtered subscription error:', e);
-    }
-
-    try {
-      // Strategy 2: Real-time onSnapshot on instructors collection
-      const instQuery = collection(db, 'instructors');
-      const unsubInst = onSnapshot(
-        instQuery,
-        (snapshot) => {
-          console.log(`[INSTRUCTOR SERVICE] onSnapshot(instructors collection): ${snapshot.size} docs`);
-          instructorsColResult = [];
-          snapshot.forEach((docSnap) => {
-            const mapped = this.mapDocToInstructor(docSnap);
-            if (mapped) instructorsColResult.push(mapped);
-          });
-          emit();
-        },
-        (err) => console.warn('[INSTRUCTOR SERVICE] Instructors collection onSnapshot error:', err)
-      );
-      unsubscribers.push(unsubInst);
-    } catch (e) {
-      console.warn('[INSTRUCTOR SERVICE] Instructors collection subscription error:', e);
-    }
-
-    return () => unsubscribers.forEach(fn => fn());
   }
 
   /**
@@ -351,7 +233,11 @@ class InstructorService {
 
 
   async addInstructor(name: string, email: string, specialty: string): Promise<InstructorUser> {
-    const adminUid = auth?.currentUser?.uid || 'admin_onboard';
+    let adminUid = 'admin_onboard';
+    try {
+      const cached = localStorage.getItem('shaivika_user');
+      if (cached) adminUid = JSON.parse(cached)?.uid || adminUid;
+    } catch {}
     const newInstructor: InstructorUser = {
       id: `inst_${Date.now()}`,
       name,
@@ -371,33 +257,17 @@ class InstructorService {
     const updated = [newInstructor, ...current];
     this.saveLocalInstructors(updated);
 
-    if (db) {
+    if (supabase) {
       try {
-        const payload = {
-          uid: newInstructor.id,
+        await supabase.from('profiles').upsert({
           id: newInstructor.id,
-          name: newInstructor.name,
-          fullName: newInstructor.name,
           email: newInstructor.email,
-          specialty: newInstructor.specialty,
-          department: newInstructor.specialty,
+          full_name: newInstructor.name,
           role: 'instructor',
-          approved: true,
           status: 'approved',
-          isActive: true,
-          approvedBy: adminUid,
-          approvedAt: new Date().toISOString(),
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          assignedCourses: 1,
-          rating: 5.0,
-        };
-
-        await setDoc(doc(db, 'users', newInstructor.id), payload, { merge: true });
-        console.log(`[INSTRUCTOR SERVICE AUDIT] Manually added instructor written to users/${newInstructor.id}`);
-      } catch (err) {
-        console.warn('Firestore add instructor notice:', err);
-      }
+          updated_at: new Date().toISOString(),
+        });
+      } catch {}
     }
 
     // Dispatch approval email via Express Nodemailer SMTP Server
@@ -461,68 +331,21 @@ class InstructorService {
     );
     this.saveLocalInstructors(updatedLocal);
 
-    if (db) {
+    if (supabase) {
+      try { await supabase.from('profiles').update({ status: 'approved', updated_at: timestamp }).eq('id', id); } catch {}
+    }
+    const target = updatedLocal.find((inst) => inst.id === id);
+    if (target?.email) {
       try {
-        const userRef = doc(db, 'users', id);
-        const instructorRef = doc(db, 'instructors', id);
-        
-        await setDoc(userRef, updateData, { merge: true }).catch((err) => {
-          console.warn('[Admin Approval] Firestore user doc write notice:', err.message);
+        webNotificationService.notifyInstructorOnboarded(target.name, target.specialty);
+        notificationService.addNotification({
+          title: `👨‍🏫 Verified Assigned Instructor: ${target.name}`,
+          desc: `${target.name} has been verified and assigned to teach ${target.specialty || 'Technical Tracks'}.`,
+          type: 'info',
+          link: '/dashboard/courses',
+          recipientRole: 'all',
         });
-        await setDoc(instructorRef, updateData, { merge: true }).catch((err) => {
-          console.warn('[Admin Approval] Firestore instructor doc write notice:', err.message);
-        });
-        console.log(`[Admin Approval] Approved instructor UID: ${id} by Admin: ${adminUid}`);
-
-        // Fetch instructor details from users collection to send SMTP mail
-        try {
-          const userSnap = await getDoc(userRef);
-          if (userSnap.exists()) {
-            const data = userSnap.data();
-            const name = data.name || data.fullName || 'Instructor';
-            const email = data.email || '';
-            
-            const apiBaseUrl = API_BASE_URL;
-            const token = await this.getFreshToken();
-            const response = await fetch(`${apiBaseUrl}/email/send`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-              body: JSON.stringify({
-                eventType: 'INSTRUCTOR_APPROVAL',
-                recipientEmail: email.toLowerCase().trim(),
-                payload: {
-                  instructorName: name,
-                  email: email.toLowerCase().trim(),
-                  status: 'approved',
-                  portalUrl: `${window.location.origin}/auth/login`,
-                  comments: 'Your instructor application has been approved by the administrator.',
-                },
-              }),
-            });
-            if (response.ok) {
-              console.log(`[SMTP Email Sent] Dispatched approval email to ${email}`);
-            }
-
-            // Real-time student notification for newly approved instructor
-            try {
-              webNotificationService.notifyInstructorOnboarded(name, data.department || data.specialty);
-              notificationService.addNotification({
-                title: `👨‍🏫 Verified Assigned Instructor: ${name}`,
-                desc: `${name} has been verified and assigned to teach ${data.department || data.specialty || 'Technical Tracks'}.`,
-                type: 'info',
-                link: '/dashboard/courses',
-                recipientRole: 'all',
-              });
-            } catch (e) {
-              console.warn('Instructor approval notification notice:', e);
-            }
-          }
-        } catch (smtpErr) {
-          console.warn('Failed to send SMTP email:', smtpErr);
-        }
-      } catch (err) {
-        console.warn('Failed to sync instructor approval to Firestore:', err);
-      }
+      } catch {}
     }
   }
 
@@ -546,54 +369,8 @@ class InstructorService {
     );
     this.saveLocalInstructors(updatedLocal);
 
-    if (db) {
-      try {
-        const userRef = doc(db, 'users', id);
-        const instructorRef = doc(db, 'instructors', id);
-
-        await setDoc(userRef, updateData, { merge: true }).catch((err) => {
-          console.warn('[Admin Rejection] Firestore user doc write notice:', err.message);
-        });
-        await setDoc(instructorRef, updateData, { merge: true }).catch((err) => {
-          console.warn('[Admin Rejection] Firestore instructor doc write notice:', err.message);
-        });
-        console.log(`[Admin Rejection] Rejected instructor UID: ${id} by Admin: ${adminUid}. Reason: ${reason}`);
-
-        // Fetch instructor details from users collection to send SMTP mail
-        try {
-          const userSnap = await getDoc(userRef);
-          if (userSnap.exists()) {
-            const data = userSnap.data();
-            const name = data.name || data.fullName || 'Instructor';
-            const email = data.email || '';
-
-            const apiBaseUrl = API_BASE_URL;
-            const token = await this.getFreshToken();
-            const response = await fetch(`${apiBaseUrl}/email/send`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-              body: JSON.stringify({
-                eventType: 'INSTRUCTOR_APPROVAL',
-                recipientEmail: email.toLowerCase().trim(),
-                payload: {
-                  instructorName: name,
-                  email: email.toLowerCase().trim(),
-                  status: 'rejected',
-                  portalUrl: `${window.location.origin}/auth/login`,
-                  comments: `Rejection Reason: ${reason}`,
-                },
-              }),
-            });
-            if (response.ok) {
-              console.log(`[SMTP Email Sent] Dispatched rejection email to ${email}`);
-            }
-          }
-        } catch (smtpErr) {
-          console.warn('Failed to send SMTP email:', smtpErr);
-        }
-      } catch (err) {
-        console.warn('Failed to sync instructor rejection to Firestore:', err);
-      }
+    if (supabase) {
+      try { await supabase.from('profiles').update({ status: 'rejected', updated_at: timestamp }).eq('id', id); } catch {}
     }
   }
 
@@ -605,24 +382,15 @@ class InstructorService {
     const updated = current.map((i) => (i.id === instructor.id ? instructor : i));
     this.saveLocalInstructors(updated);
 
-    if (db && instructor.id) {
+    if (supabase && instructor.id) {
       try {
-        const updateData = {
-          name: instructor.name,
-          fullName: instructor.name,
+        await supabase.from('profiles').update({
+          full_name: instructor.name,
           email: instructor.email,
-          specialty: instructor.specialty,
-          department: instructor.specialty,
           status: instructor.status,
-          approved: instructor.status === 'approved',
-          assignedCourses: instructor.assignedCourses,
-          updatedAt: new Date().toISOString(),
-        };
-
-        await updateDoc(doc(db, 'users', instructor.id), updateData);
-      } catch (err) {
-        console.warn('Firestore update instructor notice:', err);
-      }
+          updated_at: new Date().toISOString(),
+        }).eq('id', instructor.id);
+      } catch {}
     }
 
     if (statusChanged) {
@@ -654,12 +422,8 @@ class InstructorService {
     const updated = current.filter((i) => i.id !== id);
     this.saveLocalInstructors(updated);
 
-    if (db && id) {
-      try {
-        await deleteDoc(doc(db, 'users', id));
-      } catch (err) {
-        console.warn('Firestore delete instructor notice:', err);
-      }
+    if (supabase && id) {
+      try { await supabase.from('profiles').delete().eq('id', id); } catch {}
     }
   }
 }

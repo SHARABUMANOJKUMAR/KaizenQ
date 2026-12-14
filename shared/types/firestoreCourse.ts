@@ -13,8 +13,9 @@
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
-import type { Timestamp } from 'firebase/firestore';
 import type { ICourse, CourseLevel } from './course';
+
+export type TimestampLike = string | { toDate?: () => Date };
 
 /* ── Level union for Firestore documents ──────────────────────────────────── */
 export type FirestoreCourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'All Levels';
@@ -75,11 +76,11 @@ export interface FirestoreCourse {
   /** Manual sort order for course listing display */
   order: number;
 
-  /** Firestore server timestamp — set on creation */
-  createdAt: Timestamp;
+  /** Creation timestamp — ISO string or date-like object */
+  createdAt: TimestampLike;
 
-  /** Firestore server timestamp — updated on every edit */
-  updatedAt: Timestamp;
+  /** Last update timestamp — ISO string or date-like object */
+  updatedAt: TimestampLike;
 }
 
 /**
@@ -177,7 +178,7 @@ export function firestoreCourseToICourse(doc: FirestoreCourseDoc): ICourse {
     order: doc.order,
     syllabus: [],
     modules: [],
-    createdAt: doc.createdAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
-    updatedAt: doc.updatedAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+    createdAt: typeof doc.createdAt === 'string' ? doc.createdAt : doc.createdAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
+    updatedAt: typeof doc.updatedAt === 'string' ? doc.updatedAt : doc.updatedAt?.toDate?.()?.toISOString?.() ?? new Date().toISOString(),
   };
 }

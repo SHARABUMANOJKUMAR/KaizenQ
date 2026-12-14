@@ -1,6 +1,5 @@
 import React from 'react';
-import { LottieLight } from 'lottie-react';
-import hourglassAnimation from '@/assets/animations/hourglass-loading.json';
+import { Loader2 } from 'lucide-react';
 
 export interface LottieLoaderProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'fullscreen';
@@ -17,36 +16,14 @@ export const LottieLoader: React.FC<LottieLoaderProps> = ({
   message,
   className = '',
   fullScreen = false,
-  animationData,
-  src,
-  ...domProps
 }) => {
-  const sizeClasses: Record<string, string> = {
-    xs: 'w-16 h-16',
-    sm: 'w-24 h-24',
-    md: 'w-36 h-36 sm:w-44 sm:h-44',
-    lg: 'w-48 h-48 sm:w-60 sm:h-60',
-    xl: 'w-64 h-64 sm:w-72 sm:h-72',
-    fullscreen: 'w-56 h-56 sm:w-72 sm:h-72',
-  };
-
   const isFullScreen = fullScreen || size === 'fullscreen';
-  const selectedSizeClass = sizeClasses[isFullScreen ? 'fullscreen' : size] || sizeClasses.md;
-  const animSource = (src || animationData || hourglassAnimation) as any;
 
   const content = (
-    <div className={`flex flex-col items-center justify-center select-none bg-transparent ${className}`} {...(domProps as React.HTMLAttributes<HTMLDivElement>)}>
-      <div className={`relative ${selectedSizeClass} flex items-center justify-center overflow-hidden pointer-events-none bg-transparent`}>
-        <LottieLight
-          src={animSource}
-          loop={true}
-          autoplay={true}
-          className="w-full h-full bg-transparent"
-          style={{ background: 'transparent' }}
-        />
-      </div>
+    <div className={`flex flex-col items-center justify-center gap-2.5 py-6 ${className}`}>
+      <Loader2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400 animate-spin" />
       {message && (
-        <p className="mt-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 tracking-wide animate-pulse text-center max-w-sm px-4">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 text-center">
           {message}
         </p>
       )}
@@ -55,10 +32,8 @@ export const LottieLoader: React.FC<LottieLoaderProps> = ({
 
   if (isFullScreen) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent pointer-events-none p-4">
-        <div className="pointer-events-auto">
-          {content}
-        </div>
+      <div className="min-h-[60vh] w-full flex items-center justify-center p-4">
+        {content}
       </div>
     );
   }

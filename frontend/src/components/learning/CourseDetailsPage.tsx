@@ -22,7 +22,6 @@ import {
   Tag,
   CreditCard,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getPresentationLessonTitle } from '@/services/courseNormalizer';
 
 export interface CourseDetailsProps {
@@ -151,9 +150,9 @@ export const CourseDetailsPage: React.FC<CourseDetailsProps> = ({
   ];
 
   const prerequisites = [
-    'Basic computer literacy and text editor familiarity',
-    'No prior C programming background required',
-    'Any modern browser (Chrome, Firefox, Safari, Edge)',
+    'Basic computer literacy and curiosity to learn',
+    `No prior ${course.title} background required — concepts start from fundamentals`,
+    'Any modern web browser (Chrome, Firefox, Safari, Edge)',
   ];
 
   const milestones = [
@@ -599,14 +598,8 @@ export const CourseDetailsPage: React.FC<CourseDetailsProps> = ({
                       </div>
                     </button>
 
-                    <AnimatePresence>
                       {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          className="divide-y divide-[#E5E7EB] dark:divide-[#25324A] border-t border-[#E5E7EB] dark:border-[#25324A]"
-                        >
+                        <div className="divide-y divide-[#E5E7EB] dark:divide-[#25324A] border-t border-[#E5E7EB] dark:border-[#25324A]">
                           {mod.lessons.map((lesson, lIdx) => {
                             const isDone = completedLessonIds.some((id) => String(id) === String(lesson.id));
                             return (
@@ -651,9 +644,8 @@ export const CourseDetailsPage: React.FC<CourseDetailsProps> = ({
                               </div>
                             );
                           })}
-                        </motion.div>
+                        </div>
                       )}
-                    </AnimatePresence>
                   </div>
                 );
               })}

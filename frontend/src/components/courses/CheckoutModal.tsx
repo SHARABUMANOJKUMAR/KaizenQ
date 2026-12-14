@@ -419,7 +419,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         {isSuccess ? (
           <div className="p-8 sm:p-10 text-center space-y-6">
             <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto text-emerald-400 shadow-lg shadow-emerald-500/10">
-              <CheckCircle2 className="w-8 h-8 animate-bounce" />
+              <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-2">
               <h3 className="text-xl font-heading font-extrabold text-white">Enrollment Successful!</h3>

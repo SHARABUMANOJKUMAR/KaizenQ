@@ -3,8 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { courseService } from '@/services/courseService';
 import { enrollmentService } from '@/services/enrollmentService';
-import { db } from '@/firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 
 import { LearningTopBar } from './LearningTopBar';
@@ -20,7 +19,6 @@ import { CourseActionConfirmModal } from '../courses/CourseActionConfirmModal';
 import { ExitCourseConfirmationDialog } from './ExitCourseConfirmationDialog';
 import { useCourseExitGuard } from '@/hooks/useCourseExitGuard';
 import { QuizPlayer } from '../quiz/QuizPlayer';
-import { RibbonLeaderboardWidget } from '@/components/common/RibbonLeaderboardWidget';
 
 const AITutorDrawer = lazy(() => import('./AITutorDrawer').then(m => ({ default: m.AITutorDrawer })));
 
@@ -256,21 +254,22 @@ export const CourseLearningLayout: React.FC<CourseLearningLayoutProps> = ({
         console.warn('[CourseLearningLayout] Backend progress fetch notice:', err);
       }
 
-      // 3. Fallback to Firestore directly if available
+      // 3. Fallback to Supabase progress table directly if available
       try {
-        if (db && studentUid) {
-          const docRef = doc(db, 'student_progress', `${studentUid}_${courseId}`);
-          const snap = await getDoc(docRef);
-          if (snap.exists() && isMounted) {
-            const data = snap.data();
-            if (Array.isArray(data.completedLessons)) {
-              setCompletedLessonIds(data.completedLessons);
-              localStorage.setItem(`shaivika_completed_${courseId}`, JSON.stringify(data.completedLessons));
-            }
+        if (supabase && studentUid) {
+          const { data } = await supabase
+            .from('student_progress')
+            .select('completed_lessons')
+            .eq('user_id', studentUid)
+            .eq('course_id', String(courseId))
+            .maybeSingle();
+          if (data && Array.isArray(data.completed_lessons) && isMounted) {
+            setCompletedLessonIds(data.completed_lessons);
+            localStorage.setItem(`shaivika_completed_${courseId}`, JSON.stringify(data.completed_lessons));
           }
         }
       } catch (err) {
-        console.warn('[CourseLearningLayout] Firestore progress fetch notice:', err);
+        console.warn('[CourseLearningLayout] Supabase progress fetch notice:', err);
       }
     }
 
@@ -762,25 +761,21 @@ export const CourseLearningLayout: React.FC<CourseLearningLayoutProps> = ({
         console.warn('[CourseLearningLayout] Backend progress sync notice:', err);
       }
 
-      // 2. Direct Firestore Sync
+      // 2. Direct Supabase Sync
       try {
-        if (db && studentUid) {
-          const enrollDocId = `${studentUid}_${courseId}`;
+        if (supabase && studentUid) {
           const progressPercentage = Math.min(100, Math.round((updated.length / Math.max(1, allLessons.length)) * 100));
-          await setDoc(
-            doc(db, 'student_progress', enrollDocId),
-            {
-              studentId: studentUid,
-              courseId: String(courseId),
-              completedLessons: updated.map(String),
-              progress: progressPercentage,
-              lastAccessed: new Date().toISOString(),
-            },
-            { merge: true }
-          );
+          await supabase.from('student_progress').upsert({
+            id: `${studentUid}_${courseId}`,
+            user_id: studentUid,
+            course_id: String(courseId),
+            completed_lessons: updated.map(String),
+            progress_percentage: progressPercentage,
+            last_accessed: new Date().toISOString(),
+          });
         }
       } catch (err) {
-        console.warn('[CourseLearningLayout] Firestore progress write notice:', err);
+        console.warn('[CourseLearningLayout] Supabase progress write notice:', err);
       }
 
       // Check if this completes the entire course
@@ -1063,9 +1058,6 @@ export const CourseLearningLayout: React.FC<CourseLearningLayoutProps> = ({
         isNightMode={isNightMode}
         isProcessing={isExitProcessing}
       />
-
-      {/* Floating Ribbon Hover CSS Leaderboard Widget */}
-      <RibbonLeaderboardWidget />
     </div>
   );
 };

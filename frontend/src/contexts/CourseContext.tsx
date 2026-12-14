@@ -453,9 +453,32 @@ export const CourseProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const addCourse = async (coursePayload: Partial<CourseItem>) => {
     try {
-      const created = await courseService.createCourse(coursePayload as any);
+      let created: any;
+      try {
+        created = await courseService.createCourse(coursePayload as any);
+      } catch {
+        const slug =
+          (coursePayload as any).slug ||
+          String(coursePayload.title || 'course')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '');
+        created = {
+          ...coursePayload,
+          id: String(coursePayload.id || `course_${Date.now().toString(36)}`),
+          slug: slug || `course-${Date.now().toString(36)}`,
+          status: (coursePayload.status || 'published').toLowerCase(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      await courseService.syncCourseToSupabase(created, false);
       const mapped = normalizeContextCourse(created);
-      setCourses((prev) => [mapped, ...prev.filter((c) => String(c.id) !== String(mapped.id))]);
+      setCourses((prev) => {
+        const next = [mapped, ...prev.filter((c) => String(c.id) !== String(mapped.id))];
+        safeSetLocalStorageCourses(next);
+        return next;
+      });
     } catch (e) {
       console.error('Failed to create course in CourseContext:', e);
       throw e;
@@ -485,64 +508,78 @@ export const CourseProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const targetId = String(target.id);
 
     const nextStatus: 'Published' | 'Draft' = target.status === 'Published' ? 'Draft' : 'Published';
-    setCourses((prev) => prev.map((c) => (String(c.id) === targetId ? { ...c, status: nextStatus } : c)));
+    const nextCourse = { ...target, status: nextStatus, updatedAt: new Date().toISOString() };
+    setCourses((prev) => {
+      const next = prev.map((c) => (String(c.id) === targetId ? nextCourse : c));
+      safeSetLocalStorageCourses(next);
+      return next;
+    });
 
     try {
       await courseService.updateCourse(targetId, { status: nextStatus.toLowerCase() as any });
-    } catch (e) {
-      console.warn('Backend sync failed in toggleCourseStatus:', e);
-    }
+    } catch {}
+    await courseService.syncCourseToSupabase(
+      { ...(nextCourse as any), status: nextStatus.toLowerCase() },
+      false
+    );
   };
 
   const deleteCourse = async (id: number | string) => {
     const target = getCourseById(id);
     const targetId = target ? String(target.id) : String(id);
+    const targetSlug = (target as any)?.slug || targetId;
 
     try {
       await courseService.deleteCourse(targetId);
-      setCourses((prev) => prev.filter((c) => String(c.id) !== targetId && (c as any).slug !== targetId));
-    } catch (e) {
-      console.error('Failed to delete course in CourseContext:', e);
-      throw e;
-    }
+    } catch {}
+    await courseService.syncCourseToSupabase({ id: targetId, slug: targetSlug }, true);
+
+    setCourses((prev) => {
+      const next = prev.filter((c) => String(c.id) !== targetId && (c as any).slug !== targetId);
+      safeSetLocalStorageCourses(next);
+      return next;
+    });
   };
 
   const updateCourse = async (id: number | string, updates: Partial<CourseItem>) => {
-    const targetId = String(id);
+    const target = getCourseById(id);
+    const targetId = target ? String(target.id) : String(id);
     const updatesWithTimestamp: Partial<CourseItem> = {
       ...updates,
       updatedAt: new Date().toISOString(),
     };
 
+    let updated: any = { ...(target || {}), ...updatesWithTimestamp, id: targetId };
     try {
-      const updated = await courseService.updateCourse(targetId, updatesWithTimestamp as any);
-      setCourses((prev) => {
-        const next = prev.map((c) => {
-          const cId = String(c.id);
-          const cSlug = String((c as any).slug || '');
-          if (
-            cId === targetId ||
-            cSlug === targetId ||
-            (cId === '1' && targetId === 'course_linux_101') ||
-            (cId === 'course_linux_101' && targetId === '1') ||
-            (cId === 'git-github-mastery' && targetId === 'git-github-mastery-course-id') ||
-            (cId === 'git-github-mastery-course-id' && targetId === 'git-github-mastery')
-          ) {
-            return {
-              ...c,
-              ...updated,
-              status: updated.status?.toLowerCase() === 'published' ? 'Published' : 'Draft',
-            } as unknown as CourseItem;
-          }
-          return c;
-        });
-        safeSetLocalStorageCourses(next);
-        return next;
+      const apiUpdated = await courseService.updateCourse(targetId, updatesWithTimestamp as any);
+      if (apiUpdated) updated = { ...updated, ...apiUpdated };
+    } catch {}
+
+    await courseService.syncCourseToSupabase(updated, false);
+
+    setCourses((prev) => {
+      const next = prev.map((c) => {
+        const cId = String(c.id);
+        const cSlug = String((c as any).slug || '');
+        if (
+          cId === targetId ||
+          cSlug === targetId ||
+          (cId === '1' && targetId === 'course_linux_101') ||
+          (cId === 'course_linux_101' && targetId === '1') ||
+          (cId === 'git-github-mastery' && targetId === 'git-github-mastery-course-id') ||
+          (cId === 'git-github-mastery-course-id' && targetId === 'git-github-mastery')
+        ) {
+          return {
+            ...c,
+            ...updated,
+            status: updated.status?.toLowerCase() === 'published' ? 'Published' : 'Draft',
+          } as unknown as CourseItem;
+        }
+        return c;
       });
-    } catch (e) {
-      console.error('Failed to update course in CourseContext:', e);
-      throw e;
-    }
+      safeSetLocalStorageCourses(next);
+      return next;
+    });
   };
 
   const updateCourseLocalState = useCallback((id: number | string, updates: Partial<CourseItem>) => {
