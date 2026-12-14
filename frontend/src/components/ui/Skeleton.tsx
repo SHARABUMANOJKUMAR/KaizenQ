@@ -7,7 +7,7 @@ interface SkeletonProps {
 export const Skeleton: React.FC<SkeletonProps> = ({ className = '' }) => {
   return (
     <div
-      className={['animate-pulse rounded-2xl', 'bg-slate-200/80', 'dark:bg-zinc-800/80', className].filter(Boolean).join(' ')}
+      className={['kaizenq-skeleton rounded-2xl', className].filter(Boolean).join(' ')}
     />
   );
 };

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Lottie } from 'lottie-react';
 import {
   ArrowRight,
   Award,
@@ -50,8 +49,6 @@ const getCourseImage = (course: any): string => {
   return 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=500&fm=webp&q=80';
 };
 
-const HERO_LOTTIE_URL = 'https://lottie.host/46f25cb0-c79d-4885-9f4a-944612c61f20/1xgvsl0382.json';
-
 export const LandingPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -97,82 +94,76 @@ export const LandingPage: React.FC = () => {
       <OrganizationSchema />
       <CoFounderSchema />
 
-      {/* 1. Professional Hero Section */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-white via-slate-50/70 to-indigo-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 p-7 sm:p-10 lg:p-12 shadow-sm">
-        {/* Subtle ambient background accents */}
+      {/* 1. Hero Section (Full Screen + Main Background + Light Glow + Subtle Dot Grid) */}
+      <section className="relative min-h-[calc(100vh-4.5rem)] flex items-center justify-center overflow-hidden">
+        {/* Subtle dot grid pattern fading softly at edges */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/15"
+          className="pointer-events-none absolute inset-0 opacity-75 dark:opacity-55"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(99, 102, 241, 0.22) 1.25px, transparent 1.25px)',
+            backgroundSize: '22px 22px',
+            maskImage: 'radial-gradient(ellipse at center, black 25%, transparent 72%)',
+            WebkitMaskImage: 'radial-gradient(ellipse at center, black 25%, transparent 72%)',
+          }}
         />
+
+        {/* Soft center light glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl dark:bg-sky-500/10"
+          className="pointer-events-none absolute h-80 w-80 sm:h-96 sm:w-96 rounded-full bg-indigo-500/15 dark:bg-indigo-500/20 blur-3xl"
         />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-7 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/70 text-[11px] font-semibold tracking-wide text-indigo-700 dark:text-indigo-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />
-              <span>KaizenQ by Shaivika IT Technologies</span>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.15]">
-              Structured engineering courses,{' '}
-              <span className="text-indigo-600 dark:text-indigo-400">mentored internships</span>, and verified certificates.
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-              Build job-ready fundamentals across Systems, Full-Stack Development, Cloud, and Databases through step-by-step syllabi, in-browser coding labs, and practical internship cohorts.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                to="/courses"
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-sm shadow-indigo-600/20 transition-all hover:-translate-y-0.5"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Browse Courses</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                to="/careers"
-                className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-950/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-xs transition-all hover:-translate-y-0.5"
-              >
-                <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span>Explore Internships</span>
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 border-t border-slate-200/70 dark:border-slate-800/80 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                In-Browser Practice IDE
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                Mentored Internship Cohorts
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                QR-Verified Credentials
-              </span>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 flex items-center justify-center lg:justify-end">
-            <div className="w-full max-w-[380px] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/60 backdrop-blur-md p-4 shadow-lg shadow-indigo-500/5">
-              <Lottie
-                src={HERO_LOTTIE_URL}
-                loop
-                autoplay
-                className="w-full h-64 sm:h-72 lg:h-80"
+        <div className="relative z-10 flex items-center justify-center py-4 sm:py-6">
+          <div className="relative flex flex-col items-center justify-center select-none group">
+            {/* Soft ambient radial glow aura */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute w-64 h-64 sm:w-72 sm:h-72 rounded-full"
+            >
+              <div
+                className="absolute inset-0 rounded-full dark:opacity-0 transition-opacity duration-300"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(99,102,241,0.20) 0%, rgba(37,99,235,0.12) 35%, rgba(236,72,153,0.06) 65%, transparent 80%)',
+                  filter: 'blur(36px)',
+                }}
+              />
+              <div
+                className="absolute inset-0 rounded-full opacity-0 dark:opacity-100 transition-opacity duration-300"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(99,102,241,0.45) 0%, rgba(37,99,235,0.30) 35%, rgba(236,72,153,0.15) 65%, transparent 80%)',
+                  filter: 'blur(40px)',
+                }}
               />
             </div>
+
+            <div className="relative z-10 transition-transform duration-200 group-hover:scale-[1.03]">
+              <img
+                src="/brand/kaizenq-logo.webp"
+                alt="KaizenQ"
+                width="224"
+                height="224"
+                fetchPriority="high"
+                decoding="async"
+                draggable={false}
+                className="w-44 h-44 sm:w-56 sm:h-56 object-contain select-none"
+                style={{
+                  filter:
+                    'drop-shadow(0 8px 24px rgba(99,102,241,0.30)) drop-shadow(0 3px 8px rgba(0,0,0,0.12))',
+                }}
+              />
+            </div>
+
+            <span className="relative z-10 mt-4 text-[14px] sm:text-[15px] font-semibold tracking-[0.32em] uppercase text-slate-600 dark:text-slate-300">
+              KAIZEN Q
+            </span>
           </div>
         </div>
       </section>
 
-      {/* 2. What We Provide (4 Clean Pillars) */}
+      {/* 2. What We Provide (4 Interactive 3D Stacked Pillars on Original Site Background) */}
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-bold text-slate-950 dark:text-white tracking-tight">
@@ -183,67 +174,88 @@ export const LandingPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link
-            to="/courses"
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 rounded-xl p-5 space-y-2.5 transition-colors"
-          >
-            <div className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <BookOpen className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-              Structured Courses
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Module-by-module tracks covering Linux, Git, DBMS, Java, Python, React, and Kubernetes.
-            </p>
-          </Link>
+        <div className="px-4 py-6 sm:py-8 flex items-center justify-center">
+          <ul className="kaizenq-provide-stack w-full">
+            <li
+              style={{ '--i': 1 } as React.CSSProperties}
+              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+            >
+              <Link to="/courses" className="flex items-center gap-3.5 w-full h-full">
+                <div className="w-10 h-10 shrink-0 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div className="w-full min-w-0">
+                  <h3 className="text-xs sm:text-sm font-semibold text-slate-950 dark:text-white mb-1 leading-none">
+                    Structured Courses
+                  </h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 opacity-85 leading-snug">
+                    Module-by-module tracks covering Linux, Git, DBMS, Java, Python, React, and Kubernetes.
+                  </p>
+                </div>
+              </Link>
+            </li>
 
-          <Link
-            to="/careers"
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 rounded-xl p-5 space-y-2.5 transition-colors"
-          >
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <Briefcase className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-              Virtual Internships
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Hands-on engineering cohorts with milestone deliverables, code reviews, and completion letters.
-            </p>
-          </Link>
+            <li
+              style={{ '--i': 2 } as React.CSSProperties}
+              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+            >
+              <Link to="/careers" className="flex items-center gap-3.5 w-full h-full">
+                <div className="w-10 h-10 shrink-0 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <Briefcase className="w-5 h-5" />
+                </div>
+                <div className="w-full min-w-0">
+                  <h3 className="text-xs sm:text-sm font-semibold text-slate-950 dark:text-white mb-1 leading-none">
+                    Virtual Internships
+                  </h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 opacity-85 leading-snug">
+                    Hands-on engineering cohorts with milestone deliverables, code reviews, and completion letters.
+                  </p>
+                </div>
+              </Link>
+            </li>
 
-          <Link
-            to="/dashboard/practice-lab"
-            onClick={handlePracticeClick}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 rounded-xl p-5 space-y-2.5 transition-colors"
-          >
-            <div className="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-              <Terminal className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-              Practice IDE &amp; Labs
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Run Java, Python, SQL, and Linux commands directly in the browser with instant feedback.
-            </p>
-          </Link>
+            <li
+              style={{ '--i': 3 } as React.CSSProperties}
+              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+            >
+              <Link
+                to="/dashboard/practice-lab"
+                onClick={handlePracticeClick}
+                className="flex items-center gap-3.5 w-full h-full"
+              >
+                <div className="w-10 h-10 shrink-0 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                  <Terminal className="w-5 h-5" />
+                </div>
+                <div className="w-full min-w-0">
+                  <h3 className="text-xs sm:text-sm font-semibold text-slate-950 dark:text-white mb-1 leading-none">
+                    Practice IDE &amp; Labs
+                  </h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 opacity-85 leading-snug">
+                    Run Java, Python, SQL, and Linux commands directly in the browser with instant feedback.
+                  </p>
+                </div>
+              </Link>
+            </li>
 
-          <Link
-            to="/verify-certificate"
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 rounded-xl p-5 space-y-2.5 transition-colors"
-          >
-            <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <Award className="w-4 h-4" />
-            </div>
-            <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-              Verified Certificates
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Printable A4 digital certificates backed by unique verification IDs for instant employer checks.
-            </p>
-          </Link>
+            <li
+              style={{ '--i': 4 } as React.CSSProperties}
+              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+            >
+              <Link to="/verify-certificate" className="flex items-center gap-3.5 w-full h-full">
+                <div className="w-10 h-10 shrink-0 rounded-lg bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Award className="w-5 h-5" />
+                </div>
+                <div className="w-full min-w-0">
+                  <h3 className="text-xs sm:text-sm font-semibold text-slate-950 dark:text-white mb-1 leading-none">
+                    Verified Certificates
+                  </h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 opacity-85 leading-snug">
+                    Printable A4 digital certificates backed by unique verification IDs for instant employer checks.
+                  </p>
+                </div>
+              </Link>
+            </li>
+          </ul>
         </div>
       </section>
 

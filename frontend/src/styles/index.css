@@ -1819,3 +1819,210 @@ html.dark .navbar-gooey .navbar__link span {
 
 
 
+
+/* 3D Stacked Feature List for "What We Provide" */
+.kaizenq-provide-stack {
+  position: relative;
+  transform-style: preserve-3d;
+  perspective: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  transition: 450ms;
+  margin: 0;
+  padding: 0;
+}
+
+.kaizenq-provide-stack:hover {
+  gap: 12px;
+}
+
+.kaizenq-provide-stack li {
+  position: relative;
+  list-style: none;
+  width: 100%;
+  max-width: 390px;
+  min-height: 68px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  transition: 450ms;
+  transition-delay: calc(var(--i) * 45ms);
+  cursor: pointer;
+}
+
+.kaizenq-provide-stack li:nth-child(1) {
+  transform: translateZ(-50px) translateY(14px);
+  opacity: 0.6;
+  filter: blur(3px);
+}
+
+.kaizenq-provide-stack li:nth-child(2) {
+  opacity: 0.85;
+  filter: blur(1.5px);
+}
+
+.kaizenq-provide-stack li:nth-child(3) {
+  transform: translateZ(40px) translateY(-18px);
+}
+
+.kaizenq-provide-stack li:nth-child(4) {
+  transform: translateZ(80px) translateY(-42px);
+  filter: blur(0.75px);
+}
+
+.kaizenq-provide-stack:hover li {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateZ(0) translateY(0);
+}
+
+/* Floating Glassmorphic Pill Menu Bar */
+.kaizenq-menu-bar {
+  border-radius: 25px;
+  height: fit-content;
+  background-color: rgba(15, 23, 42, 0.8);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  align-items: center;
+  padding: 4px 10px;
+  margin: 0;
+}
+
+html.dark .kaizenq-menu-bar {
+  background-color: rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.kaizenq-menu-bar li {
+  list-style: none;
+  position: relative;
+  z-index: 1;
+  margin: 0 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kaizenq-menu-bar li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.kaizenq-menu-bar li::before {
+  content: " ";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  z-index: -1;
+  transition: 0.2s ease;
+  border-radius: 25px;
+}
+
+.kaizenq-menu-bar li:hover::before,
+.kaizenq-menu-bar li.is-active::before {
+  background: linear-gradient(to bottom, #e8edec, #d2d1d3);
+  box-shadow: 0px 3px 16px 0px rgba(0, 0, 0, 0.35);
+  transform: scale(1.12);
+}
+
+.kaizenq-menu-bar li:hover a,
+.kaizenq-menu-bar li.is-active a {
+  color: #000000;
+}
+
+/* Synchronized CSS Skeleton Loading Effect (Shared Fixed Sheen) */
+@property --skele-pos {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --100vw {
+  syntax: "<length>";
+  initial-value: 0px;
+  inherits: false;
+}
+
+:root {
+  --skele-color-light: hsl(228 15% 86% / 100%);
+  --skele-color-dark: hsl(228 15% 16% / 100%);
+  --skele-shine-light: hsl(228 25% 95% / 80%);
+  --skele-shine-dark: hsl(228 18% 24% / 80%);
+  --skele-radius: 0.5rem;
+  --skele-distance: 400;
+  --skele-time: 1;
+  --skele-scaler: 0.7;
+  --skele-size: clamp(100px, 50vw, 500px);
+  --skele-leading-edge-blur: clamp(10px, 5vw, 50px);
+  --skele-angle: 96deg;
+  --skele-ease: cubic-bezier(0.45, 0.3, 0.7, 0.55);
+  --skele-pos: 0;
+  --100vw: 100vw;
+  --int-width: calc(10000 * tan(atan2(var(--100vw), 10000px)));
+  --scaled-time: calc((1 - (var(--int-width) / 400) * var(--skele-scaler) / 5));
+  --anim-time: calc(((var(--int-width) / var(--skele-distance)) * (var(--skele-time) * 1.33)) * var(--scaled-time));
+  animation: kaizenq-skeleton-sweep calc(1000ms * var(--anim-time)) var(--skele-ease) infinite;
+}
+
+@keyframes kaizenq-skeleton-sweep {
+  0% {
+    --skele-pos: 0;
+  }
+  66%,
+  100% {
+    --skele-pos: 1;
+  }
+}
+
+.kaizenq-skeleton {
+  --skele-color: var(--skele-color-light);
+  --skele-shine-color: var(--skele-shine-light);
+  color: transparent !important;
+  background-color: var(--skele-color);
+  border-radius: var(--skele-radius);
+  --anim-pos: calc(var(--skele-pos) * (100vw + var(--skele-size) * 2) - var(--skele-size));
+  background-image: linear-gradient(
+    var(--skele-angle, 90deg),
+    transparent calc(var(--anim-pos)),
+    var(--skele-shine-color) calc(var(--anim-pos) + var(--skele-size)),
+    transparent calc(var(--anim-pos) + var(--skele-size) + var(--skele-leading-edge-blur))
+  );
+  background-attachment: fixed;
+  user-select: none;
+}
+
+html.dark .kaizenq-skeleton {
+  --skele-color: var(--skele-color-dark);
+  --skele-shine-color: var(--skele-shine-dark);
+}
+
+.kaizenq-skeleton.multi-line {
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  line-height: 1.5;
+}
+
+.kaizenq-skeleton.circle {
+  aspect-ratio: 1;
+  border-radius: 100vw;
+}
+
+.kaizenq-skeleton.square {
+  aspect-ratio: 1;
+}
+
+.kaizenq-skeleton.rectangle {
+  aspect-ratio: 1.618;
+}

@@ -8,14 +8,14 @@ interface LoadingSkeletonProps {
 export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ count = 6, variant = 'card' }) => {
   if (variant === 'detail') {
     return (
-      <div className="space-y-8 animate-pulse font-['Sora']">
-        <div className="h-64 rounded-3xl bg-slate-900/80 border border-slate-800" />
+      <div className="space-y-8 font-['Sora']">
+        <div className="kaizenq-skeleton h-64 rounded-3xl" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <div className="h-40 rounded-3xl bg-slate-900/80 border border-slate-800" />
-            <div className="h-60 rounded-3xl bg-slate-900/80 border border-slate-800" />
+            <div className="kaizenq-skeleton h-40 rounded-3xl" />
+            <div className="kaizenq-skeleton h-60 rounded-3xl" />
           </div>
-          <div className="h-96 rounded-3xl bg-slate-900/80 border border-slate-800" />
+          <div className="kaizenq-skeleton h-96 rounded-3xl" />
         </div>
       </div>
     );
@@ -26,15 +26,15 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ count = 6, var
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="rounded-3xl bg-slate-900/80 border border-slate-800 p-4 space-y-4 animate-pulse"
+          className="rounded-3xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-4 space-y-4"
         >
-          <div className="aspect-video rounded-2xl bg-slate-800" />
-          <div className="h-4 bg-slate-800 rounded w-3/4" />
-          <div className="h-3 bg-slate-800/60 rounded w-full" />
-          <div className="h-3 bg-slate-800/60 rounded w-2/3" />
+          <div className="kaizenq-skeleton aspect-video rounded-2xl" />
+          <div className="kaizenq-skeleton h-4 rounded w-3/4" />
+          <div className="kaizenq-skeleton h-3 rounded w-full" />
+          <div className="kaizenq-skeleton h-3 rounded w-2/3" />
           <div className="pt-4 flex justify-between">
-            <div className="h-3 bg-slate-800 rounded w-1/4" />
-            <div className="h-3 bg-slate-800 rounded w-1/4" />
+            <div className="kaizenq-skeleton h-3 rounded w-1/4" />
+            <div className="kaizenq-skeleton h-3 rounded w-1/4" />
           </div>
         </div>
       ))}

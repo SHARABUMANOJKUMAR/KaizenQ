@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Lottie } from 'lottie-react';
 import {
   BookOpen,
   Briefcase,
   Home,
   LayoutDashboard,
-  Search,
   Menu,
   X,
   LogOut,
@@ -33,25 +33,12 @@ export const PublicLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [globalSearch, setGlobalSearch] = useState('');
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname, location.search]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   const dashboardRoute =
     userProfile?.role === 'admin'
@@ -59,17 +46,6 @@ export const PublicLayout: React.FC = () => {
       : userProfile?.role === 'instructor'
       ? '/instructor/dashboard'
       : '/dashboard';
-
-  const handleGlobalSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = globalSearch.trim();
-    if (!q) return;
-    if (location.pathname === '/careers') {
-      navigate(`/careers?q=${encodeURIComponent(q)}`);
-    } else {
-      navigate(`/courses?q=${encodeURIComponent(q)}`);
-    }
-  };
 
   const handleNavClick = (e: React.MouseEvent, item: (typeof TOP_NAV)[number]) => {
     setMobileOpen(false);
@@ -100,63 +76,40 @@ export const PublicLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-['Sora']">
-      {/* LinkedIn-Style Top Navigation Bar */}
+      {/* Top Navigation Bar */}
       <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          {/* Left: Brand + Search */}
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="max-w-7xl mx-auto h-full px-6 sm:px-8 lg:px-12 flex items-center justify-between gap-6">
+          {/* Left: Brand */}
+          <div className="flex items-center min-w-0">
             <Link to="/" className="shrink-0 flex items-center">
               <BrandLogo size="sm" showSubtitle={false} />
             </Link>
-
-            <form onSubmit={handleGlobalSearchSubmit} className="hidden sm:flex items-center relative w-52 lg:w-64">
-              <Search className="w-3.5 h-3.5 absolute left-3 text-slate-400 pointer-events-none" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Search courses, labs..."
-                className="w-full h-9 pl-8 pr-12 rounded-full bg-slate-100/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-hidden focus:bg-white dark:focus:bg-slate-950 focus:border-indigo-400 transition-colors"
-              />
-              <kbd className="hidden lg:inline-block absolute right-2.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-400">
-                Ctrl K
-              </kbd>
-            </form>
           </div>
 
-          {/* Center: Clean Horizontal Top Nav Items (LinkedIn style) */}
-          <nav className="hidden md:flex items-center h-full gap-1 lg:gap-2" aria-label="Primary Navigation">
-            {TOP_NAV.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                item.href === '/'
-                  ? location.pathname === '/'
-                  : location.pathname.startsWith(item.href);
+          {/* Center: Glassmorphic Pill Menu Bar */}
+          <nav className="hidden md:flex items-center justify-center" aria-label="Primary Navigation">
+            <ul className="kaizenq-menu-bar inline-flex">
+              {TOP_NAV.map((item) => {
+                const isActive =
+                  item.href === '/'
+                    ? location.pathname === '/'
+                    : location.pathname.startsWith(item.href);
 
-              return (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  onClick={(e) => handleNavClick(e, item)}
-                  className={`relative flex flex-col items-center justify-center h-full px-3.5 lg:px-4 border-b-2 transition-colors ${
-                    isActive
-                      ? 'border-indigo-600 text-slate-950 dark:text-white'
-                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <div className="relative">
-                    <Icon className={`w-[18px] h-[18px] ${isActive ? 'text-indigo-600 dark:text-indigo-400' : ''}`} />
-                    {item.hasDot && (
-                      <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
-                    )}
-                  </div>
-                  <span className="text-[11px] font-medium mt-0.5 whitespace-nowrap">
-                    {item.label}
-                  </span>
-                </Link>
-              );
-            })}
+                return (
+                  <li key={item.href} className={isActive ? 'is-active' : ''}>
+                    <Link
+                      to={item.href}
+                      onClick={(e) => handleNavClick(e, item)}
+                    >
+                      <span>{item.label}</span>
+                      {item.hasDot && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
 
           {/* Right: Theme Toggle + Auth Actions */}
@@ -223,18 +176,7 @@ export const PublicLayout: React.FC = () => {
 
         {/* Mobile Dropdown Drawer */}
         {mobileOpen && (
-          <div className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 space-y-3 shadow-lg">
-            <form onSubmit={handleGlobalSearchSubmit} className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder="Search courses, internships..."
-                className="w-full h-9 pl-8 pr-3 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:border-indigo-400"
-              />
-            </form>
-
+          <div className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 space-y-3 shadow-lg">
             <div className="grid grid-cols-2 gap-1.5">
               {TOP_NAV.map((item) => {
                 const Icon = item.icon;
@@ -307,18 +249,28 @@ export const PublicLayout: React.FC = () => {
 
       {/* Minimal Footer */}
       <footer className="border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-4 text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span>
-            &copy; {new Date().getFullYear()} KaizenQ LMS &bull; Powered by{' '}
-            <a
-              href="https://www.shaivikaittechnologies.in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-slate-700 dark:text-slate-200 hover:underline"
-            >
-              Shaivika IT Technologies
-            </a>
-          </span>
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 shrink-0 flex items-center justify-center">
+              <Lottie
+                src="https://lottie.host/46f25cb0-c79d-4885-9f4a-944612c61f20/1xgvsl0382.json"
+                loop
+                autoplay
+                className="w-12 h-12"
+              />
+            </div>
+            <span>
+              &copy; {new Date().getFullYear()} KaizenQ LMS &bull; Powered by{' '}
+              <a
+                href="https://www.shaivikaittechnologies.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-slate-700 dark:text-slate-200 hover:underline"
+              >
+                Shaivika IT Technologies
+              </a>
+            </span>
+          </div>
           <div className="flex items-center gap-4">
             <Link to="/courses" className="hover:text-slate-800 dark:hover:text-white">
               Courses
