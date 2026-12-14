@@ -23,7 +23,7 @@ export const AuthLayout: React.FC = () => {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-6xl flex justify-center">
           <Outlet />
         </div>
       </main>

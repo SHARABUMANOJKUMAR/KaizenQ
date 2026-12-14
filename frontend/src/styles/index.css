@@ -13,7 +13,7 @@
 }
 @variant dark (&:where(.dark, .dark *));
 
-/* ─── Smooth theme transition on structural layout surfaces ────────────────── */
+/* â”€â”€â”€ Smooth theme transition on structural layout surfaces â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 /* Scoped to layout containers with 650ms cubic-bezier for silky transitions */
 @media (prefers-reduced-motion: no-preference) {
   body,
@@ -29,64 +29,44 @@
     transition-duration: 650ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  /* Exclude elements that have their own animation — avoid fighting with Framer Motion */
+  /* Exclude elements that have their own animation â€” avoid fighting with Framer Motion */
   [data-framer-motion],
   [style*="animation"] {
     transition: none !important;
   }
 }
 
-/* ─── Pervasive Smooth Theme Transition (Slow, Silky & Attractive) ──────────── */
+/* â”€â”€â”€ Lightweight Theme Transition (GPU-Composited, Zero Universal * Selector Lag) â”€â”€â”€ */
 html.theme-transitioning,
-html.theme-transitioning *,
-html.theme-transitioning *::before,
-html.theme-transitioning *::after {
-  transition: background-color 650ms cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 650ms cubic-bezier(0.22, 1, 0.36, 1),
-              color 650ms cubic-bezier(0.22, 1, 0.36, 1),
-              fill 650ms cubic-bezier(0.22, 1, 0.36, 1),
-              stroke 650ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 650ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-  transition-delay: 0s !important;
+html.theme-transitioning body {
+  transition: background-color 250ms ease-out, color 250ms ease-out;
 }
 
-/* ─── Premium View Transitions API Animations (Luminous Crossfade) ─────────── */
+/* â”€â”€â”€ GPU-Composited View Transitions API Crossfade â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 650ms;
+  animation-duration: 280ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ::view-transition-old(root) {
-  animation: 650ms cubic-bezier(0.22, 1, 0.36, 1) both theme-fade-out;
+  animation: 280ms cubic-bezier(0.22, 1, 0.36, 1) both theme-fade-out;
   z-index: 1;
 }
 
 ::view-transition-new(root) {
-  animation: 650ms cubic-bezier(0.22, 1, 0.36, 1) both theme-fade-in;
+  animation: 280ms cubic-bezier(0.22, 1, 0.36, 1) both theme-fade-in;
   z-index: 2;
 }
 
 @keyframes theme-fade-out {
-  0% {
-    opacity: 1;
-    filter: saturate(1) brightness(1);
-  }
-  100% {
-    opacity: 0;
-    filter: saturate(0.9) brightness(0.96);
-  }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes theme-fade-in {
-  0% {
-    opacity: 0;
-    filter: saturate(1.08) brightness(1.03);
-  }
-  100% {
-    opacity: 1;
-    filter: saturate(1) brightness(1);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @layer base {
@@ -112,14 +92,14 @@ html.theme-transitioning *::after {
   }
 
   html.dark {
-    /* ── Deep Dark Theme — Rich Navy / Near-Black ─────────────────────────── */
-    --color-bg:            #0a0e1a;           /* page base — true deep navy / near-black */
+    /* â”€â”€ Deep Dark Theme â€” Rich Navy / Near-Black â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    --color-bg:            #0a0e1a;           /* page base â€” true deep navy / near-black */
     --color-bg-subtle:     #0f1422;           /* hero / section background */
     --color-surface:       #121829;           /* cards, dropdowns */
     --color-surface-2:     #171e35;           /* elevated / hover surfaces */
     --color-border:        rgba(255,255,255,0.08);
     --color-border-strong: rgba(255,255,255,0.14);
-    --color-text-main:     #f1f5f9;           /* off-white for body — easier on eyes */
+    --color-text-main:     #f1f5f9;           /* off-white for body â€” easier on eyes */
     --color-text-muted:    #94a3b8;           /* muted gray-400 for secondary */
     --color-text-faint:    #4a5368;           /* placeholder / disabled */
 
@@ -708,7 +688,7 @@ html.dark .premium-glass-card:hover {
   transform: rotateY(180deg);
 }
 
-/* ─── Highlight.js Code Block Syntax Highlighting ─────────────────────────── */
+/* â”€â”€â”€ Highlight.js Code Block Syntax Highlighting â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 /* Minimal dark theme for code blocks (used in both light & dark app themes) */
 .hljs {
   color: #c9d1d9;
@@ -772,7 +752,7 @@ html.dark .premium-glass-card:hover {
   font-weight: 700;
 }
 
-/* ─── Markdown Content Typography & KaizenQ Theme Accents ─────────────────── */
+/* â”€â”€â”€ Markdown Content Typography & KaizenQ Theme Accents â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .markdown-content {
   font-family: var(--font-sans);
   line-height: 1.85;
@@ -1146,7 +1126,7 @@ html.dark .ribbon-drawer-card {
   }
 }
 
-/* ─── 3D Depth Parallax Pop-Out Cards ─────────────────────────────────────── */
+/* â”€â”€â”€ 3D Depth Parallax Pop-Out Cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .perspective-container {
   perspective: 1200px;
 }
@@ -1188,7 +1168,7 @@ html.dark .ribbon-drawer-card {
   }
 }
 
-/* ─── Smooth View Transition Grid Cards ────────────────────────────────────── */
+/* â”€â”€â”€ Smooth View Transition Grid Cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .view-transition-card {
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
               box-shadow 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -1204,7 +1184,7 @@ html.dark .ribbon-drawer-card {
   }
 }
 
-/* ─── Product Plan Cards with CSS Ribbons ─────────────────────────────────── */
+/* â”€â”€â”€ Product Plan Cards with CSS Ribbons â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .plan-ribbon-wrapper {
   position: absolute;
   top: 0;
@@ -1262,7 +1242,7 @@ html.dark .ribbon-drawer-card {
   border-left: 6px solid transparent;
 }
 
-/* ─── Dribbble Course Design Dashboard Cards (User Code) ─────────────────── */
+/* â”€â”€â”€ Dribbble Course Design Dashboard Cards (User Code) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .dribbble-course-card {
   position: relative;
   z-index: 10;
@@ -1475,7 +1455,7 @@ html.dark .ribbon-drawer-card {
   transform: scale(0.96);
 }
 
-/* ── Four Color Variants from User SCSS ── */
+/* â”€â”€ Four Color Variants from User SCSS â”€â”€ */
 /* Green */
 .dribbble-course-card.card-green {
   background: radial-gradient(ellipse at right top, #107667ed 0%, #151419 47%, #151419 100%);
@@ -1565,7 +1545,7 @@ html.dark .ribbon-drawer-card {
   color: #ffffff;
 }
 
-/* ─── Gooey Elastic Navbar (User Template) ────────────────────────────────── */
+/* â”€â”€â”€ Gooey Elastic Navbar (User Template) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @keyframes gooeyEffect {
   0% {
     transform: scale(1, 1);
@@ -1734,7 +1714,7 @@ html.dark .navbar-gooey .navbar__link span {
 }
 
 /* ========================================================================== */
-/* KAIZENQ LIVE CLASSROOM — APPLE GLASSMORPHISM DESIGN SYSTEM                */
+/* KAIZENQ LIVE CLASSROOM â€” APPLE GLASSMORPHISM DESIGN SYSTEM                */
 /* ========================================================================== */
 :root {
   --kc-bg: #080b14;
@@ -2025,4 +2005,363 @@ html.dark .kaizenq-skeleton {
 
 .kaizenq-skeleton.rectangle {
   aspect-ratio: 1.618;
+}
+
+/* 3D Tilt Dark & Light Theme Toggle */
+.tilt-toggle,
+.tilt-toggle__input {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tilt-toggle {
+  --hue: 223;
+  --tilt-primary: hsl(var(--hue), 90%, 50%);
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 480px;
+  cursor: pointer;
+  user-select: none;
+  z-index: 1;
+}
+
+.tilt-toggle__input,
+.tilt-toggle__input::before,
+.tilt-toggle__input::after,
+.tilt-toggle__input-ball {
+  animation: tiltOffA 0.6s ease-in-out forwards;
+  display: block;
+}
+
+.tilt-toggle__input,
+.tilt-toggle__input::before,
+.tilt-toggle__input::after {
+  border-radius: 0.75em;
+}
+
+.tilt-toggle__input {
+  background-image:
+    linear-gradient(90deg, hsla(var(--hue), 90%, 40%, 0) 20%, hsla(var(--hue), 90%, 40%, 0.5) 30% 70%, hsl(var(--hue), 90%, 40%) 80%),
+    linear-gradient(hsl(var(--hue), 90%, 80%) 33%, hsl(var(--hue), 90%, 30%) 67%);
+  border-radius: 0.75em;
+  filter: grayscale(0.9);
+  outline: transparent;
+  width: 3em;
+  height: 1.5em;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  margin: 0;
+  border: 0;
+}
+
+.tilt-toggle__input::before,
+.tilt-toggle__input::after {
+  content: "";
+  position: absolute;
+}
+
+.tilt-toggle__input::before {
+  animation-name: tiltOffB;
+  background-color: var(--tilt-primary);
+  box-shadow: 0 0 max(1px, 0.05em) max(1px, 0.05em) var(--tilt-primary);
+  top: 0.125em;
+  left: 0.125em;
+  width: calc(100% - 0.25em);
+  height: calc(100% - 0.25em);
+}
+
+.tilt-toggle__input::after {
+  animation-name: shadowOff;
+  background-color: hsla(var(--hue), 90%, 10%, 0.45);
+  filter: blur(0.1em);
+  top: 0.18em;
+  left: 0.18em;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0.75em 50%;
+  z-index: -1;
+}
+
+.tilt-toggle__input-ball {
+  animation-name: rollOff;
+  background-color: hsl(0, 0%, 100%);
+  border-radius: 50%;
+  box-shadow:
+    -0.05em -0.05em 0.1em hsl(var(--hue), 10%, 80%) inset,
+    -0.25em -0.25em 0.25em hsl(var(--hue), 10%, 60%) inset,
+    0.15em 0.15em 0.0625em hsla(var(--hue), 10%, 10%, 0.65);
+  position: absolute;
+  top: 0.25em;
+  left: calc(50% - 0.5em);
+  width: 1em;
+  height: 1em;
+  transform: translate3d(-0.75em, 0, 0.3em);
+  pointer-events: none;
+}
+
+.tilt-toggle__sr {
+  overflow: hidden;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+}
+
+.tilt-toggle__input:checked {
+  animation-name: tiltOnA;
+  filter: grayscale(0);
+}
+
+.tilt-toggle__input:checked::before {
+  animation-name: tiltOnB;
+}
+
+.tilt-toggle__input:checked::after {
+  animation-name: shadowOn;
+  transform-origin: calc(100% - 0.75em) 50%;
+}
+
+.tilt-toggle__input:checked + .tilt-toggle__input-ball {
+  animation-name: rollOn;
+  transform: translate3d(0.75em, 0, 0.3em);
+}
+
+.tilt-toggle--pristine .tilt-toggle__input,
+.tilt-toggle--pristine .tilt-toggle__input::before,
+.tilt-toggle--pristine .tilt-toggle__input::after,
+.tilt-toggle--pristine .tilt-toggle__input-ball {
+  animation: none;
+}
+
+@keyframes shadowOn {
+  from { transform: skewY(0); }
+  50% { transform: skewY(-10deg); }
+  to { transform: skewY(0); }
+}
+
+@keyframes shadowOff {
+  from { transform: skewY(0); }
+  50% { transform: skewY(10deg); }
+  to { transform: skewY(0); }
+}
+
+@keyframes rollOn {
+  from { transform: rotateY(0) translate3d(-0.75em, 0, 0.3em) rotateY(0); }
+  50% { transform: rotateY(20deg) translate3d(0.75em, 0, 0.3em) rotateY(-20deg); }
+  to { transform: rotateY(0) translate3d(0.75em, 0, 0.3em) rotateY(0); }
+}
+
+@keyframes rollOff {
+  from { transform: rotateY(0) translate3d(0.75em, 0, 0.3em) rotateY(0); }
+  50% { transform: rotateY(-20deg) translate3d(-0.75em, 0, 0.3em) rotateY(20deg); }
+  to { transform: rotateY(0) translate3d(-0.75em, 0, 0.3em) rotateY(0); }
+}
+
+@keyframes tiltOnA {
+  from { filter: grayscale(0.9); transform: rotateY(0); }
+  50% { filter: grayscale(0); transform: rotateY(20deg); }
+  to { filter: grayscale(0); transform: rotateY(0); }
+}
+
+@keyframes tiltOffA {
+  from { filter: grayscale(0); transform: rotateY(0); }
+  50% { filter: grayscale(0.9); transform: rotateY(-20deg); }
+  to { filter: grayscale(0.9); transform: rotateY(0); }
+}
+
+@keyframes tiltOnB {
+  from { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0.0625em, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes tiltOffB {
+  from { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-0.0625em, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+/* Double-Slider Sign In / Sign Up Container */
+.kq-auth-container {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 780px;
+  min-height: 520px;
+  border-radius: 16px;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.14), 0 10px 10px rgba(15, 23, 42, 0.08);
+}
+
+.kq-auth-form-container {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transition: all 0.6s ease-in-out;
+}
+
+.kq-auth-sign-in {
+  left: 0;
+  width: 50%;
+  z-index: 2;
+}
+
+.kq-auth-container.right-panel-active .kq-auth-sign-in {
+  transform: translateX(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kq-auth-sign-up {
+  left: 0;
+  width: 50%;
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.kq-auth-container.right-panel-active .kq-auth-sign-up {
+  transform: translateX(100%);
+  opacity: 1;
+  z-index: 5;
+  pointer-events: auto;
+  animation: kq-auth-show 0.6s;
+}
+
+@keyframes kq-auth-show {
+  0%,
+  49.99% {
+    opacity: 0;
+    z-index: 1;
+  }
+  50%,
+  100% {
+    opacity: 1;
+    z-index: 5;
+  }
+}
+
+.kq-auth-overlay-container {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  transition: transform 0.6s ease-in-out;
+  z-index: 100;
+}
+
+.kq-auth-container.right-panel-active .kq-auth-overlay-container {
+  transform: translateX(-100%);
+}
+
+.kq-auth-overlay {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #ec4899 100%);
+  background-repeat: no-repeat;
+  background-size: cover;
+  color: #ffffff;
+  position: relative;
+  left: -100%;
+  height: 100%;
+  width: 200%;
+  transform: translateX(0);
+  transition: transform 0.6s ease-in-out;
+}
+
+.kq-auth-container.right-panel-active .kq-auth-overlay {
+  transform: translateX(50%);
+}
+
+.kq-auth-overlay-panel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 0 36px;
+  text-align: center;
+  top: 0;
+  height: 100%;
+  width: 50%;
+  transform: translateX(0);
+  transition: transform 0.6s ease-in-out;
+}
+
+.kq-auth-overlay-left {
+  transform: translateX(-20%);
+}
+
+.kq-auth-container.right-panel-active .kq-auth-overlay-left {
+  transform: translateX(0);
+}
+
+.kq-auth-overlay-right {
+  right: 0;
+  transform: translateX(0);
+}
+
+.kq-auth-container.right-panel-active .kq-auth-overlay-right {
+  transform: translateX(20%);
+}
+
+@media (max-width: 767px) {
+  .kq-auth-container {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+    max-width: 440px;
+  }
+  .kq-auth-form-container {
+    position: relative;
+    width: 100% !important;
+    transform: none !important;
+    height: auto;
+  }
+  .kq-auth-container:not(.right-panel-active) .kq-auth-sign-up {
+    display: none;
+  }
+  .kq-auth-container.right-panel-active .kq-auth-sign-in {
+    display: none;
+  }
+  .kq-auth-container.right-panel-active .kq-auth-sign-up {
+    opacity: 1;
+    pointer-events: auto;
+    animation: none;
+  }
+  .kq-auth-overlay-container {
+    position: relative;
+    left: 0;
+    top: auto;
+    width: 100%;
+    height: 250px;
+    transform: none !important;
+  }
+  .kq-auth-container.right-panel-active .kq-auth-overlay-container {
+    transform: none !important;
+  }
+  .kq-auth-overlay-panel {
+    padding: 0 24px;
+  }
+}
+
+/* Animated RGB Gradient Button (Join Now) */
+@keyframes kq-rgb-gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.kq-rgb-button {
+  background: linear-gradient(45deg, #ff0000, #00ff00, #0000ff);
+  background-size: 600% 600%;
+  animation: kq-rgb-gradient 5s ease infinite;
 }

@@ -78,7 +78,7 @@ export const PublicLayout: React.FC = () => {
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-['Sora']">
       {/* Top Navigation Bar */}
       <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto h-full px-6 sm:px-8 lg:px-12 flex items-center justify-between gap-6">
+        <div className="w-full h-full px-3 sm:px-5 flex items-center justify-between gap-4">
           {/* Left: Brand */}
           <div className="flex items-center min-w-0">
             <Link to="/" className="shrink-0 flex items-center">
@@ -149,14 +149,8 @@ export const PublicLayout: React.FC = () => {
             ) : (
               <div className="hidden sm:flex items-center gap-2">
                 <Link
-                  to="/auth/login"
-                  className="px-4 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                >
-                  Sign in
-                </Link>
-                <Link
                   to="/auth/register"
-                  className="px-4 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
+                  className="kq-rgb-button px-5 py-2 rounded-full text-white text-xs font-bold shadow-lg transform transition-transform duration-300 hover:scale-110"
                 >
                   Join now
                 </Link>
@@ -225,14 +219,8 @@ export const PublicLayout: React.FC = () => {
             ) : (
               <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <Link
-                  to="/auth/login"
-                  className="flex-1 text-center py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200"
-                >
-                  Sign in
-                </Link>
-                <Link
                   to="/auth/register"
-                  className="flex-1 text-center py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold"
+                  className="kq-rgb-button flex-1 text-center py-2.5 rounded-full text-white text-xs font-bold shadow-lg transform transition-transform duration-300 hover:scale-105"
                 >
                   Join now
                 </Link>

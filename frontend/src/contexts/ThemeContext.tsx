@@ -68,35 +68,30 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    // Use native View Transition API for slow, attractive, silky-smooth morphing
+    // Use native GPU-composited View Transition API for instant, lag-free crossfade
     // @ts-ignore
     if (!prefersReducedMotion && typeof document !== 'undefined' && document.startViewTransition) {
-      root.classList.add('theme-transitioning');
       try {
         // @ts-ignore
-        const transition = document.startViewTransition(() => {
+        document.startViewTransition(() => {
           flushSync(() => {
             setKqAppearanceState(newAppearance);
           });
           applyDOMTheme(newAppearance);
         });
-
-        transition.finished.finally(() => {
-          root.classList.remove('theme-transitioning');
-        });
         return;
       } catch {
-        // In case startViewTransition throws, fallback smoothly
+        // Fallback smoothly if startViewTransition throws
       }
     }
 
-    // Fallback: Smooth 650ms CSS transition via theme-transitioning class
+    // Lightweight fallback without expensive universal * transitions
     root.classList.add('theme-transitioning');
     setKqAppearanceState(newAppearance);
     applyDOMTheme(newAppearance);
     setTimeout(() => {
       root.classList.remove('theme-transitioning');
-    }, 700);
+    }, 280);
   };
 
   const setTheme = (newTheme: ThemeMode) => {
