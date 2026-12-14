@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Lottie } from 'lottie-react';
 import {
   BookOpen,
   Briefcase,
@@ -238,27 +237,17 @@ export const PublicLayout: React.FC = () => {
       {/* Minimal Footer */}
       <footer className="border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-4 text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 shrink-0 flex items-center justify-center">
-              <Lottie
-                src="https://lottie.host/46f25cb0-c79d-4885-9f4a-944612c61f20/1xgvsl0382.json"
-                loop
-                autoplay
-                className="w-12 h-12"
-              />
-            </div>
-            <span>
-              &copy; {new Date().getFullYear()} KaizenQ LMS &bull; Powered by{' '}
-              <a
-                href="https://www.shaivikaittechnologies.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-slate-700 dark:text-slate-200 hover:underline"
-              >
-                Shaivika IT Technologies
-              </a>
-            </span>
-          </div>
+          <span>
+            &copy; {new Date().getFullYear()} KaizenQ LMS &bull; Powered by{' '}
+            <a
+              href="https://www.shaivikaittechnologies.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-slate-700 dark:text-slate-200 hover:underline"
+            >
+              Shaivika IT Technologies
+            </a>
+          </span>
           <div className="flex items-center gap-4">
             <Link to="/courses" className="hover:text-slate-800 dark:hover:text-white">
               Courses

@@ -25,6 +25,26 @@ const CheckoutModal = React.lazy(() =>
 );
 
 const getCourseImage = (course: any): string => {
+  const t = (course.title || '').toLowerCase();
+  const cat = (course.category || '').toLowerCase();
+
+  if (t.includes('linux') || cat.includes('linux') || t.includes('os') || t.includes('shell'))
+    return 'https://images.unsplash.com/photo-1629654297299-c8506221ca97?auto=format&fit=crop&w=900&fm=webp&q=85';
+  if (t.includes('git') || t.includes('github'))
+    return 'https://images.unsplash.com/photo-1556075798-4825dfaaf498?auto=format&fit=crop&w=900&fm=webp&q=85';
+  if (t.includes('c programming') || t.includes('c language') || t.includes('dsa') || t.includes('data structure'))
+    return 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=900&fm=webp&q=85';
+  if (t.includes('python') || t.includes('ai') || t.includes('machine learning'))
+    return 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=900&fm=webp&q=85';
+  if (t.includes('java') || t.includes('spring') || t.includes('backend'))
+    return 'https://images.unsplash.com/photo-1504639725590-34d0984388bd?auto=format&fit=crop&w=900&fm=webp&q=85';
+  if (t.includes('sql') || t.includes('dbms') || t.includes('database'))
+    return 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=900&fm=webp&q=85';
+  if (t.includes('react') || t.includes('web') || t.includes('javascript') || t.includes('frontend'))
+    return 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&fm=webp&q=85';
+  if (t.includes('devops') || t.includes('cloud') || t.includes('kubernetes') || t.includes('docker'))
+    return 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&fm=webp&q=85';
+
   const rawThumb =
     course.thumbnail ||
     course.thumbnailUrl ||
@@ -32,22 +52,34 @@ const getCourseImage = (course: any): string => {
     course.image ||
     course.coverImage ||
     course.banner;
-  if (rawThumb && typeof rawThumb === 'string' && rawThumb.trim() !== '' && !rawThumb.includes('placeholder')) {
+  if (
+    rawThumb &&
+    typeof rawThumb === 'string' &&
+    rawThumb.trim() !== '' &&
+    !rawThumb.includes('placeholder') &&
+    !rawThumb.startsWith('/assets/images/')
+  ) {
     return rawThumb;
   }
-  const t = (course.title || '').toLowerCase();
-  const cat = (course.category || '').toLowerCase();
-  if (t.includes('linux') || cat.includes('linux')) return '/assets/images/linux_course_thumbnail.webp';
-  if (t.includes('git') || t.includes('github')) return '/assets/images/github_course_banner.webp';
-  if (t.includes('c programming') || t.includes('c language')) return '/assets/images/c_course_thumbnail.webp';
-  if (t.includes('python')) return '/assets/images/python_course_thumbnail.webp';
-  if (t.includes('java')) return '/assets/images/java_course_thumbnail.webp';
-  if (t.includes('react') || t.includes('web') || t.includes('javascript'))
-    return 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?auto=format&fit=crop&w=500&fm=webp&q=80';
-  if (t.includes('devops') || t.includes('cloud') || t.includes('kubernetes'))
-    return 'https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?auto=format&fit=crop&w=500&fm=webp&q=80';
-  return 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=500&fm=webp&q=80';
+
+  return 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=900&fm=webp&q=85';
 };
+
+const HERO_SMASH_TITLES = [
+  'Engineering Mastery',
+  'Virtual Internships',
+  'In-Browser Coding Labs',
+  'Verified Credentials',
+];
+
+const CHAR_SPLIT_OFFSETS = [
+  { sx: '-18px', sy: '-24px', rot: '-14deg' },
+  { sx: '14px', sy: '-28px', rot: '12deg' },
+  { sx: '-10px', sy: '22px', rot: '-10deg' },
+  { sx: '20px', sy: '18px', rot: '16deg' },
+  { sx: '0px', sy: '-30px', rot: '8deg' },
+  { sx: '-22px', sy: '10px', rot: '-16deg' },
+];
 
 export const LandingPage: React.FC = () => {
   const { user } = useAuth();
@@ -59,6 +91,15 @@ export const LandingPage: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [checkoutCourses, setCheckoutCourses] = useState<{ id: string; title: string }[]>([]);
   const [checkoutPrice, setCheckoutPrice] = useState(0);
+
+  const [heroTitleIndex, setHeroTitleIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setHeroTitleIndex((prev) => (prev + 1) % HERO_SMASH_TITLES.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const fetchPreviewCourses = async () => {
@@ -94,76 +135,137 @@ export const LandingPage: React.FC = () => {
       <OrganizationSchema />
       <CoFounderSchema />
 
-      {/* 1. Hero Section (Full Screen + Main Background + Light Glow + Subtle Dot Grid) */}
-      <section className="relative min-h-[calc(100vh-4.5rem)] flex items-center justify-center overflow-hidden">
+      {/* 1. Hero Section (Left Title + Right Logo with Text-Only Bubble Smash Effect) */}
+      <section className="relative min-h-[calc(100vh-4.5rem)] flex items-center">
         {/* Subtle dot grid pattern fading softly at edges */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-75 dark:opacity-55"
+          className="pointer-events-none absolute inset-0 opacity-65 dark:opacity-45"
           style={{
-            backgroundImage: 'radial-gradient(rgba(99, 102, 241, 0.22) 1.25px, transparent 1.25px)',
-            backgroundSize: '22px 22px',
-            maskImage: 'radial-gradient(ellipse at center, black 25%, transparent 72%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at center, black 25%, transparent 72%)',
+            backgroundImage: 'radial-gradient(rgba(99, 102, 241, 0.20) 1.25px, transparent 1.25px)',
+            backgroundSize: '24px 24px',
+            maskImage: 'radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 85%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 85%)',
           }}
         />
 
-        {/* Soft center light glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute h-80 w-80 sm:h-96 sm:w-96 rounded-full bg-indigo-500/15 dark:bg-indigo-500/20 blur-3xl"
-        />
+        <div className="relative z-10 w-full px-2 sm:px-4 py-8 sm:py-12">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-10">
+            {/* Left Side: Title + Bubble & Smash Dynamic Headline */}
+            <div className="flex-1 text-center lg:text-left space-y-5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold tracking-wide">
+                <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping" />
+                <span>KaizenQ • Shaivika IT Technologies</span>
+              </div>
 
-        <div className="relative z-10 flex items-center justify-center py-4 sm:py-6">
-          <div className="relative flex flex-col items-center justify-center select-none group">
-            {/* Soft ambient radial glow aura */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute w-64 h-64 sm:w-72 sm:h-72 rounded-full"
-            >
-              <div
-                className="absolute inset-0 rounded-full dark:opacity-0 transition-opacity duration-300"
-                style={{
-                  background:
-                    'radial-gradient(circle, rgba(99,102,241,0.20) 0%, rgba(37,99,235,0.12) 35%, rgba(236,72,153,0.06) 65%, transparent 80%)',
-                  filter: 'blur(36px)',
-                }}
-              />
-              <div
-                className="absolute inset-0 rounded-full opacity-0 dark:opacity-100 transition-opacity duration-300"
-                style={{
-                  background:
-                    'radial-gradient(circle, rgba(99,102,241,0.45) 0%, rgba(37,99,235,0.30) 35%, rgba(236,72,153,0.15) 65%, transparent 80%)',
-                  filter: 'blur(40px)',
-                }}
-              />
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.12]">
+                Build Real Skills With{' '}
+                <span className="block mt-1.5 min-h-[1.25em]">
+                  <span key={heroTitleIndex} className="inline-flex flex-wrap justify-center lg:justify-start gap-x-[0.26em]">
+                    {HERO_SMASH_TITLES[heroTitleIndex].split(' ').map((word, wIdx) => (
+                      <span key={wIdx} className="inline-flex whitespace-nowrap">
+                        {word.split('').map((char, cIdx) => {
+                          const globalIdx = wIdx * 8 + cIdx;
+                          const offset = CHAR_SPLIT_OFFSETS[globalIdx % CHAR_SPLIT_OFFSETS.length];
+                          return (
+                            <span
+                              key={cIdx}
+                              style={
+                                {
+                                  '--sx': offset.sx,
+                                  '--sy': offset.sy,
+                                  '--rot': offset.rot,
+                                  animationDelay: `${globalIdx * 26}ms`,
+                                } as React.CSSProperties
+                              }
+                              className="kq-char-bubble-smash bg-gradient-to-r from-indigo-600 via-sky-500 to-violet-600 dark:from-indigo-400 dark:via-cyan-300 dark:to-violet-400 bg-clip-text text-transparent"
+                            >
+                              {char}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </h1>
+
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                Structured engineering tracks, mentored internship cohorts, in-browser coding labs, and verifiable certificates.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+                <Link
+                  to="/courses"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-all hover:-translate-y-0.5"
+                >
+                  <span>Browse Courses</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/careers"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 text-sm font-semibold backdrop-blur-sm transition-all hover:-translate-y-0.5"
+                >
+                  <span>Explore Internships</span>
+                </Link>
+              </div>
             </div>
 
-            <div className="relative z-10 transition-transform duration-200 group-hover:scale-[1.03]">
-              <img
-                src="/brand/kaizenq-logo.webp"
-                alt="KaizenQ"
-                width="224"
-                height="224"
-                fetchPriority="high"
-                decoding="async"
-                draggable={false}
-                className="w-44 h-44 sm:w-56 sm:h-56 object-contain select-none"
-                style={{
-                  filter:
-                    'drop-shadow(0 8px 24px rgba(99,102,241,0.30)) drop-shadow(0 3px 8px rgba(0,0,0,0.12))',
-                }}
-              />
-            </div>
+            {/* Right Side: Clean KaizenQ Logo */}
+            <div className="shrink-0 flex items-center justify-center lg:pr-4">
+              <div className="relative flex flex-col items-center justify-center select-none group">
+                <div className="relative flex items-center justify-center">
+                  {/* Soft ambient radial glow aura centered directly behind logo */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-56 sm:w-64 sm:h-64 rounded-full"
+                  >
+                    <div
+                      className="absolute inset-0 rounded-full dark:opacity-0 transition-opacity duration-300"
+                      style={{
+                        background:
+                          'radial-gradient(circle, rgba(59,130,246,0.22) 0%, rgba(99,102,241,0.12) 45%, transparent 72%)',
+                        filter: 'blur(28px)',
+                      }}
+                    />
+                    <div
+                      className="absolute inset-0 rounded-full opacity-0 dark:opacity-100 transition-opacity duration-300"
+                      style={{
+                        background:
+                          'radial-gradient(circle, rgba(56,189,248,0.28) 0%, rgba(99,102,241,0.20) 45%, transparent 72%)',
+                        filter: 'blur(32px)',
+                      }}
+                    />
+                  </div>
 
-            <span className="relative z-10 mt-4 text-[14px] sm:text-[15px] font-semibold tracking-[0.32em] uppercase text-slate-600 dark:text-slate-300">
-              KAIZEN Q
-            </span>
+                  <div className="relative z-10 transition-transform duration-200 group-hover:scale-[1.03]">
+                    <img
+                      src="/brand/kaizenq-logo.webp"
+                      alt="KaizenQ"
+                      width="224"
+                      height="224"
+                      fetchPriority="high"
+                      decoding="async"
+                      draggable={false}
+                      className="w-44 h-44 sm:w-56 sm:h-56 object-contain select-none"
+                      style={{
+                        filter:
+                          'drop-shadow(0 8px 24px rgba(99,102,241,0.30)) drop-shadow(0 3px 8px rgba(0,0,0,0.12))',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <span className="relative z-10 mt-3 text-[14px] sm:text-[15px] font-semibold tracking-[0.32em] uppercase text-slate-600 dark:text-slate-300">
+                  KAIZEN Q
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 2. What We Provide (4 Interactive 3D Stacked Pillars on Original Site Background) */}
+      {/* 2. What We Provide (4-Panel Vertical Showcase) */}
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-bold text-slate-950 dark:text-white tracking-tight">
@@ -174,89 +276,99 @@ export const LandingPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="px-4 py-6 sm:py-8 flex items-center justify-center">
-          <ul className="kaizenq-provide-stack w-full">
-            <li
-              style={{ '--i': 1 } as React.CSSProperties}
-              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
-            >
-              <Link to="/courses" className="flex items-center gap-3.5 w-full h-full">
-                <div className="w-10 h-10 shrink-0 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5" />
-                </div>
-                <div className="w-full min-w-0">
-                  <h3 className="text-xs sm:text-sm font-semibold text-slate-950 dark:text-white mb-1 leading-none">
-                    Structured Courses
-                  </h3>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 opacity-85 leading-snug">
-                    Module-by-module tracks covering Linux, Git, DBMS, Java, Python, React, and Kubernetes.
-                  </p>
-                </div>
-              </Link>
-            </li>
+        <ul className="kq-provide-panels">
+          <li className="kq-provide-panel">
+            <img
+              src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&fm=webp&q=80"
+              alt="Structured Courses"
+              loading="lazy"
+              className="kq-provide-panel-bg"
+            />
+            <Link to="/courses" className="kq-provide-panel-link">
+              <div className="kq-provide-panel-title">
+                <h3 className="text-sm sm:text-base font-bold tracking-tight">
+                  Structured Courses
+                </h3>
+                <BookOpen className="w-5 h-5 shrink-0" />
+              </div>
+              <div className="kq-provide-panel-desc">
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  Module-by-module tracks covering Linux, Git, DBMS, Java, Python, React, and Kubernetes.
+                </p>
+              </div>
+            </Link>
+          </li>
 
-            <li
-              style={{ '--i': 2 } as React.CSSProperties}
-              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
-            >
-              <Link to="/careers" className="flex items-center gap-3.5 w-full h-full">
-                <div className="w-10 h-10 shrink-0 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <Briefcase className="w-5 h-5" />
-                </div>
-                <div className="w-full min-w-0">
-                  <h3 className="text-xs sm:text-sm font-semibold text-slate-950 dark:text-white mb-1 leading-none">
-                    Virtual Internships
-                  </h3>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 opacity-85 leading-snug">
-                    Hands-on engineering cohorts with milestone deliverables, code reviews, and completion letters.
-                  </p>
-                </div>
-              </Link>
-            </li>
+          <li className="kq-provide-panel">
+            <img
+              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&fm=webp&q=80"
+              alt="Virtual Internships"
+              loading="lazy"
+              className="kq-provide-panel-bg"
+            />
+            <Link to="/careers" className="kq-provide-panel-link">
+              <div className="kq-provide-panel-title">
+                <h3 className="text-sm sm:text-base font-bold tracking-tight">
+                  Virtual Internships
+                </h3>
+                <Briefcase className="w-5 h-5 shrink-0" />
+              </div>
+              <div className="kq-provide-panel-desc">
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  Hands-on engineering cohorts with milestone deliverables, code reviews, and completion letters.
+                </p>
+              </div>
+            </Link>
+          </li>
 
-            <li
-              style={{ '--i': 3 } as React.CSSProperties}
-              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+          <li className="kq-provide-panel">
+            <img
+              src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&fm=webp&q=80"
+              alt="Practice IDE and Labs"
+              loading="lazy"
+              className="kq-provide-panel-bg"
+            />
+            <Link
+              to="/dashboard/practice-lab"
+              onClick={handlePracticeClick}
+              className="kq-provide-panel-link"
             >
-              <Link
-                to="/dashboard/practice-lab"
-                onClick={handlePracticeClick}
-                className="flex items-center gap-3.5 w-full h-full"
-              >
-                <div className="w-10 h-10 shrink-0 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-                  <Terminal className="w-5 h-5" />
-                </div>
-                <div className="w-full min-w-0">
-                  <h3 className="text-xs sm:text-sm font-semibold text-slate-950 dark:text-white mb-1 leading-none">
-                    Practice IDE &amp; Labs
-                  </h3>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 opacity-85 leading-snug">
-                    Run Java, Python, SQL, and Linux commands directly in the browser with instant feedback.
-                  </p>
-                </div>
-              </Link>
-            </li>
+              <div className="kq-provide-panel-title">
+                <h3 className="text-sm sm:text-base font-bold tracking-tight">
+                  Practice IDE &amp; Labs
+                </h3>
+                <Terminal className="w-5 h-5 shrink-0" />
+              </div>
+              <div className="kq-provide-panel-desc">
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  Run Java, Python, SQL, and Linux commands directly in the browser with instant feedback.
+                </p>
+              </div>
+            </Link>
+          </li>
 
-            <li
-              style={{ '--i': 4 } as React.CSSProperties}
-              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
-            >
-              <Link to="/verify-certificate" className="flex items-center gap-3.5 w-full h-full">
-                <div className="w-10 h-10 shrink-0 rounded-lg bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                  <Award className="w-5 h-5" />
-                </div>
-                <div className="w-full min-w-0">
-                  <h3 className="text-xs sm:text-sm font-semibold text-slate-950 dark:text-white mb-1 leading-none">
-                    Verified Certificates
-                  </h3>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 opacity-85 leading-snug">
-                    Printable A4 digital certificates backed by unique verification IDs for instant employer checks.
-                  </p>
-                </div>
-              </Link>
-            </li>
-          </ul>
-        </div>
+          <li className="kq-provide-panel">
+            <img
+              src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&fm=webp&q=80"
+              alt="Verified Certificates"
+              loading="lazy"
+              className="kq-provide-panel-bg"
+            />
+            <Link to="/verify-certificate" className="kq-provide-panel-link">
+              <div className="kq-provide-panel-title">
+                <h3 className="text-sm sm:text-base font-bold tracking-tight">
+                  Verified Certificates
+                </h3>
+                <Award className="w-5 h-5 shrink-0" />
+              </div>
+              <div className="kq-provide-panel-desc">
+                <p className="text-xs text-slate-200 leading-relaxed">
+                  Printable A4 digital certificates backed by unique verification IDs for instant employer checks.
+                </p>
+              </div>
+            </Link>
+          </li>
+        </ul>
       </section>
 
       {/* 3. Featured Courses Preview (Static catalog preview, zero user progress) */}
@@ -293,71 +405,52 @@ export const LandingPage: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {featuredCourses.map((course) => {
               const price = course.price ?? 199;
               const courseId = course.id || course.slug;
               return (
-                <div
-                  key={courseId}
-                  className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-                >
-                  <div>
-                    <Link
-                      to={`/courses/${course.slug || courseId}`}
-                      className="block h-40 bg-slate-100 dark:bg-slate-800 overflow-hidden relative"
-                    >
-                      <img
-                        src={getOptimizedImageUrl(getCourseImage(course), { width: 520, quality: 80 })}
-                        alt={course.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                    </Link>
+                <div key={courseId} className="kq-course-card">
+                  <Link
+                    to={`/courses/${course.slug || courseId}`}
+                    className="kq-course-card-media"
+                  >
+                    <img
+                      src={getOptimizedImageUrl(getCourseImage(course), { width: 800, quality: 85 })}
+                      alt={course.title}
+                      loading="lazy"
+                    />
+                  </Link>
 
-                    <div className="p-4 space-y-2">
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                          {course.category || 'Engineering'}
+                  <section className="kq-course-card-body">
+                    <h3 className="kq-course-card-title line-clamp-1">
+                      <Link
+                        to={`/courses/${course.slug || courseId}`}
+                        className="hover:underline"
+                      >
+                        {course.title}
+                      </Link>
+                    </h3>
+
+                    <p className="kq-course-card-desc line-clamp-2">
+                      {course.shortDescription || course.description}
+                    </p>
+
+                    <div className="kq-course-card-footer">
+                      <div className="kq-course-card-tag flex items-center gap-2.5 text-xs">
+                        <span className="font-bold text-sm">
+                          {price === 0 ? 'Free' : `₹${price}`}
                         </span>
-                        <span className="inline-flex items-center gap-1">
+                        <span className="inline-flex items-center gap-0.5 text-amber-500 font-semibold">
+                          <Star className="w-3.5 h-3.5 fill-current" />
+                          {(course.rating || 4.8).toFixed(1)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] opacity-70">
                           <Clock className="w-3 h-3" />
                           {course.duration || '20 hrs'}
                         </span>
                       </div>
 
-                      <Link
-                        to={`/courses/${course.slug || courseId}`}
-                        className="block text-sm font-bold text-slate-950 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 leading-snug line-clamp-2 transition-colors"
-                      >
-                        {course.title}
-                      </Link>
-
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                        {course.shortDescription || course.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-950 dark:text-white">
-                        {price === 0 ? 'Free' : `₹${price}`}
-                      </span>
-                      <span className="text-[11px] text-amber-500 inline-flex items-center gap-0.5 font-semibold">
-                        <Star className="w-3 h-3 fill-current" />
-                        {(course.rating || 4.8).toFixed(1)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Link
-                        to={`/courses/${course.slug || courseId}`}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1"
-                      >
-                        <BookOpen className="w-3 h-3" />
-                        Syllabus
-                      </Link>
                       <button
                         type="button"
                         onClick={() => {
@@ -370,12 +463,12 @@ export const LandingPage: React.FC = () => {
                           setCheckoutPrice(price);
                           setIsCheckoutOpen(true);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+                        className="kq-course-card-btn"
                       >
                         Enroll
                       </button>
                     </div>
-                  </div>
+                  </section>
                 </div>
               );
             })}
