@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lottie } from 'lottie-react';
-import { Mail, Lock, User, Eye, EyeOff, Loader2, X } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { getFriendlyAuthErrorMessage } from '@/services/authService';
@@ -30,12 +30,8 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
   const [showSignupPassword, setShowSignupPassword] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [googlePromptOpen, setGooglePromptOpen] = useState(false);
-  const [googlePromptMode, setGooglePromptMode] = useState<'signin' | 'signup'>('signin');
-  const [providerInput, setProviderInput] = useState('');
-  const [providerName, setProviderName] = useState('');
 
-  const { login, signup, signInWithGoogle, isOAuthConfigured, user, userProfile, loading } = useAuth();
+  const { login, signup, signInWithGithub, user, userProfile, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -120,55 +116,32 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
     }
   };
 
-  const handleGoogleClick = async (mode: 'signin' | 'signup') => {
-    if (isOAuthConfigured) {
-      setIsSubmitting(true);
-      try {
-        await signInWithGoogle(mode === 'signup' ? role : undefined);
-      } catch (err: any) {
-        toast.error(err?.message || 'Failed to continue with Google.');
-      } finally {
-        setIsSubmitting(false);
-      }
-      return;
-    }
-    setGooglePromptMode(mode);
-    setProviderInput('');
-    setProviderName('');
-    setGooglePromptOpen(true);
-  };
-
-  const handleQuickGoogleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!providerInput.trim()) return;
+  const handleGithubClick = async (mode: 'signin' | 'signup') => {
     setIsSubmitting(true);
     try {
-      const profile = await signInWithGoogle(googlePromptMode === 'signup' ? role : 'student', {
-        email: providerInput.trim(),
-        name: providerName.trim() || fullName.trim(),
-      });
-      setGooglePromptOpen(false);
-      toast.success(googlePromptMode === 'signup' ? 'Account created and signed in!' : 'Signed in with Google.');
-      navigateAfterLogin(profile?.role);
+      await signInWithGithub(mode === 'signup' ? role : undefined);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to continue with GitHub.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const googleButton = (mode: 'signin' | 'signup') => (
+  const githubButton = (mode: 'signin' | 'signup') => (
     <button
       type="button"
-      onClick={() => handleGoogleClick(mode)}
+      onClick={() => handleGithubClick(mode)}
       disabled={isSubmitting}
       className="w-full h-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
     >
-      <svg className="w-4 h-4" viewBox="0 0 24 24">
-        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
-        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
-        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
-        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+        />
       </svg>
-      <span>Continue with Google</span>
+      <span>Continue with GitHub</span>
     </button>
   );
 
@@ -185,7 +158,7 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
           <div className="kq-auth-form-container kq-auth-sign-up bg-white dark:bg-slate-900">
             <form onSubmit={handleRegister} className="h-full flex flex-col items-center justify-center px-6 sm:px-9 py-6 text-center space-y-2.5">
               <h1 className="text-xl font-extrabold text-slate-950 dark:text-white">Create Account</h1>
-              {googleButton('signup')}
+              {githubButton('signup')}
               <span className="text-[11px] text-slate-400">or use your email for registration</span>
 
               <div className="w-full relative">
@@ -260,7 +233,7 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
           <div className="kq-auth-form-container kq-auth-sign-in bg-white dark:bg-slate-900">
             <form onSubmit={handleLogin} className="h-full flex flex-col items-center justify-center px-6 sm:px-9 py-6 text-center space-y-3">
               <h1 className="text-xl font-extrabold text-slate-950 dark:text-white">Sign in</h1>
-              {googleButton('signin')}
+              {githubButton('signin')}
               <span className="text-[11px] text-slate-400">or use your account</span>
 
               <div className="w-full relative">
@@ -351,50 +324,6 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
           </div>
         </div>
       </div>
-
-      {/* Quick Email Modal when live Google OAuth keys aren't configured */}
-      {googlePromptOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                {googlePromptMode === 'signup' ? 'Create Account with Google' : 'Continue with Google'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setGooglePromptOpen(false)}
-                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleQuickGoogleSubmit} className="space-y-3">
-              <input
-                type="text"
-                value={providerName}
-                onChange={(e) => setProviderName(e.target.value)}
-                placeholder="Your Name (optional)"
-                className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
-              />
-              <input
-                type="email"
-                required
-                value={providerInput}
-                onChange={(e) => setProviderInput(e.target.value)}
-                placeholder="Google Email Address"
-                className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
-              >
-                Continue
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

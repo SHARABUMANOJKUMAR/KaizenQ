@@ -252,14 +252,15 @@ class NotificationService {
           created_at: newItem.createdAt,
         });
       } catch {}
-    } else {
-      try {
-        webNotificationService.sendNotification(newItem.title, {
-          body: newItem.desc,
-          url: newItem.link || '/dashboard/courses',
-        });
-      } catch {}
     }
+
+    try {
+      webNotificationService.sendNotification(newItem.title, {
+        body: newItem.desc,
+        tag: newId,
+        url: newItem.link || '/dashboard/courses',
+      });
+    } catch {}
   }
 
   /**

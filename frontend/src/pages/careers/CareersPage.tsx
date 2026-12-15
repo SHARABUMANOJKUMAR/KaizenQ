@@ -143,8 +143,8 @@ export const CareersPage: React.FC = () => {
     <div className="space-y-6">
       <SEOHead
         title="Internships & Careers — KaizenQ | Shaivika IT Technologies"
-        description="Explore virtual internships and engineering roles at KaizenQ under Shaivika IT Technologies."
-        keywords="KaizenQ Internships, Shaivika IT Technologies Careers, Virtual Internships"
+        description="Explore internships and engineering roles at KaizenQ under Shaivika IT Technologies."
+        keywords="KaizenQ Internships, Shaivika IT Technologies Careers, Internships"
       />
       <OrganizationSchema />
       <CoFounderSchema />

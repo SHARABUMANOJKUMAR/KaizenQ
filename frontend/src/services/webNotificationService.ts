@@ -6,6 +6,135 @@ import { toast } from 'sonner';
 class WebNotificationService {
   private audioCtx: AudioContext | null = null;
   private NOTIFIED_CACHE_KEY = 'kaizenq_web_notified_classes_v1';
+  private PUSH_SUB_CACHE_KEY = 'kaizenq_web_push_subscription_v1';
+  private swRegistration: ServiceWorkerRegistration | null = null;
+
+  public getVapidPublicKey(): string {
+    return String(import.meta.env.VITE_VAPID_PUBLIC_KEY || '').trim();
+  }
+
+  public isPushSupported(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      'PushManager' in window &&
+      this.isSupported()
+    );
+  }
+
+  private urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const buffer = new ArrayBuffer(rawData.length);
+    const outputArray = new Uint8Array(buffer);
+    for (let i = 0; i < rawData.length; i += 1) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  private isSoundEnabled(): boolean {
+    try {
+      if (localStorage.getItem('shaivika_sound_muted') === 'true') return false;
+      const raw = localStorage.getItem('kaizenq_user_prefs_v1');
+      if (!raw) return true;
+      const parsed = JSON.parse(raw);
+      return parsed.soundEffects !== false;
+    } catch {
+      return true;
+    }
+  }
+
+  public async registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return null;
+    try {
+      if (this.swRegistration) return this.swRegistration;
+      const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      this.swRegistration = registration;
+      return registration;
+    } catch (err) {
+      console.warn('[WebNotificationService] Service worker registration failed:', err);
+      return null;
+    }
+  }
+
+  public async subscribeToWebPush(): Promise<PushSubscription | null> {
+    if (!this.isPushSupported()) return null;
+    const vapidKey = this.getVapidPublicKey();
+    if (!vapidKey) return null;
+
+    try {
+      const registration = await this.registerServiceWorker();
+      if (!registration) return null;
+      await navigator.serviceWorker.ready;
+
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: this.urlBase64ToUint8Array(vapidKey),
+        });
+      }
+
+      try {
+        localStorage.setItem(this.PUSH_SUB_CACHE_KEY, JSON.stringify(subscription.toJSON()));
+      } catch {}
+
+      return subscription;
+    } catch (err) {
+      console.warn('[WebNotificationService] Web Push subscription error:', err);
+      return null;
+    }
+  }
+
+  public async unsubscribeFromWebPush(): Promise<boolean> {
+    try {
+      const registration = await this.registerServiceWorker();
+      const subscription = await registration?.pushManager.getSubscription();
+      if (subscription) {
+        await subscription.unsubscribe();
+      }
+      localStorage.removeItem(this.PUSH_SUB_CACHE_KEY);
+      return true;
+    } catch (err) {
+      console.warn('[WebNotificationService] Unsubscribe error:', err);
+      return false;
+    }
+  }
+
+  public async getPushSubscriptionStatus(): Promise<{
+    supported: boolean;
+    pushSupported: boolean;
+    permission: NotificationPermission;
+    subscribed: boolean;
+    vapidConfigured: boolean;
+    endpoint?: string;
+  }> {
+    const supported = this.isSupported();
+    const pushSupported = this.isPushSupported();
+    const permission = this.getPermission();
+    const vapidConfigured = Boolean(this.getVapidPublicKey());
+
+    if (!pushSupported || permission !== 'granted') {
+      return { supported, pushSupported, permission, subscribed: false, vapidConfigured };
+    }
+
+    try {
+      const registration = await this.registerServiceWorker();
+      const subscription = await registration?.pushManager.getSubscription();
+      return {
+        supported,
+        pushSupported,
+        permission,
+        subscribed: Boolean(subscription),
+        vapidConfigured,
+        endpoint: subscription?.endpoint,
+      };
+    } catch {
+      return { supported, pushSupported, permission, subscribed: false, vapidConfigured };
+    }
+  }
 
   /**
    * Check if the browser supports the HTML5 Notification API
@@ -39,7 +168,8 @@ class WebNotificationService {
     try {
       const permission = await Notification.requestPermission();
       if (permission === 'granted') {
-        toast.success('🔔 Web Notifications enabled!');
+        await this.subscribeToWebPush();
+        toast.success('🔔 Web & Browser Notifications enabled!');
         this.playChime();
       } else if (permission === 'denied') {
         toast.info('Notifications blocked in browser. In-app alerts remain active.');
@@ -142,7 +272,9 @@ class WebNotificationService {
     }
   ): boolean {
     try {
-      this.playChime(options.urgent);
+      if (this.isSoundEnabled()) {
+        this.playChime(options.urgent);
+      }
 
       if (!this.isSupported()) return false;
       let permission: string = 'denied';
@@ -153,9 +285,23 @@ class WebNotificationService {
       }
       if (permission !== 'granted') return false;
 
+      if (this.swRegistration && typeof this.swRegistration.showNotification === 'function') {
+        this.swRegistration
+          .showNotification(title, {
+            body: options.body,
+            icon: options.icon || '/favicon.svg',
+            badge: '/favicon.svg',
+            tag: options.tag,
+            requireInteraction: options.urgent || false,
+            data: { url: options.url || '/dashboard' },
+          })
+          .catch(() => {});
+        return true;
+      }
+
       const notif = new Notification(title, {
         body: options.body,
-        icon: options.icon || '/favicon.ico',
+        icon: options.icon || '/favicon.svg',
         tag: options.tag,
         requireInteraction: options.urgent || false,
       });

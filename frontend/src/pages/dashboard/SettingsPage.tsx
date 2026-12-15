@@ -20,6 +20,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { API_BASE_URL } from '@/config/api';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { SEOHead } from '@/components/seo/SEOHead';
+import { webNotificationService } from '@/services/webNotificationService';
+import { notificationService } from '@/services/notificationService';
 
 interface PaymentRecord {
   id: string;
@@ -52,6 +54,61 @@ export const SettingsPage: React.FC = () => {
   const [transactions, setTransactions] = useState<PaymentRecord[]>([]);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
   const [sendingReset, setSendingReset] = useState(false);
+  const [pushStatus, setPushStatus] = useState<{
+    supported: boolean;
+    pushSupported: boolean;
+    permission: NotificationPermission;
+    subscribed: boolean;
+    vapidConfigured: boolean;
+  }>({
+    supported: webNotificationService.isSupported(),
+    pushSupported: webNotificationService.isPushSupported(),
+    permission: webNotificationService.getPermission(),
+    subscribed: false,
+    vapidConfigured: Boolean(webNotificationService.getVapidPublicKey()),
+  });
+  const [updatingPush, setUpdatingPush] = useState(false);
+
+  const refreshPushStatus = async () => {
+    const status = await webNotificationService.getPushSubscriptionStatus();
+    setPushStatus(status);
+  };
+
+  useEffect(() => {
+    refreshPushStatus();
+  }, []);
+
+  const handleEnableBrowserNotifications = async () => {
+    setUpdatingPush(true);
+    try {
+      await webNotificationService.requestPermission();
+      await refreshPushStatus();
+    } finally {
+      setUpdatingPush(false);
+    }
+  };
+
+  const handleDisableWebPush = async () => {
+    setUpdatingPush(true);
+    try {
+      await webNotificationService.unsubscribeFromWebPush();
+      await refreshPushStatus();
+      toast.info('Web Push subscription disabled on this browser.');
+    } finally {
+      setUpdatingPush(false);
+    }
+  };
+
+  const handleTestNotification = async () => {
+    await notificationService.sendNotification({
+      title: 'KaizenQ Notifications Active',
+      desc: 'In-app and browser notifications are working properly.',
+      type: 'info',
+      recipientId: userId,
+      link: '/dashboard/settings',
+    });
+    toast.success('Test notification sent.');
+  };
 
   useEffect(() => {
     try {
@@ -314,6 +371,55 @@ export const SettingsPage: React.FC = () => {
               className="w-4 h-4 accent-indigo-600 cursor-pointer"
             />
           </label>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 dark:border-zinc-800 pt-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                Browser &amp; Web Push Notifications
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                {pushStatus.permission === 'denied'
+                  ? 'Blocked in browser settings — allow notifications for this site to enable.'
+                  : pushStatus.subscribed
+                  ? 'Active & subscribed for background Web Push alerts.'
+                  : pushStatus.permission === 'granted'
+                  ? 'Browser permission granted. Ready for instant alerts.'
+                  : 'Receive real-time alerts even when switching tabs.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {pushStatus.permission !== 'granted' || (pushStatus.pushSupported && pushStatus.vapidConfigured && !pushStatus.subscribed) ? (
+                <button
+                  type="button"
+                  onClick={handleEnableBrowserNotifications}
+                  disabled={updatingPush || pushStatus.permission === 'denied'}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {updatingPush ? 'Enabling...' : 'Enable Notifications'}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleTestNotification}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer"
+                  >
+                    Send Test
+                  </button>
+                  {pushStatus.subscribed && (
+                    <button
+                      type="button"
+                      onClick={handleDisableWebPush}
+                      disabled={updatingPush}
+                      className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      Disable Push
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* 3. Account & Security */}
@@ -329,12 +435,12 @@ export const SettingsPage: React.FC = () => {
             <div>
               <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Signed-in Email</p>
               <p className="text-xs text-slate-500 dark:text-zinc-400">
-                {email || 'Not available'} ({userProfile?.provider === 'google.com' ? 'Google Sign-In' : 'Email & Password'})
+                {email || 'Not available'} ({userProfile?.provider === 'github.com' ? 'GitHub Sign-In' : userProfile?.provider === 'google.com' ? 'Google Sign-In' : 'Email & Password'})
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              {userProfile?.provider !== 'google.com' && email && (
+              {userProfile?.provider !== 'github.com' && userProfile?.provider !== 'google.com' && email && (
                 <button
                   type="button"
                   onClick={handlePasswordReset}

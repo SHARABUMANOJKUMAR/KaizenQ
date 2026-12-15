@@ -3,6 +3,7 @@ name: firebase-hosting-basics
 description: >-
   Deploys and configures classic Firebase Hosting for static websites, single-page apps (SPAs), and microservices. Use when deploying static sites/SPAs, setting up custom domains, configuring firebase.json hosting settings (redirects, rewrites, headers, multi-site), or managing preview channels. Don't use for Firebase App Hosting (Next.js/SSR), Auth, Firestore queries/rules, Data Connect, or Crashlytics.
 metadata:
+  author: Google LLC
   category: Serverless
 ---
 
@@ -65,3 +66,9 @@ npx -y firebase-tools@latest emulators:start --only hosting
 ```
 
 This serves your app at `http://localhost:5000` by default.
+
+## References
+
+- **Firebase Hosting Official Documentation**
+  - **Documentation index (`llms.txt`)**: Use your web-fetching tooling to read [https://firebase.google.com/docs/hosting/llms.txt](https://firebase.google.com/docs/hosting/llms.txt).
+  - **Markdown versions of each page (`*.md`)**: Append `.md` to any documentation page URL to retrieve clean Markdown (for example, [https://firebase.google.com/docs/hosting/quickstart.md](https://firebase.google.com/docs/hosting/quickstart.md)).

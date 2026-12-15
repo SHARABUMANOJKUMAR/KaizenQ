@@ -67,7 +67,7 @@ const getCourseImage = (course: any): string => {
 
 const HERO_SMASH_TITLES = [
   'Engineering Mastery',
-  'Virtual Internships',
+  'Internships',
   'In-Browser Coding Labs',
   'Verified Credentials',
 ];
@@ -129,8 +129,8 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="space-y-8">
       <SEOHead
-        title="KaizenQ — Engineering Courses, Virtual Internships & Verified Certificates"
-        description="Learn core computer science, practice in browser labs, join mentored virtual internships, and earn verifiable credentials with KaizenQ by Shaivika IT Technologies."
+        title="KaizenQ — Engineering Courses, Internships & Verified Certificates"
+        description="Learn core computer science, practice in browser labs, join mentored internships, and earn verifiable credentials with KaizenQ by Shaivika IT Technologies."
       />
       <OrganizationSchema />
       <CoFounderSchema />
@@ -302,14 +302,14 @@ export const LandingPage: React.FC = () => {
           <li className="kq-provide-panel">
             <img
               src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&fm=webp&q=80"
-              alt="Virtual Internships"
+              alt="Internships"
               loading="lazy"
               className="kq-provide-panel-bg"
             />
             <Link to="/careers" className="kq-provide-panel-link">
               <div className="kq-provide-panel-title">
                 <h3 className="text-sm sm:text-base font-bold tracking-tight">
-                  Virtual Internships
+                  Internships
                 </h3>
                 <Briefcase className="w-5 h-5 shrink-0" />
               </div>
@@ -483,7 +483,7 @@ export const LandingPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <h3 className="text-base font-bold text-slate-950 dark:text-white">
-                Virtual Internship Programs
+                Internship Programs
               </h3>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">

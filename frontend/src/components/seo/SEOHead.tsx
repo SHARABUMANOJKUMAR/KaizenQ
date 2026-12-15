@@ -18,7 +18,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   canonicalUrl,
   ogImage = 'https://res.cloudinary.com/kggovcsf/image/upload/v1787058675/Kaizen_Q_Symbol_Logo1.png',
   ogType = 'website',
-  keywords = 'KaizenQ, Kaizen Q, Co-Founder of KaizenQ, Bhanu Prakash, Banu Prakash, Shaivika Groups, virtual internships, technology learning platform',
+  keywords = 'KaizenQ, Kaizen Q, Co-Founder of KaizenQ, Bhanu Prakash, Banu Prakash, Shaivika Groups, internships, technology learning platform',
   author = 'Bhanu Prakash — Co-Founder of KaizenQ',
   noindex = false,
 }) => {

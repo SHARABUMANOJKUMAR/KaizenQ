@@ -86,7 +86,7 @@ interface AuthContextType {
   isOAuthConfigured: boolean;
   signup: (name: string, email: string, password: string, role?: UserRole) => Promise<void>;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<UserProfile | null>;
-  signInWithGoogle: (role?: UserRole, localDetails?: { email?: string; name?: string }) => Promise<UserProfile | null>;
+  signInWithGithub: (role?: UserRole, localDetails?: { email?: string; name?: string }) => Promise<UserProfile | null>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   sendVerificationEmail: () => Promise<void>;
@@ -343,32 +343,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     throw new Error('Invalid email or password.');
   };
 
-  const signInWithGoogle = async (
-    role: UserRole = 'student',
-    localDetails?: { email?: string; name?: string }
+  const signInWithGithub = async (
+    _role: UserRole = 'student',
+    _localDetails?: { email?: string; name?: string }
   ): Promise<UserProfile | null> => {
-    if (supabase) {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: `${window.location.origin}/dashboard` },
-      });
-      if (error) throw error;
-      return userProfile;
+    if (!supabase) {
+      throw new Error(
+        'GitHub OAuth requires VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env with the GitHub provider enabled in Supabase.'
+      );
     }
 
-    const email = (localDetails?.email || 'learner@gmail.com').toLowerCase().trim();
-    const displayName = localDetails?.name?.trim() || email.split('@')[0];
-    const uid = `gg_${btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`;
-
-    const profile = buildProfile({
-      uid,
-      email,
-      name: displayName,
-      role: email.includes('admin') ? 'admin' : role,
-      provider: 'google.com',
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      options: { redirectTo: `${window.location.origin}/dashboard` },
     });
-    persistSession(profile, profileToAuthUser(profile), `local_gg_${uid}`);
-    return profile;
+    if (error) throw error;
+    return userProfile;
   };
 
   const logout = async (): Promise<void> => {
@@ -486,7 +476,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isOAuthConfigured: isSupabaseConfigured,
         signup,
         login,
-        signInWithGoogle,
+        signInWithGithub,
         logout,
         resetPassword,
         sendVerificationEmail,

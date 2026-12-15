@@ -255,7 +255,7 @@ export const Profile: React.FC = () => {
 
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 bg-slate-50 dark:bg-zinc-800/60 px-3 py-2 rounded-lg border border-slate-200/80 dark:border-zinc-700">
             <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>Sign-in: {userProfile?.provider === 'google.com' ? 'Google' : 'Email & Password'}</span>
+            <span>Sign-in: {userProfile?.provider === 'github.com' ? 'GitHub' : userProfile?.provider === 'google.com' ? 'Google' : 'Email & Password'}</span>
           </div>
         </div>
 

@@ -4,6 +4,7 @@ description: >-
   Manages Firebase Remote Config templates, feature flags, loading strategies, and SDKs (Android, iOS). Use when downloading/deploying remoteconfig JSON templates, managing version history/feature flags, setting in-app defaults, fetchAndActivate(), real-time listeners, or SDK setup. Don't use for Firebase Hosting, Auth, Firestore, Data Connect, Crashlytics, or App Hosting.
 compatibility: This skill is best used with the Firebase CLI, but does not require it. Firebase CLI can be accessed through `npx -y firebase-tools@latest`.
 metadata:
+  author: Google LLC
   category: ApplicationDevelopment
 ---
 
@@ -71,11 +72,6 @@ patterns (see
 Use the following commands to manage your Remote Config template and version
 history through the terminal:
 
-### Template Management via CLI
-
-Use the following commands to manage your Remote Config template and version
-history through the terminal:
-
 - **Get current template**: Save the remote template to a local JSON file for
   auditing or modification.
 
@@ -105,7 +101,7 @@ history through the terminal:
   ```
 
   - Deploy: Execute the partial deployment command
-    
+
     ```bash
     npx -y firebase-tools@latest deploy --only remoteconfig
     ```
@@ -126,3 +122,9 @@ responsive to user segments.
   them to the local UI/Logic.
 - **Template Management**: Use the Firebase CLI to version-control, get, and
   deploy your config JSON files.
+
+## References
+
+- **Firebase Remote Config Official Documentation**
+  - **Documentation index (`llms.txt`)**: Use your web-fetching tooling to read [https://firebase.google.com/docs/remote-config/llms.txt](https://firebase.google.com/docs/remote-config/llms.txt).
+  - **Markdown versions of each page (`*.md`)**: Append `.md` to any documentation page URL to retrieve clean Markdown (for example, [https://firebase.google.com/docs/remote-config/get-started.md](https://firebase.google.com/docs/remote-config/get-started.md)).
