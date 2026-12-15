@@ -22,10 +22,23 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
   const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   // Sign Up State
+  // Sign Up State (Step 1: Account, Step 2: Resume & Portfolio Profile)
+  const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [fullName, setFullName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [headline, setHeadline] = useState('');
+  const [college, setCollege] = useState('');
+  const [branch, setBranch] = useState('');
+  const [year, setYear] = useState('');
+  const [semester, setSemester] = useState('');
+  const [skillsInput, setSkillsInput] = useState('');
+  const [githubUrl, setGithubUrl] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [portfolioUrl, setPortfolioUrl] = useState('');
+  const [bio, setBio] = useState('');
   const role: UserRole = 'student';
   const [showSignupPassword, setShowSignupPassword] = useState(false);
 
@@ -89,7 +102,7 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
     }
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleNextSignupStep = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !signupEmail.trim() || !signupPassword) {
       toast.error('Please enter your name, email, and password.');
@@ -103,10 +116,37 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
       toast.error('Passwords do not match.');
       return;
     }
+    setSignupStep(2);
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fullName.trim() || !signupEmail.trim() || !signupPassword) {
+      toast.error('Please enter your name, email, and password.');
+      setSignupStep(1);
+      return;
+    }
+
+    const parsedSkills = skillsInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
 
     setIsSubmitting(true);
     try {
-      await signup(fullName.trim(), signupEmail.trim(), signupPassword, role);
+      await signup(fullName.trim(), signupEmail.trim(), signupPassword, role, {
+        phone: phone.trim() || undefined,
+        headline: headline.trim() || undefined,
+        college: college.trim() || undefined,
+        branch: branch.trim() || undefined,
+        year: year.trim() || undefined,
+        semester: semester.trim() || undefined,
+        skills: parsedSkills.length > 0 ? parsedSkills : undefined,
+        githubUrl: githubUrl.trim() || undefined,
+        linkedin: linkedinUrl.trim() || undefined,
+        portfolio: portfolioUrl.trim() || undefined,
+        bio: bio.trim() || undefined,
+      });
       toast.success('Account created successfully!');
       navigate('/dashboard', { replace: true });
     } catch (err: any) {
@@ -155,78 +195,191 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
           }`}
         >
           {/* Sign Up Form Panel */}
-          <div className="kq-auth-form-container kq-auth-sign-up bg-white dark:bg-slate-900">
-            <form onSubmit={handleRegister} className="h-full flex flex-col items-center justify-center px-6 sm:px-9 py-6 text-center space-y-2.5">
-              <h1 className="text-xl font-extrabold text-slate-950 dark:text-white">Create Account</h1>
-              {githubButton('signup')}
-              <span className="text-[11px] text-slate-400">or use your email for registration</span>
+          <div className="kq-auth-form-container kq-auth-sign-up bg-white dark:bg-slate-900 overflow-y-auto">
+            {signupStep === 1 ? (
+              <form onSubmit={handleNextSignupStep} className="min-h-full flex flex-col items-center justify-center px-6 sm:px-9 py-6 text-center space-y-2.5">
+                <h1 className="text-xl font-extrabold text-slate-950 dark:text-white">Create Account</h1>
+                {githubButton('signup')}
+                <span className="text-[11px] text-slate-400">Step 1 of 2 • Account credentials</span>
 
-              <div className="w-full relative">
-                <User className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <div className="w-full relative">
+                  <User className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Full Name"
+                    className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                </div>
+
+                <div className="w-full relative">
+                  <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="email"
+                    required
+                    value={signupEmail}
+                    onChange={(e) => setSignupEmail(e.target.value)}
+                    placeholder="Email"
+                    className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                </div>
+
+                <div className="w-full relative">
+                  <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type={showSignupPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    placeholder="Password (min 8 chars)"
+                    className="w-full h-9 pl-9 pr-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignupPassword((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    aria-label="Toggle password visibility"
+                  >
+                    {showSignupPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+
+                <div className="w-full relative">
+                  <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm Password"
+                    className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="mt-1 px-8 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider transition-transform active:scale-95 cursor-pointer"
+                >
+                  Next: Profile Details
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleRegister} className="min-h-full flex flex-col items-center justify-center px-6 sm:px-8 py-5 text-center space-y-2">
+                <h1 className="text-lg font-extrabold text-slate-950 dark:text-white">Resume &amp; Portfolio Profile</h1>
+                <span className="text-[11px] text-slate-400">Step 2 of 2 • Used for Resume &amp; Portfolio Builders</span>
+
+                <div className="w-full grid grid-cols-2 gap-2">
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Phone Number"
+                    className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                  <input
+                    type="text"
+                    value={headline}
+                    onChange={(e) => setHeadline(e.target.value)}
+                    placeholder="Headline (e.g. Full Stack Dev)"
+                    className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                </div>
+
                 <input
                   type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Full Name"
-                  className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  value={college}
+                  onChange={(e) => setCollege(e.target.value)}
+                  placeholder="College / University"
+                  className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
                 />
-              </div>
 
-              <div className="w-full relative">
-                <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <div className="w-full grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={branch}
+                    onChange={(e) => setBranch(e.target.value)}
+                    placeholder="Branch (CSE)"
+                    className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                  <input
+                    type="text"
+                    value={year}
+                    onChange={(e) => setYear(e.target.value)}
+                    placeholder="Year (3rd)"
+                    className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                  <input
+                    type="text"
+                    value={semester}
+                    onChange={(e) => setSemester(e.target.value)}
+                    placeholder="Sem (6th)"
+                    className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                </div>
+
                 <input
-                  type="email"
-                  required
-                  value={signupEmail}
-                  onChange={(e) => setSignupEmail(e.target.value)}
-                  placeholder="Email"
-                  className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  type="text"
+                  value={skillsInput}
+                  onChange={(e) => setSkillsInput(e.target.value)}
+                  placeholder="Skills (comma separated: React, Python, SQL)"
+                  className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
                 />
-              </div>
 
-              <div className="w-full relative">
-                <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <div className="w-full grid grid-cols-2 gap-2">
+                  <input
+                    type="url"
+                    value={githubUrl}
+                    onChange={(e) => setGithubUrl(e.target.value)}
+                    placeholder="GitHub URL"
+                    className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                  <input
+                    type="url"
+                    value={linkedinUrl}
+                    onChange={(e) => setLinkedinUrl(e.target.value)}
+                    placeholder="LinkedIn URL"
+                    className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  />
+                </div>
+
                 <input
-                  type={showSignupPassword ? 'text' : 'password'}
-                  required
-                  minLength={8}
-                  value={signupPassword}
-                  onChange={(e) => setSignupPassword(e.target.value)}
-                  placeholder="Password (min 8 chars)"
-                  className="w-full h-9 pl-9 pr-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                  type="url"
+                  value={portfolioUrl}
+                  onChange={(e) => setPortfolioUrl(e.target.value)}
+                  placeholder="Portfolio Website URL (optional)"
+                  className="w-full h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowSignupPassword((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  aria-label="Toggle password visibility"
-                >
-                  {showSignupPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                </button>
-              </div>
 
-              <div className="w-full relative">
-                <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm Password"
-                  className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden"
+                <textarea
+                  rows={2}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Short bio / career summary (optional)"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-xs text-slate-900 dark:text-white focus:outline-hidden resize-none"
                 />
-              </div>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="mt-1 px-9 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider transition-transform active:scale-95 cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
-              >
-                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Sign Up</span>
-              </button>
-            </form>
+                <div className="w-full flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSignupStep(1)}
+                    className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-7 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider transition-transform active:scale-95 cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
+                  >
+                    {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>Create Account</span>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           {/* Sign In Form Panel */}

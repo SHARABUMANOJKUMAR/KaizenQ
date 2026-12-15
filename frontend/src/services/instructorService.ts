@@ -1,4 +1,5 @@
-import { supabase } from '@/lib/supabase';
+import { collection, deleteDoc, doc, getDocs, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { db, firebaseAuth } from '@/lib/firebase';
 import { API_BASE_URL } from '@/config/api';
 import { webNotificationService } from './webNotificationService';
 import { notificationService } from './notificationService';
@@ -58,9 +59,8 @@ class InstructorService {
    */
   private async getFreshToken(): Promise<string> {
     try {
-      if (supabase) {
-        const { data } = await supabase.auth.getSession();
-        const freshToken = data?.session?.access_token;
+      if (firebaseAuth?.currentUser) {
+        const freshToken = await firebaseAuth.currentUser.getIdToken();
         if (freshToken) {
           localStorage.setItem('shaivika_auth_token', freshToken);
           localStorage.setItem('token', freshToken);
@@ -144,12 +144,11 @@ class InstructorService {
    * Used as an immediate data source before onSnapshot listeners warm up.
    */
   async fetchFromFirestoreDirectly(): Promise<InstructorUser[]> {
-    if (!supabase) return [];
+    if (!db) return [];
     try {
-      const { data } = await supabase.from('profiles').select('*').eq('role', 'instructor');
-      if (!Array.isArray(data)) return [];
-      return data
-        .map((row: any) => this.mapRowToInstructor(row))
+      const snap = await getDocs(query(collection(db, 'profiles'), where('role', '==', 'instructor')));
+      return snap.docs
+        .map((d) => this.mapRowToInstructor({ id: d.id, ...d.data() }))
         .filter((x): x is InstructorUser => x !== null);
     } catch {
       return [];
@@ -202,20 +201,23 @@ class InstructorService {
       if (instructors.length > 0) callback(instructors);
     });
 
-    if (!supabase) return () => {};
+    if (!db) return () => {};
 
-    const channel = supabase
-      .channel('instructors-profiles')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
-        this.fetchFromFirestoreDirectly().then((instructors) => {
+    try {
+      const q = query(collection(db, 'profiles'), where('role', '==', 'instructor'));
+      return onSnapshot(
+        q,
+        (snap) => {
+          const instructors = snap.docs
+            .map((d) => this.mapRowToInstructor({ id: d.id, ...d.data() }))
+            .filter((x): x is InstructorUser => x !== null);
           if (instructors.length > 0) callback(this.mergeWithLocal(instructors));
-        });
-      })
-      .subscribe();
-
-    return () => {
-      supabase?.removeChannel(channel);
-    };
+        },
+        () => {}
+      );
+    } catch {
+      return () => {};
+    }
   }
 
   /**
@@ -257,16 +259,22 @@ class InstructorService {
     const updated = [newInstructor, ...current];
     this.saveLocalInstructors(updated);
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase.from('profiles').upsert({
-          id: newInstructor.id,
-          email: newInstructor.email,
-          full_name: newInstructor.name,
-          role: 'instructor',
-          status: 'approved',
-          updated_at: new Date().toISOString(),
-        });
+        await setDoc(
+          doc(db, 'profiles', newInstructor.id),
+          {
+            id: newInstructor.id,
+            email: newInstructor.email,
+            fullName: newInstructor.name,
+            full_name: newInstructor.name,
+            role: 'instructor',
+            status: 'approved',
+            updatedAt: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { merge: true }
+        );
       } catch {}
     }
 
@@ -331,8 +339,8 @@ class InstructorService {
     );
     this.saveLocalInstructors(updatedLocal);
 
-    if (supabase) {
-      try { await supabase.from('profiles').update({ status: 'approved', updated_at: timestamp }).eq('id', id); } catch {}
+    if (db) {
+      try { await updateDoc(doc(db, 'profiles', id), { status: 'approved', updatedAt: timestamp, updated_at: timestamp }); } catch {}
     }
     const target = updatedLocal.find((inst) => inst.id === id);
     if (target?.email) {
@@ -369,8 +377,8 @@ class InstructorService {
     );
     this.saveLocalInstructors(updatedLocal);
 
-    if (supabase) {
-      try { await supabase.from('profiles').update({ status: 'rejected', updated_at: timestamp }).eq('id', id); } catch {}
+    if (db) {
+      try { await updateDoc(doc(db, 'profiles', id), { status: 'rejected', updatedAt: timestamp, updated_at: timestamp }); } catch {}
     }
   }
 
@@ -382,14 +390,16 @@ class InstructorService {
     const updated = current.map((i) => (i.id === instructor.id ? instructor : i));
     this.saveLocalInstructors(updated);
 
-    if (supabase && instructor.id) {
+    if (db && instructor.id) {
       try {
-        await supabase.from('profiles').update({
+        await updateDoc(doc(db, 'profiles', instructor.id), {
+          fullName: instructor.name,
           full_name: instructor.name,
           email: instructor.email,
           status: instructor.status,
+          updatedAt: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        }).eq('id', instructor.id);
+        });
       } catch {}
     }
 
@@ -422,8 +432,8 @@ class InstructorService {
     const updated = current.filter((i) => i.id !== id);
     this.saveLocalInstructors(updated);
 
-    if (supabase && id) {
-      try { await supabase.from('profiles').delete().eq('id', id); } catch {}
+    if (db && id) {
+      try { await deleteDoc(doc(db, 'profiles', id)); } catch {}
     }
   }
 }

@@ -1,5 +1,6 @@
+import { collection, doc, getDoc, getDocs, limit as fsLimit, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { API_BASE_URL } from '@/config/api';
-import { supabase } from '@/lib/supabase';
+import { db } from '@/lib/firebase';
 
 export interface CouponItem {
   id: string;
@@ -113,17 +114,14 @@ class CouponService {
       console.warn('[CouponService] Backend validateCoupon unavailable, checking Supabase:', err?.message);
     }
 
-    // Supabase public.coupons fallback validation
+    // Cloud Firestore coupons fallback validation
     try {
-      if (supabase) {
+      if (db) {
         const code = params.couponCode.trim().toUpperCase();
-        const { data: row, error } = await supabase
-          .from('coupons')
-          .select('*')
-          .ilike('code', code)
-          .maybeSingle();
+        const snap = await getDocs(query(collection(db, 'coupons'), where('code', '==', code), fsLimit(1)));
+        const row = snap.empty ? null : ({ id: snap.docs[0].id, ...snap.docs[0].data() } as any);
 
-        if (!error && row && row.is_active !== false && row.is_archived !== true) {
+        if (row && row.is_active !== false && row.is_archived !== true) {
           const coursePrice = Number(params.coursePrice ?? 0);
           if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) {
             return { success: false, valid: false, message: 'This coupon has expired' };
@@ -156,8 +154,8 @@ class CouponService {
           };
         }
       }
-    } catch (sbErr) {
-      console.warn('[CouponService] Supabase validateCoupon notice:', sbErr);
+    } catch (fsErr) {
+      console.warn('[CouponService] Firestore validateCoupon notice:', fsErr);
     }
 
     return {
@@ -220,27 +218,26 @@ class CouponService {
       }
     } catch {}
 
-    // Supabase public.coupons source
+    // Cloud Firestore coupons source
     try {
-      if (supabase) {
-        let q = supabase.from('coupons').select('*').order('created_at', { ascending: false });
+      if (db) {
+        const snap = await getDocs(query(collection(db, 'coupons'), orderBy('created_at', 'desc')));
+        let rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
         if (!params.includeArchived) {
-          q = q.or('is_archived.is.null,is_archived.eq.false');
+          rows = rows.filter((r) => r.is_archived !== true);
         }
         if (params.isActive !== undefined) {
-          q = q.eq('is_active', params.isActive);
+          rows = rows.filter((r) => r.is_active === params.isActive);
         }
         if (params.search) {
-          q = q.ilike('code', `%${params.search}%`);
+          const s = params.search.toLowerCase();
+          rows = rows.filter((r) => String(r.code || '').toLowerCase().includes(s));
         }
-        const { data: rows, error } = await q;
-        if (!error && Array.isArray(rows)) {
-          const mapped = rows.map((r) => this.mapDbCoupon(r));
-          return { success: true, data: mapped, count: mapped.length };
-        }
+        const mapped = rows.map((r) => this.mapDbCoupon(r));
+        return { success: true, data: mapped, count: mapped.length };
       }
     } catch (err: any) {
-      console.error('[CouponService] Supabase listCoupons error:', err);
+      console.error('[CouponService] Firestore listCoupons error:', err);
       return { success: false, data: [], count: 0, error: err?.message };
     }
     return { success: true, data: [], count: 0 };
@@ -282,18 +279,20 @@ class CouponService {
       });
       const data = await res.json();
       if (data?.success && data?.data) {
-        if (supabase) {
-          await supabase.from('coupons').upsert({ ...dbRow, id: data.data.id || dbRow.id }, { onConflict: 'code' });
+        if (db) {
+          const docId = data.data.id || dbRow.id || `cpn_${Date.now()}`;
+          await setDoc(doc(db, 'coupons', docId), { ...dbRow, id: docId }, { merge: true });
         }
         return data;
       }
     } catch {}
 
     try {
-      if (supabase) {
-        const { data: inserted, error } = await supabase.from('coupons').insert(dbRow).select('*').single();
-        if (error) return { success: false, error: error.message, message: error.message };
-        return { success: true, data: this.mapDbCoupon(inserted), message: 'Coupon created in Supabase' };
+      if (db) {
+        const docId = dbRow.id || `cpn_${Date.now()}`;
+        const row = { ...dbRow, id: docId, created_at: new Date().toISOString() };
+        await setDoc(doc(db, 'coupons', docId), row, { merge: true });
+        return { success: true, data: this.mapDbCoupon(row), message: 'Coupon created in Firestore' };
       }
     } catch (err: any) {
       return { success: false, error: err?.message, message: err?.message };
@@ -327,7 +326,7 @@ class CouponService {
     } catch {}
 
     try {
-      if (supabase) {
+      if (db) {
         const patch: Record<string, any> = { updated_at: new Date().toISOString() };
         if (payload.code !== undefined) patch.code = payload.code.trim().toUpperCase();
         if (payload.description !== undefined) patch.description = payload.description;
@@ -341,9 +340,10 @@ class CouponService {
         if (payload.endDate !== undefined) patch.expires_at = payload.endDate;
         if (payload.expectedRevision !== undefined) patch.version = payload.expectedRevision + 1;
 
-        const { data: updated, error } = await supabase.from('coupons').update(patch).eq('id', id).select('*').single();
-        if (error) return { success: false, error: error.message, message: error.message };
-        return { success: true, data: this.mapDbCoupon(updated) };
+        const ref = doc(db, 'coupons', id);
+        await setDoc(ref, patch, { merge: true });
+        const snap = await getDoc(ref);
+        return { success: true, data: this.mapDbCoupon({ id: snap.id, ...(snap.data() || patch) }) };
       }
     } catch (err: any) {
       return { success: false, error: err?.message, message: err?.message };
@@ -373,15 +373,11 @@ class CouponService {
     } catch {}
 
     try {
-      if (supabase) {
-        const { data: updated, error } = await supabase
-          .from('coupons')
-          .update({ is_active: isActive, active: isActive, updated_at: new Date().toISOString() })
-          .eq('id', id)
-          .select('*')
-          .single();
-        if (error) return { success: false, error: error.message };
-        return { success: true, data: this.mapDbCoupon(updated) };
+      if (db) {
+        const ref = doc(db, 'coupons', id);
+        await updateDoc(ref, { is_active: isActive, active: isActive, updated_at: new Date().toISOString() });
+        const snap = await getDoc(ref);
+        return { success: true, data: this.mapDbCoupon({ id: snap.id, ...(snap.data() || {}) }) };
       }
     } catch (err: any) {
       return { success: false, error: err?.message };
@@ -406,12 +402,13 @@ class CouponService {
     } catch {}
 
     try {
-      if (supabase) {
-        const { error } = await supabase
-          .from('coupons')
-          .update({ is_archived: true, is_active: false, active: false, updated_at: new Date().toISOString() })
-          .eq('id', id);
-        if (error) return { success: false, error: error.message };
+      if (db) {
+        await updateDoc(doc(db, 'coupons', id), {
+          is_archived: true,
+          is_active: false,
+          active: false,
+          updated_at: new Date().toISOString(),
+        });
         return { success: true };
       }
     } catch (err: any) {
@@ -440,28 +437,34 @@ class CouponService {
     } catch {}
 
     try {
-      if (supabase) {
-        const { data: coupon } = await supabase.from('coupons').select('code').eq('id', id).maybeSingle();
-        if (coupon?.code) {
-          const { data: rows } = await supabase
-            .from('payments')
-            .select('id, user_id, course_id, amount, created_at')
-            .eq('coupon_code', coupon.code)
-            .order('created_at', { ascending: false })
-            .limit(limit);
-          const usages: CouponUsageItem[] = (rows || []).map((r: any) => ({
-            id: r.id,
-            couponId: id,
-            couponCode: coupon.code,
-            courseId: r.course_id || '',
-            userId: r.user_id || '',
-            orderId: r.id,
-            paymentId: r.id,
-            originalPrice: Number(r.amount || 0),
-            discountAmount: 0,
-            finalPrice: Number(r.amount || 0),
-            usedAt: r.created_at || new Date().toISOString(),
-          }));
+      if (db) {
+        const cSnap = await getDoc(doc(db, 'coupons', id));
+        const couponCode = cSnap.exists() ? (cSnap.data() as any)?.code : undefined;
+        if (couponCode) {
+          const pSnap = await getDocs(
+            query(
+              collection(db, 'payments'),
+              where('coupon_code', '==', couponCode),
+              orderBy('created_at', 'desc'),
+              fsLimit(limit)
+            )
+          );
+          const usages: CouponUsageItem[] = pSnap.docs.map((d) => {
+            const r = d.data() as any;
+            return {
+              id: d.id,
+              couponId: id,
+              couponCode,
+              courseId: r.course_id || '',
+              userId: r.user_id || '',
+              orderId: d.id,
+              paymentId: d.id,
+              originalPrice: Number(r.amount || 0),
+              discountAmount: 0,
+              finalPrice: Number(r.amount || 0),
+              usedAt: r.created_at || new Date().toISOString(),
+            };
+          });
           return { success: true, data: usages };
         }
       }

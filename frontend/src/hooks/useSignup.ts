@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { doc, setDoc } from 'firebase/firestore';
 import { authService } from '@/services/authService';
 import { adminNotificationService } from '@/services/adminNotificationService';
-import { supabase } from '@/lib/supabase';
+import { db } from '@/lib/firebase';
 import type { StudentSignupFormData } from '@/types/auth';
 import type { StudentFirestoreDocument } from '@/types/student';
 
@@ -45,17 +46,27 @@ export const useSignup = () => {
         localStorage.setItem('shaivika_realtime_students_v3', JSON.stringify(arr));
       } catch {}
 
-      if (supabase) {
+      if (db) {
         try {
-          await supabase.from('profiles').upsert({
-            id: user.uid,
-            email: normalizedEmail,
-            full_name: fullName.trim(),
-            role: 'student',
-            status: 'Active',
-            github_url: githubUrl.trim(),
-            updated_at: now,
-          });
+          await setDoc(
+            doc(db, 'profiles', user.uid),
+            {
+              id: user.uid,
+              uid: user.uid,
+              email: normalizedEmail,
+              fullName: fullName.trim(),
+              full_name: fullName.trim(),
+              role: 'student',
+              status: 'Active',
+              githubUrl: githubUrl.trim(),
+              github_url: githubUrl.trim(),
+              linkedin: linkedinUrl ? linkedinUrl.trim() : '',
+              portfolio: portfolioUrl ? portfolioUrl.trim() : '',
+              createdAt: now,
+              updatedAt: now,
+            },
+            { merge: true }
+          );
         } catch {}
       }
 

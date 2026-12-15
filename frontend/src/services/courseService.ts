@@ -4,7 +4,9 @@ import { sanitizeJsonPayload } from '../utils/adminDataSanitizer';
 import { processCanonicalLessonContent } from '../utils/lessonNormalizer';
 export type { ICourse };
 import { API_BASE_URL } from '../config/api';
-import { supabase, STORAGE_BUCKETS, getBucketPublicUrl } from '../lib/supabase';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db, firebaseAuth, firebaseStorage } from '../lib/firebase';
 
 export const DEFAULT_COURSE_PRICES: Record<string, number> = {
   'c-programming-course-id': 199,
@@ -38,8 +40,12 @@ export const DEFAULT_COURSE_PRICES: Record<string, number> = {
 
 const fetchJsonCourseIndex = async (): Promise<ICourse[]> => {
   try {
-    const bucketUrl = getBucketPublicUrl(STORAGE_BUCKETS.COURSES_JSON, 'index.json');
-    const url = bucketUrl || '/courses-json/index.json';
+    let url = '/courses-json/index.json';
+    if (firebaseStorage) {
+      try {
+        url = await getDownloadURL(ref(firebaseStorage, 'courses-json/index.json'));
+      } catch {}
+    }
     const res = await fetch(url);
     if (res.ok) {
       const data = await res.json();
@@ -64,7 +70,12 @@ const fetchJsonCourseBySlug = async (idOrSlug: string): Promise<any | null> => {
     const resolvedSlug = matched?.slug || rawKey;
     const jsonUrlPath = (matched as any)?.jsonUrl || `/courses-json/${resolvedSlug}.json`;
     const fileName = jsonUrlPath.split('/').pop() || `${resolvedSlug}.json`;
-    const bucketUrl = getBucketPublicUrl(STORAGE_BUCKETS.COURSES_JSON, fileName);
+    let bucketUrl: string | null = null;
+    if (firebaseStorage) {
+      try {
+        bucketUrl = await getDownloadURL(ref(firebaseStorage, `courses-json/${fileName}`));
+      } catch {}
+    }
 
     const candidates = [
       bucketUrl,
@@ -1026,9 +1037,8 @@ const getAuthHeadersAsync = async (): Promise<Record<string, string>> => {
       localStorage.getItem('shaivika_auth_token') ||
       localStorage.getItem('token');
     try {
-      if (supabase) {
-        const { data } = await supabase.auth.getSession();
-        const fresh = data?.session?.access_token;
+      if (firebaseAuth?.currentUser) {
+        const fresh = await firebaseAuth.currentUser.getIdToken();
         if (fresh) {
           token = fresh;
           localStorage.setItem('shaivika_auth_token', fresh);
@@ -1278,11 +1288,15 @@ class CourseService {
       window.dispatchEvent(new CustomEvent('shaivika_xp_updated', { detail: { xp: updated, userId, points } }));
     }
 
-    // Sync to Supabase Leaderboard if configured
-    if (supabase && userId && userId !== 'default_student') {
+    // Sync to Firestore Leaderboard if configured
+    if (db && userId && userId !== 'default_student') {
       void (async () => {
         try {
-          await supabase.from('leaderboard').upsert({ id: userId, user_id: userId, xp: updated, updated_at: new Date().toISOString() });
+          await setDoc(
+            doc(db, 'leaderboard', userId),
+            { id: userId, user_id: userId, xp: updated, updated_at: new Date().toISOString() },
+            { merge: true }
+          );
         } catch {}
       })();
     }
@@ -1387,13 +1401,13 @@ class CourseService {
         console.warn('[CourseService] Backend API /courses request error:', err);
       }
 
-      // 2. Supabase table / bucket / static JSON catalog fallback when backend API is unreachable
+      // 2. Cloud Firestore / static JSON catalog fallback when backend API is unreachable
       let fallbackLoaded: ICourse[] = [];
       try {
-        if (supabase) {
-          const { data } = await supabase.from('courses').select('*').eq('is_deleted', false);
-          if (Array.isArray(data) && data.length > 0) {
-            fallbackLoaded = data.map((row: any) => this.normalizeCourseToICourse(row));
+        if (db) {
+          const snap = await getDocs(query(collection(db, 'courses'), where('is_deleted', '==', false)));
+          if (!snap.empty) {
+            fallbackLoaded = snap.docs.map((d) => this.normalizeCourseToICourse({ id: d.id, ...d.data() }));
           }
         }
       } catch {}
@@ -1516,92 +1530,100 @@ class CourseService {
   }
 
   public async syncCourseToSupabase(course: Partial<ICourse> & { id: string }, isDelete = false): Promise<void> {
-    if (!supabase) return;
+    return this.syncCourseToFirestore(course, isDelete);
+  }
+
+  public async syncCourseToFirestore(course: Partial<ICourse> & { id: string }, isDelete = false): Promise<void> {
+    if (!db && !firebaseStorage) return;
     const slug = course.slug || course.id;
     const isPublished = !isDelete && (course.status ? course.status === 'published' || (course.status as string) === 'Published' : true);
 
-    // 1. Sync to Supabase Postgres `public.courses`
-    try {
-      if (isDelete) {
-        await supabase
-          .from('courses')
-          .update({ is_deleted: true, published: false, updated_at: new Date().toISOString() })
-          .or(`id.eq.${course.id},slug.eq.${slug}`);
-      } else {
-        await supabase.from('courses').upsert(
-          {
-            id: course.id,
-            slug,
-            title: course.title || 'Untitled Course',
-            description: course.description || '',
-            short_description: course.shortDescription || '',
-            category: course.category || 'Development',
-            level: course.level || 'Beginner',
-            price: Number(course.price ?? 0),
-            original_price: (course as any).originalPrice ?? null,
-            duration: course.duration || '',
-            thumbnail: course.thumbnail || '',
-            instructor_name:
-              typeof course.instructor === 'string'
-                ? course.instructor
-                : course.instructor?.name || 'KaizenQ Faculty',
-            tags: Array.isArray(course.tags) ? course.tags : [],
-            modules: Array.isArray((course as any).modules)
-              ? (course as any).modules
-              : Array.isArray(course.syllabus)
-              ? course.syllabus
-              : [],
-            published: isPublished,
-            is_featured: Boolean(course.featured),
-            is_deleted: false,
-            enrolled_count: Number(course.enrollmentCount ?? 0),
-            rating: Number(course.rating ?? 4.8),
+    // 1. Sync to Cloud Firestore `courses`
+    if (db) {
+      try {
+        if (isDelete) {
+          await updateDoc(doc(db, 'courses', course.id), {
+            is_deleted: true,
+            published: false,
             updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'id' }
-        );
+          });
+        } else {
+          await setDoc(
+            doc(db, 'courses', course.id),
+            {
+              id: course.id,
+              slug,
+              title: course.title || 'Untitled Course',
+              description: course.description || '',
+              short_description: course.shortDescription || '',
+              category: course.category || 'Development',
+              level: course.level || 'Beginner',
+              price: Number(course.price ?? 0),
+              original_price: (course as any).originalPrice ?? null,
+              duration: course.duration || '',
+              thumbnail: course.thumbnail || '',
+              instructor_name:
+                typeof course.instructor === 'string'
+                  ? course.instructor
+                  : course.instructor?.name || 'KaizenQ Faculty',
+              tags: Array.isArray(course.tags) ? course.tags : [],
+              modules: Array.isArray((course as any).modules)
+                ? (course as any).modules
+                : Array.isArray(course.syllabus)
+                ? course.syllabus
+                : [],
+              published: isPublished,
+              is_featured: Boolean(course.featured),
+              is_deleted: false,
+              enrolled_count: Number(course.enrollmentCount ?? 0),
+              rating: Number(course.rating ?? 4.8),
+              updated_at: new Date().toISOString(),
+            },
+            { merge: true }
+          );
+        }
+      } catch (fsErr) {
+        console.warn('[CourseService] Firestore courses sync notice:', fsErr);
       }
-    } catch (sbErr) {
-      console.warn('[CourseService] Supabase public.courses sync notice:', sbErr);
     }
 
-    // 2. Sync to Supabase Storage `courses-json` bucket (`<slug>.json` + `index.json`)
-    try {
-      const currentCourses = this.getStoredCourses().filter((c) => !isDelete || (c.id !== course.id && c.slug !== slug));
-      const indexPayload = currentCourses.map((c) => ({
-        id: c.id,
-        slug: c.slug,
-        title: c.title,
-        shortDescription: c.shortDescription || '',
-        description: c.description || '',
-        category: c.category || 'Development',
-        level: c.level || 'Beginner',
-        price: c.price ?? 0,
-        originalPrice: (c as any).originalPrice,
-        duration: c.duration || '',
-        thumbnail: c.thumbnail || '',
-        instructor: c.instructor || 'KaizenQ Faculty',
-        status: c.status || 'published',
-        rating: c.rating ?? 4.8,
-        enrollmentCount: c.enrollmentCount ?? 0,
-        modulesCount: Array.isArray((c as any).modules) ? (c as any).modules.length : Array.isArray(c.syllabus) ? c.syllabus.length : 0,
-      }));
-      await supabase.storage
-        .from(STORAGE_BUCKETS.COURSES_JSON)
-        .upload('index.json', new Blob([JSON.stringify(indexPayload, null, 2)], { type: 'application/json' }), {
-          contentType: 'application/json',
-          upsert: true,
-        });
+    // 2. Sync to Firebase Storage `courses-json` (`<slug>.json` + `index.json`)
+    if (firebaseStorage) {
+      try {
+        const currentCourses = this.getStoredCourses().filter((c) => !isDelete || (c.id !== course.id && c.slug !== slug));
+        const indexPayload = currentCourses.map((c) => ({
+          id: c.id,
+          slug: c.slug,
+          title: c.title,
+          shortDescription: c.shortDescription || '',
+          description: c.description || '',
+          category: c.category || 'Development',
+          level: c.level || 'Beginner',
+          price: c.price ?? 0,
+          originalPrice: (c as any).originalPrice,
+          duration: c.duration || '',
+          thumbnail: c.thumbnail || '',
+          instructor: c.instructor || 'KaizenQ Faculty',
+          status: c.status || 'published',
+          rating: c.rating ?? 4.8,
+          enrollmentCount: c.enrollmentCount ?? 0,
+          modulesCount: Array.isArray((c as any).modules) ? (c as any).modules.length : Array.isArray(c.syllabus) ? c.syllabus.length : 0,
+        }));
+        await uploadBytes(
+          ref(firebaseStorage, 'courses-json/index.json'),
+          new Blob([JSON.stringify(indexPayload, null, 2)], { type: 'application/json' }),
+          { contentType: 'application/json' }
+        );
 
-      if (!isDelete) {
-        await supabase.storage
-          .from(STORAGE_BUCKETS.COURSES_JSON)
-          .upload(`${slug}.json`, new Blob([JSON.stringify(course, null, 2)], { type: 'application/json' }), {
-            contentType: 'application/json',
-            upsert: true,
-          });
-      }
-    } catch {}
+        if (!isDelete) {
+          await uploadBytes(
+            ref(firebaseStorage, `courses-json/${slug}.json`),
+            new Blob([JSON.stringify(course, null, 2)], { type: 'application/json' }),
+            { contentType: 'application/json' }
+          );
+        }
+      } catch {}
+    }
   }
 
   async createCourse(dto: CreateCourseDTO): Promise<ICourse> {
@@ -1891,25 +1913,28 @@ class CourseService {
       this.saveStoredCourses(courses);
     }
 
-    // Persist enrollment per-user in Supabase Postgres (`public.enrollments`)
+    // Persist enrollment per-user in Cloud Firestore (`enrollments`)
     try {
-      if (supabase && userId && userId !== 'default_student') {
-        await supabase.from('enrollments').upsert(
+      if (db && userId && userId !== 'default_student') {
+        const resolvedCourseId = target?.id || courseId;
+        await setDoc(
+          doc(db, 'enrollments', `${userId}_${resolvedCourseId}`),
           {
             user_id: userId,
             user_email: userMeta?.email?.toLowerCase() || null,
-            course_id: target?.id || courseId,
+            course_id: resolvedCourseId,
             course_slug: target?.slug || courseId,
             course_title: userMeta?.courseTitle || target?.title || 'KaizenQ Track',
             status: 'active',
             progress: 10,
+            enrolled_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           },
-          { onConflict: 'user_id,course_id' }
+          { merge: true }
         );
       }
-    } catch (sbEnrollErr) {
-      console.warn('[CourseService] Supabase enrollment sync notice:', sbEnrollErr);
+    } catch (fsEnrollErr) {
+      console.warn('[CourseService] Firestore enrollment sync notice:', fsEnrollErr);
     }
 
     // Trigger Email Notification for Course Enrollment
@@ -1962,15 +1987,13 @@ class CourseService {
     const recordMap = new Map<string, EnrollmentRecord>();
     (allEnrollments[userId] || []).forEach((r) => recordMap.set(r.courseId, r));
 
-    // Hydrate user's enrollments from Supabase Postgres (`public.enrollments`)
-    if (supabase && userId && userId !== 'default_student') {
+    // Hydrate user's enrollments from Cloud Firestore (`enrollments`)
+    if (db && userId && userId !== 'default_student') {
       try {
-        const { data } = await supabase
-          .from('enrollments')
-          .select('course_id, course_slug, progress, enrolled_at')
-          .eq('user_id', userId);
-        if (Array.isArray(data)) {
-          data.forEach((row: any) => {
+        const snap = await getDocs(query(collection(db, 'enrollments'), where('user_id', '==', userId)));
+        if (!snap.empty) {
+          snap.docs.forEach((d) => {
+            const row = d.data() as any;
             const cId = row.course_id || row.course_slug;
             if (cId) {
               recordMap.set(cId, {
@@ -2014,13 +2037,13 @@ class CourseService {
       this.saveStoredEnrollments(all);
     }
 
-    if (supabase && userId && userId !== 'default_student') {
+    if (db && userId && userId !== 'default_student') {
       try {
-        await supabase
-          .from('enrollments')
-          .update({ progress: clamped, updated_at: new Date().toISOString() })
-          .eq('user_id', userId)
-          .or(`course_id.eq.${courseId},course_slug.eq.${courseId}`);
+        await setDoc(
+          doc(db, 'enrollments', `${userId}_${courseId}`),
+          { user_id: userId, course_id: courseId, progress: clamped, updated_at: new Date().toISOString() },
+          { merge: true }
+        );
       } catch {}
     }
   }
@@ -2126,15 +2149,19 @@ class CourseService {
 
     localStorage.setItem(key, JSON.stringify(record));
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase.from('video_progress').upsert({
-          id: `${userId}_${courseId}_${lessonId}`,
-          user_id: userId,
-          course_id: courseId,
-          lesson_id: lessonId,
-          ...record,
-        });
+        await setDoc(
+          doc(db, 'video_progress', `${userId}_${courseId}_${lessonId}`),
+          {
+            id: `${userId}_${courseId}_${lessonId}`,
+            user_id: userId,
+            course_id: courseId,
+            lesson_id: lessonId,
+            ...record,
+          },
+          { merge: true }
+        );
       } catch {}
     }
   }
@@ -2148,14 +2175,11 @@ class CourseService {
       } catch (e) {}
     }
 
-    if (supabase) {
+    if (db) {
       try {
-        const { data } = await supabase
-          .from('video_progress')
-          .select('*')
-          .eq('id', `${userId}_${courseId}_${lessonId}`)
-          .maybeSingle();
-        if (data) {
+        const snap = await getDoc(doc(db, 'video_progress', `${userId}_${courseId}_${lessonId}`));
+        if (snap.exists()) {
+          const data = snap.data();
           localStorage.setItem(key, JSON.stringify(data));
           return data as IVideoProgress;
         }

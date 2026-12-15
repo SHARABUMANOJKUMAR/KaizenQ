@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { studentService, type StudentUser } from './studentService';
-import { supabase } from '@/lib/supabase';
+import { collection, doc, getDocs, limit, orderBy, query, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 // ================= TYPES & INTERFACES =================
 
@@ -277,8 +278,8 @@ export class XPService {
     const badgeService = new BadgeService();
     badgeService.checkAndAwardBadges(userId);
 
-    // Sync to Supabase leaderboard if configured
-    if (supabase && userId && userId !== 'default_student') {
+    // Sync to Firestore leaderboard if configured
+    if (db && userId && userId !== 'default_student') {
       void (async () => {
         try {
           let profileName = 'Student Scholar';
@@ -297,20 +298,24 @@ export class XPService {
           } catch {}
           const streakState = new AchievementService().getStreaks(userId);
           const badgeCount = badgeService.getEarnedBadges(userId).length;
-          await supabase.from('leaderboard').upsert({
-            id: userId,
-            user_id: userId,
-            name: profileName,
-            email: profileEmail,
-            avatar_url: profilePhoto || (profileGithub ? `https://github.com/${profileGithub}.png?size=200` : `https://ui-avatars.com/api/?name=${encodeURIComponent(profileName)}&background=0284c7&color=fff&bold=true`),
-            github_username: profileGithub,
-            xp: updatedXp,
-            streak: streakState.dailyStreak,
-            level: newLevel,
-            level_title: getLevelTitle(newLevel),
-            badges_count: badgeCount,
-            updated_at: new Date().toISOString(),
-          });
+          await setDoc(
+            doc(db, 'leaderboard', userId),
+            {
+              id: userId,
+              user_id: userId,
+              name: profileName,
+              email: profileEmail,
+              avatar_url: profilePhoto || (profileGithub ? `https://github.com/${profileGithub}.png?size=200` : `https://ui-avatars.com/api/?name=${encodeURIComponent(profileName)}&background=0284c7&color=fff&bold=true`),
+              github_username: profileGithub,
+              xp: updatedXp,
+              streak: streakState.dailyStreak,
+              level: newLevel,
+              level_title: getLevelTitle(newLevel),
+              badges_count: badgeCount,
+              updated_at: new Date().toISOString(),
+            },
+            { merge: true }
+          );
         } catch {}
       })();
     }
@@ -919,15 +924,14 @@ export class LeaderboardService {
   }
 
   async getLeaderboardAsync(filter: 'global' | 'course' | 'weekly' | 'monthly', userId = 'default_student'): Promise<LeaderboardEntry[]> {
-    if (supabase) {
+    if (db) {
       try {
-        const { data } = await supabase
-          .from('leaderboard')
-          .select('*')
-          .order('xp', { ascending: false })
-          .limit(50);
-        if (Array.isArray(data) && data.length > 0) {
-          const entries: LeaderboardEntry[] = data.map((row: any, idx: number) => {
+        const snap = await getDocs(
+          query(collection(db, 'leaderboard'), orderBy('xp', 'desc'), limit(50))
+        );
+        if (!snap.empty) {
+          const entries: LeaderboardEntry[] = snap.docs.map((d, idx: number) => {
+            const row = d.data() as any;
             const rawXp = typeof row.xp === 'number' ? row.xp : 350;
             let effectiveXp = rawXp;
             if (filter === 'weekly') effectiveXp = Math.max(80, Math.round(rawXp * 0.35));
@@ -935,7 +939,7 @@ export class LeaderboardService {
             else if (filter === 'course') effectiveXp = Math.max(120, Math.round(rawXp * 0.55));
             const level = getLevelForXP(rawXp);
             return {
-              id: row.id,
+              id: d.id,
               name: row.name || 'Scholar',
               avatarUrl: row.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(row.name || 'Scholar')}&background=0284c7&color=fff&bold=true`,
               githubUsername: row.github_username,
@@ -950,7 +954,7 @@ export class LeaderboardService {
               levelTitle: row.level_title || getLevelTitle(level),
               rank: idx + 1,
               rankChange: 0,
-              isCurrentUser: row.id === userId || row.user_id === userId,
+              isCurrentUser: d.id === userId || row.user_id === userId,
             };
           });
           return entries;

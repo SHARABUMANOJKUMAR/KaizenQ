@@ -11,8 +11,9 @@ import {
   Search,
   Printer,
 } from 'lucide-react';
+import { doc, getDoc } from 'firebase/firestore';
 import { API_BASE_URL } from '@/config/api';
-import { supabase } from '@/lib/supabase';
+import { db } from '@/lib/firebase';
 import { AnimatedFeedbackCard } from '@/components/common/AnimatedFeedbackCard';
 
 export interface VerifiedCertificate {
@@ -68,22 +69,20 @@ export const VerifyCertificate: React.FC = () => {
           }
         } catch {}
 
-        // 2. Check Supabase certificates table if configured
-        if (supabase) {
+        // 2. Check Firestore certificates collection if configured
+        if (db) {
           try {
-            const { data } = await supabase
-              .from('certificates')
-              .select('*')
-              .eq('verification_id', certId)
-              .maybeSingle();
-            if (data) {
+            const snap = await getDoc(doc(db, 'certificates', certId));
+            if (snap.exists()) {
+              const data = snap.data() as any;
+              const issuedAt = data.issuedAt || data.issued_at;
               setCertificate({
-                certificateId: data.verification_id || data.id,
-                verificationId: data.verification_id || data.id,
-                studentName: data.student_name,
-                courseTitle: data.course_title,
-                instructorName: 'KaizenQ Academic Board',
-                issueDate: data.issued_at ? new Date(data.issued_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '',
+                certificateId: data.verificationId || data.verification_id || snap.id,
+                verificationId: data.verificationId || data.verification_id || snap.id,
+                studentName: data.studentName || data.student_name,
+                courseTitle: data.courseTitle || data.course_title,
+                instructorName: data.instructorName || 'KaizenQ Academic Board',
+                issueDate: issuedAt ? new Date(issuedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '',
                 status: 'VALID',
               });
               return;

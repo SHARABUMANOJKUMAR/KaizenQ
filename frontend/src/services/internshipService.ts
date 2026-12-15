@@ -1,5 +1,7 @@
 import { apiClient, type ApiResponse } from './apiClient';
-import { supabase, STORAGE_BUCKETS, getBucketPublicUrl } from '@/lib/supabase';
+import { collection, deleteDoc, doc, getDoc, getDocs, limit as fsLimit, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { db, firebaseAuth, firebaseStorage } from '@/lib/firebase';
 import { DEFAULT_CAREER_OPENINGS } from './careersService';
 
 const LOCAL_STORAGE_OPPORTUNITIES_KEY = 'kaizenq_custom_opportunities';
@@ -88,18 +90,13 @@ function writeLocalArray<T>(key: string, items: T[]) {
 
 async function getCurrentAuthIdentity(): Promise<{ uid?: string; email?: string; name?: string }> {
   try {
-    if (supabase) {
-      const { data } = await supabase.auth.getUser();
-      if (data?.user) {
-        return {
-          uid: data.user.id,
-          email: (data.user.email || '').toLowerCase(),
-          name:
-            data.user.user_metadata?.full_name ||
-            data.user.user_metadata?.name ||
-            data.user.email?.split('@')[0],
-        };
-      }
+    if (firebaseAuth?.currentUser) {
+      const fbUser = firebaseAuth.currentUser;
+      return {
+        uid: fbUser.uid,
+        email: (fbUser.email || '').toLowerCase(),
+        name: fbUser.displayName || fbUser.email?.split('@')[0],
+      };
     }
   } catch {}
   try {
@@ -281,14 +278,13 @@ function mapDbToEnrollment(row: any): InternshipEnrollment {
 }
 
 async function syncInternshipsJsonBucket(list: Internship[]) {
-  if (!supabase) return;
+  if (!firebaseStorage) return;
   try {
     const clean = list.filter((i) => i.status !== 'DELETED' && !(i as any).isDeleted);
     const payload = JSON.stringify(clean, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
-    await supabase.storage.from(STORAGE_BUCKETS.COURSES_JSON).upload('internships.json', blob, {
+    await uploadBytes(ref(firebaseStorage, 'courses-json/internships.json'), blob, {
       contentType: 'application/json',
-      upsert: true,
     });
   } catch {}
 }
@@ -496,20 +492,22 @@ export const internshipService = {
       if (!deletedIds.has(o.id)) map.set(o.id, o);
     });
 
-    // 1. Storage JSON bucket (`courses-json/internships.json`) fallback
+    // 1. Firebase Storage JSON fallback (`courses-json/internships.json`)
     try {
-      const url = getBucketPublicUrl(STORAGE_BUCKETS.COURSES_JSON, 'internships.json');
-      if (url) {
-        const res = await fetch(`${url}?t=${Date.now()}`);
-        if (res.ok) {
-          const items = await res.json();
-          if (Array.isArray(items)) {
-            items.forEach((raw) => {
-              const item = mapDbToInternship(raw);
-              if (!deletedIds.has(item.id) && (item.status === 'PUBLISHED' || item.status === 'OPEN')) {
-                map.set(item.id, item);
-              }
-            });
+      if (firebaseStorage) {
+        const url = await getDownloadURL(ref(firebaseStorage, 'courses-json/internships.json'));
+        if (url) {
+          const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`);
+          if (res.ok) {
+            const items = await res.json();
+            if (Array.isArray(items)) {
+              items.forEach((raw) => {
+                const item = mapDbToInternship(raw);
+                if (!deletedIds.has(item.id) && (item.status === 'PUBLISHED' || item.status === 'OPEN')) {
+                  map.set(item.id, item);
+                }
+              });
+            }
           }
         }
       }
@@ -525,20 +523,18 @@ export const internshipService = {
       }
     } catch {}
 
-    // 3. Authoritative Supabase Postgres table (`public.internships`)
+    // 3. Authoritative Cloud Firestore collection (`internships`)
     try {
-      if (supabase) {
-        const { data } = await supabase.from('internships').select('*').order('created_at', { ascending: false });
-        if (Array.isArray(data)) {
-          data.forEach((row: any) => {
-            const mapped = mapDbToInternship(row);
-            if (!deletedIds.has(mapped.id) && (mapped.status === 'PUBLISHED' || mapped.status === 'OPEN')) {
-              map.set(mapped.id, mapped);
-            } else if (mapped.status === 'DRAFT' || mapped.status === 'ARCHIVED') {
-              map.delete(mapped.id);
-            }
-          });
-        }
+      if (db) {
+        const snap = await getDocs(query(collection(db, 'internships'), orderBy('created_at', 'desc')));
+        snap.docs.forEach((d) => {
+          const mapped = mapDbToInternship({ id: d.id, ...d.data() });
+          if (!deletedIds.has(mapped.id) && (mapped.status === 'PUBLISHED' || mapped.status === 'OPEN')) {
+            map.set(mapped.id, mapped);
+          } else if (mapped.status === 'DRAFT' || mapped.status === 'ARCHIVED') {
+            map.delete(mapped.id);
+          }
+        });
       }
     } catch {}
 
@@ -592,15 +588,17 @@ export const internshipService = {
       }
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        const { data } = await supabase
-          .from('internships')
-          .select('*')
-          .or(`id.eq.${slugOrId},slug.eq.${slugOrId}`)
-          .maybeSingle();
-        if (data) {
-          const item = mapDbToInternship(data);
+        const directSnap = await getDoc(doc(db, 'internships', slugOrId));
+        if (directSnap.exists()) {
+          const item = mapDbToInternship({ id: directSnap.id, ...directSnap.data() });
+          return { ...item, tasks: [] };
+        }
+        const slugSnap = await getDocs(query(collection(db, 'internships'), where('slug', '==', slugOrId), fsLimit(1)));
+        if (!slugSnap.empty) {
+          const d = slugSnap.docs[0];
+          const item = mapDbToInternship({ id: d.id, ...d.data() });
           return { ...item, tasks: [] };
         }
       } catch {}
@@ -655,8 +653,8 @@ export const internshipService = {
       }
     } catch {}
 
-    // Persist to Supabase Postgres (`public.internship_applications`)
-    if (supabase) {
+    // Persist to Cloud Firestore (`internship_applications`)
+    if (db) {
       try {
         const dbPayload = {
           id: newApp.id,
@@ -680,9 +678,9 @@ export const internshipService = {
           reference_number: newApp.referenceNumber,
           applied_at: newApp.appliedAt,
         };
-        await supabase.from('internship_applications').upsert(dbPayload, { onConflict: 'id' });
-      } catch (sbErr) {
-        console.warn('[InternshipService] Supabase application save notice:', sbErr);
+        await setDoc(doc(db, 'internship_applications', newApp.id), dbPayload, { merge: true });
+      } catch (fsErr) {
+        console.warn('[InternshipService] Firestore application save notice:', fsErr);
       }
     }
 
@@ -699,17 +697,14 @@ export const internshipService = {
       await apiClient.post(`/careers/applications/${applicationId}/withdraw`, { reason });
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase
-          .from('internship_applications')
-          .update({
-            status: 'WITHDRAWN',
-            withdrawn_at: new Date().toISOString(),
-            withdrawal_reason: reason || null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', applicationId);
+        await updateDoc(doc(db, 'internship_applications', applicationId), {
+          status: 'WITHDRAWN',
+          withdrawn_at: new Date().toISOString(),
+          withdrawal_reason: reason || null,
+          updated_at: new Date().toISOString(),
+        });
       } catch {}
     }
 
@@ -734,20 +729,16 @@ export const internshipService = {
       }
     } catch {}
 
-    if (supabase && (auth.uid || auth.email)) {
+    if (db && (auth.uid || auth.email)) {
       try {
-        let q = supabase.from('internship_applications').select('*').order('applied_at', { ascending: false });
-        if (auth.uid && auth.email) {
-          q = q.or(`user_id.eq.${auth.uid},student_email.ilike.${auth.email}`);
-        } else if (auth.uid) {
-          q = q.eq('user_id', auth.uid);
-        } else if (auth.email) {
-          q = q.ilike('student_email', auth.email);
-        }
-        const { data } = await q;
-        if (Array.isArray(data)) {
-          data.forEach((row) => map.set(row.id, mapDbToApplication(row)));
-        }
+        const snap = await getDocs(query(collection(db, 'internship_applications'), orderBy('applied_at', 'desc')));
+        snap.docs.forEach((d) => {
+          const row = { id: d.id, ...(d.data() as any) };
+          const matches =
+            (auth.uid && row.user_id === auth.uid) ||
+            (auth.email && String(row.student_email || '').toLowerCase() === auth.email.toLowerCase());
+          if (matches) map.set(row.id, mapDbToApplication(row));
+        });
       } catch {}
     }
 
@@ -777,20 +768,16 @@ export const internshipService = {
       }
     } catch {}
 
-    if (supabase && (auth.uid || auth.email)) {
+    if (db && (auth.uid || auth.email)) {
       try {
-        let q = supabase.from('internship_enrollments').select('*').order('created_at', { ascending: false });
-        if (auth.uid && auth.email) {
-          q = q.or(`user_id.eq.${auth.uid},student_email.ilike.${auth.email}`);
-        } else if (auth.uid) {
-          q = q.eq('user_id', auth.uid);
-        } else if (auth.email) {
-          q = q.ilike('student_email', auth.email);
-        }
-        const { data } = await q;
-        if (Array.isArray(data)) {
-          data.forEach((row) => map.set(row.id, mapDbToEnrollment(row)));
-        }
+        const snap = await getDocs(query(collection(db, 'internship_enrollments'), orderBy('created_at', 'desc')));
+        snap.docs.forEach((d) => {
+          const row = { id: d.id, ...(d.data() as any) };
+          const matches =
+            (auth.uid && row.user_id === auth.uid) ||
+            (auth.email && String(row.student_email || '').toLowerCase() === auth.email.toLowerCase());
+          if (matches) map.set(row.id, mapDbToEnrollment(row));
+        });
       } catch {}
     }
 
@@ -816,13 +803,11 @@ export const internshipService = {
     let updatedTasks: EnrollmentTaskSubmission[] = [];
     let progressPct = 0;
 
-    if (supabase) {
+    if (db) {
       try {
-        const { data: row } = await supabase
-          .from('internship_enrollments')
-          .select('*')
-          .eq('id', payload.enrollmentId)
-          .maybeSingle();
+        const enrRef = doc(db, 'internship_enrollments', payload.enrollmentId);
+        const enrSnap = await getDoc(enrRef);
+        const row = enrSnap.exists() ? (enrSnap.data() as any) : null;
         if (row && Array.isArray(row.tasks)) {
           updatedTasks = row.tasks.map((t: EnrollmentTaskSubmission) =>
             t.taskId === taskId
@@ -838,14 +823,11 @@ export const internshipService = {
           );
           const doneCount = updatedTasks.filter((t) => t.submissionStatus !== 'PENDING').length;
           progressPct = updatedTasks.length ? Math.round((doneCount / updatedTasks.length) * 100) : 0;
-          await supabase
-            .from('internship_enrollments')
-            .update({
-              tasks: updatedTasks,
-              progress_percentage: progressPct,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', payload.enrollmentId);
+          await updateDoc(enrRef, {
+            tasks: updatedTasks,
+            progress_percentage: progressPct,
+            updated_at: new Date().toISOString(),
+          });
         }
       } catch {}
     }
@@ -884,37 +866,33 @@ export const internshipService = {
       }
     } catch {}
 
-    if (supabase && (auth.uid || auth.email)) {
+    if (db && (auth.uid || auth.email)) {
       try {
-        let q = supabase.from('certificates').select('*').order('issue_date', { ascending: false });
-        if (auth.uid && auth.email) {
-          q = q.or(`user_id.eq.${auth.uid},student_email.ilike.${auth.email}`);
-        } else if (auth.uid) {
-          q = q.eq('user_id', auth.uid);
-        } else if (auth.email) {
-          q = q.ilike('student_email', auth.email);
-        }
-        const { data } = await q;
-        if (Array.isArray(data)) {
-          data.forEach((row: any) => {
-            map.set(row.id, {
-              id: row.id,
-              enrollmentId: row.course_id || row.id,
-              userId: row.user_id || '',
-              certificateNumber: row.certificate_code,
-              studentName: row.student_name,
-              internshipTitle: row.course_title,
-              domain: 'KaizenQ Credential',
-              duration: 'Verified Track',
-              issueDate: row.issue_date,
-              verificationHash: row.certificate_code,
-              verificationUrl: `${window.location.origin}/verify-certificate/${row.certificate_code}`,
-              pdfUrl: row.pdf_url,
-              status: row.verified === false ? 'REVOKED' : 'VALID',
-              createdAt: row.issue_date,
-            });
+        const snap = await getDocs(collection(db, 'certificates'));
+        snap.docs.forEach((d) => {
+          const row = { id: d.id, ...(d.data() as any) };
+          const matches =
+            (auth.uid && row.user_id === auth.uid) ||
+            (auth.email && String(row.student_email || '').toLowerCase() === auth.email.toLowerCase());
+          if (!matches) return;
+          const certCode = row.certificate_code || row.verification_id || d.id;
+          map.set(d.id, {
+            id: d.id,
+            enrollmentId: row.course_id || d.id,
+            userId: row.user_id || '',
+            certificateNumber: certCode,
+            studentName: row.student_name,
+            internshipTitle: row.course_title,
+            domain: 'KaizenQ Credential',
+            duration: 'Verified Track',
+            issueDate: row.issue_date || row.issued_at,
+            verificationHash: certCode,
+            verificationUrl: `${window.location.origin}/verify-certificate/${certCode}`,
+            pdfUrl: row.pdf_url,
+            status: row.verified === false ? 'REVOKED' : 'VALID',
+            createdAt: row.issue_date || row.issued_at,
           });
-        }
+        });
       } catch {}
     }
 
@@ -931,23 +909,20 @@ export const internshipService = {
       if (res.data?.data) return res.data.data;
     } catch {}
 
-    if (supabase) {
-      const { data } = await supabase
-        .from('certificates')
-        .select('*')
-        .eq('certificate_code', certificateNumber)
-        .maybeSingle();
+    if (db) {
+      const snap = await getDoc(doc(db, 'certificates', certificateNumber));
+      const data = snap.exists() ? ({ id: snap.id, ...(snap.data() as any) }) : null;
       if (data) {
         return {
           id: data.id,
           enrollmentId: data.course_id || data.id,
           userId: data.user_id || '',
-          certificateNumber: data.certificate_code,
+          certificateNumber: data.certificate_code || data.verification_id || data.id,
           studentName: data.student_name,
           internshipTitle: data.course_title,
           domain: 'KaizenQ Verified',
           duration: 'Verified',
-          issueDate: data.issue_date,
+          issueDate: data.issue_date || data.issued_at,
           verificationHash: data.certificate_code,
           verificationUrl: `${window.location.origin}/verify-certificate/${data.certificate_code}`,
           status: data.verified === false ? 'REVOKED' : 'VALID',
@@ -979,16 +954,14 @@ export const internshipService = {
     } catch {}
 
     try {
-      if (supabase) {
-        const { data } = await supabase.from('internships').select('*').order('created_at', { ascending: false });
-        if (Array.isArray(data)) {
-          data.forEach((d: any) => {
-            const mapped = mapDbToInternship(d);
-            if (!deletedIds.has(mapped.id) && mapped.status !== 'DELETED') {
-              map.set(mapped.id, mapped);
-            }
-          });
-        }
+      if (db) {
+        const snap = await getDocs(query(collection(db, 'internships'), orderBy('created_at', 'desc')));
+        snap.docs.forEach((docSnap) => {
+          const mapped = mapDbToInternship({ id: docSnap.id, ...docSnap.data() });
+          if (!deletedIds.has(mapped.id) && mapped.status !== 'DELETED') {
+            map.set(mapped.id, mapped);
+          }
+        });
       }
     } catch {}
 
@@ -1017,11 +990,11 @@ export const internshipService = {
       }
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        const { data } = await supabase.from('internships').select('*').eq('id', id).maybeSingle();
-        if (data && !deletedIds.has(data.id)) {
-          return mapDbToInternship(data);
+        const snap = await getDoc(doc(db, 'internships', id));
+        if (snap.exists() && !deletedIds.has(snap.id)) {
+          return mapDbToInternship({ id: snap.id, ...snap.data() });
         }
       } catch {}
     }
@@ -1080,11 +1053,11 @@ export const internshipService = {
       }
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase.from('internships').upsert(mapInternshipToDb(newItem), { onConflict: 'id' });
+        await setDoc(doc(db, 'internships', newItem.id), mapInternshipToDb(newItem), { merge: true });
       } catch (err) {
-        console.warn('[InternshipService] Supabase create internship notice:', err);
+        console.warn('[InternshipService] Firestore create internship notice:', err);
       }
     }
 
@@ -1112,11 +1085,11 @@ export const internshipService = {
       await apiClient.put<ApiResponse<Internship>>(`/admin/careers/opportunities/${id}`, updatedItem);
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase.from('internships').upsert(mapInternshipToDb(updatedItem), { onConflict: 'id' });
+        await setDoc(doc(db, 'internships', updatedItem.id), mapInternshipToDb(updatedItem), { merge: true });
       } catch (err) {
-        console.warn('[InternshipService] Supabase update internship notice:', err);
+        console.warn('[InternshipService] Firestore update internship notice:', err);
       }
     }
 
@@ -1137,9 +1110,9 @@ export const internshipService = {
       await apiClient.delete(`/admin/careers/opportunities/${id}`);
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase.from('internships').delete().eq('id', id);
+        await deleteDoc(doc(db, 'internships', id));
       } catch {}
     }
 
@@ -1190,15 +1163,10 @@ export const internshipService = {
       }
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        const { data } = await supabase
-          .from('internship_applications')
-          .select('*')
-          .order('applied_at', { ascending: false });
-        if (Array.isArray(data)) {
-          data.forEach((row) => map.set(row.id, mapDbToApplication(row)));
-        }
+        const snap = await getDocs(query(collection(db, 'internship_applications'), orderBy('applied_at', 'desc')));
+        snap.docs.forEach((d) => map.set(d.id, mapDbToApplication({ id: d.id, ...d.data() })));
       } catch {}
     }
 
@@ -1243,16 +1211,13 @@ export const internshipService = {
       });
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase
-          .from('internship_applications')
-          .update({
-            status,
-            ...(adminNotes !== undefined ? { admin_notes: adminNotes } : {}),
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', id);
+        await updateDoc(doc(db, 'internship_applications', id), {
+          status,
+          ...(adminNotes !== undefined ? { admin_notes: adminNotes } : {}),
+          updated_at: new Date().toISOString(),
+        });
       } catch {}
     }
 
@@ -1274,7 +1239,7 @@ export const internshipService = {
       return res.data.data || { syncedCount: 0, message: 'Synchronized applications successfully.' };
     } catch {
       const apps = await this.adminGetApplications({ size: 200 });
-      return { syncedCount: apps.totalElements, message: `Loaded ${apps.totalElements} Supabase records.` };
+      return { syncedCount: apps.totalElements, message: `Loaded ${apps.totalElements} Firestore records.` };
     }
   },
 
@@ -1294,16 +1259,13 @@ export const internshipService = {
       if (res.data?.data) return res.data.data;
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase
-          .from('internship_applications')
-          .update({
-            status: 'INTERVIEW_SCHEDULED',
-            interview: interviewObj,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', id);
+        await updateDoc(doc(db, 'internship_applications', id), {
+          status: 'INTERVIEW_SCHEDULED',
+          interview: interviewObj,
+          updated_at: new Date().toISOString(),
+        });
       } catch {}
     }
 
@@ -1342,20 +1304,17 @@ export const internshipService = {
       createdAt: new Date().toISOString(),
     };
 
-    if (supabase) {
+    if (db) {
       try {
-        // Check if enrollment already exists for this application or student + internship
-        const { data: existingEnr } = await supabase
-          .from('internship_enrollments')
-          .select('*')
-          .eq('application_id', applicationId)
-          .maybeSingle();
-
-        if (existingEnr) {
-          return mapDbToEnrollment(existingEnr);
+        const existingSnap = await getDocs(
+          query(collection(db, 'internship_enrollments'), where('application_id', '==', applicationId), fsLimit(1))
+        );
+        if (!existingSnap.empty) {
+          const d = existingSnap.docs[0];
+          return mapDbToEnrollment({ id: d.id, ...d.data() });
         }
 
-        await supabase.from('internship_enrollments').upsert({
+        await setDoc(doc(db, 'internship_enrollments', newEnrollment.id), {
           id: newEnrollment.id,
           application_id: applicationId,
           internship_id: newEnrollment.internshipId,
@@ -1369,14 +1328,15 @@ export const internshipService = {
           status: 'ACTIVE',
           progress_percentage: 0,
           tasks,
+          created_at: new Date().toISOString(),
         });
 
-        await supabase
-          .from('internship_applications')
-          .update({ status: 'SELECTED', updated_at: new Date().toISOString() })
-          .eq('id', applicationId);
+        await updateDoc(doc(db, 'internship_applications', applicationId), {
+          status: 'SELECTED',
+          updated_at: new Date().toISOString(),
+        });
       } catch (err) {
-        console.warn('[InternshipService] Supabase enroll student notice:', err);
+        console.warn('[InternshipService] Firestore enroll student notice:', err);
       }
     }
 
@@ -1402,32 +1362,33 @@ export const internshipService = {
     } catch {}
 
     const certCode = `KZN-INT-${Date.now().toString(36).toUpperCase()}`;
-    if (supabase) {
+    if (db) {
       try {
-        const { data: row } = await supabase
-          .from('internship_enrollments')
-          .update({
-            status: 'COMPLETED',
-            progress_percentage: 100,
-            certificate_id: certCode,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', enrollmentId)
-          .select('*')
-          .maybeSingle();
+        const enrRef = doc(db, 'internship_enrollments', enrollmentId);
+        await updateDoc(enrRef, {
+          status: 'COMPLETED',
+          progress_percentage: 100,
+          certificate_id: certCode,
+          updated_at: new Date().toISOString(),
+        });
+        const enrSnap = await getDoc(enrRef);
+        const row = enrSnap.exists() ? (enrSnap.data() as any) : null;
 
         if (row) {
-          await supabase.from('certificates').upsert(
+          await setDoc(
+            doc(db, 'certificates', certCode),
             {
               certificate_code: certCode,
+              verification_id: certCode,
               user_id: row.user_id || null,
               student_name: row.student_name || row.student_email?.split('@')[0] || 'Student',
               student_email: row.student_email,
               course_id: row.internship_id,
               course_title: row.internship_title,
               verified: true,
+              issue_date: new Date().toISOString(),
             },
-            { onConflict: 'certificate_code' }
+            { merge: true }
           );
         }
       } catch {}

@@ -1,6 +1,12 @@
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signOut,
+  updateProfile,
+} from 'firebase/auth';
 import { API_BASE_URL } from '@/config/api';
 import { apiClient } from '@/services/apiClient';
-import { supabase } from '@/lib/supabase';
+import { firebaseAuth } from '@/lib/firebase';
 
 export interface AuthUser {
   uid: string;
@@ -16,17 +22,30 @@ export interface AuthUser {
 const LOCAL_ACCOUNTS_KEY = 'kaizenq_local_accounts_v1';
 
 export const getFriendlyAuthErrorMessage = (error: any): string => {
+  const code = String(error?.code || '').toLowerCase();
   const msg = String(error?.message || '').toLowerCase();
-  if (msg.includes('already registered') || msg.includes('already exists')) {
+  if (code.includes('email-already-in-use') || msg.includes('already registered') || msg.includes('already exists')) {
     return 'An account with this email address already exists. Please login instead.';
   }
-  if (msg.includes('password') && msg.includes('least')) {
+  if (code.includes('weak-password') || (msg.includes('password') && msg.includes('least'))) {
     return 'Password is too weak. Please use a stronger password with at least 8 characters.';
   }
-  if (msg.includes('invalid login credentials') || msg.includes('invalid email')) {
+  if (
+    code.includes('invalid-credential') ||
+    code.includes('wrong-password') ||
+    code.includes('user-not-found') ||
+    msg.includes('invalid login credentials') ||
+    msg.includes('invalid email')
+  ) {
     return 'Invalid email or password. Please check your credentials and try again.';
   }
-  if (msg.includes('network') || msg.includes('fetch')) {
+  if (code.includes('account-exists-with-different-credential')) {
+    return 'An account already exists with the same email under a different sign-in method.';
+  }
+  if (code.includes('popup-closed-by-user')) {
+    return 'Sign-in popup was closed before completing authentication.';
+  }
+  if (code.includes('network-request-failed') || msg.includes('network') || msg.includes('fetch')) {
     return 'Network request failed. Please check your internet connection and try again.';
   }
   return error?.message || 'Authentication request failed. Please try again.';
@@ -67,28 +86,25 @@ export class AuthService {
     try {
       let authUser: AuthUser | null = null;
 
-      if (supabase) {
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password: pass,
-          options: {
-            data: { full_name: resolvedName, role: 'student' },
+      if (firebaseAuth) {
+        const cred = await createUserWithEmailAndPassword(firebaseAuth, cleanEmail, pass);
+        await updateProfile(cred.user, { displayName: resolvedName }).catch(() => {});
+        await sendEmailVerification(cred.user).catch(() => {});
+        const token = await cred.user.getIdToken().catch(() => '');
+        authUser = {
+          uid: cred.user.uid,
+          email: cred.user.email || cleanEmail,
+          displayName: resolvedName,
+          photoURL: cred.user.photoURL || null,
+          emailVerified: cred.user.emailVerified,
+          providerData: [{ providerId: 'password' }],
+          metadata: {
+            creationTime: cred.user.metadata?.creationTime,
+            lastSignInTime: cred.user.metadata?.lastSignInTime,
           },
-        });
-        if (error) throw error;
-        if (data.user) {
-          authUser = {
-            uid: data.user.id,
-            email: data.user.email || cleanEmail,
-            displayName: resolvedName,
-            photoURL: data.user.user_metadata?.avatar_url || null,
-            emailVerified: Boolean(data.user.email_confirmed_at),
-            providerData: [{ providerId: 'password' }],
-            metadata: { creationTime: data.user.created_at, lastSignInTime: data.user.last_sign_in_at },
-            getIdToken: async () => data.session?.access_token || localStorage.getItem('shaivika_auth_token') || '',
-          };
-        }
-        await supabase.auth.signOut().catch(() => {});
+          getIdToken: async () => token || localStorage.getItem('shaivika_auth_token') || '',
+        };
+        await signOut(firebaseAuth).catch(() => {});
       }
 
       if (!authUser) {
@@ -122,9 +138,9 @@ export class AuthService {
     const targetEmail = userEmail?.toLowerCase().trim();
     if (!targetEmail) return;
 
-    if (supabase) {
+    if (firebaseAuth?.currentUser) {
       try {
-        await supabase.auth.resend({ type: 'signup', email: targetEmail });
+        await sendEmailVerification(firebaseAuth.currentUser);
       } catch {}
     }
 
