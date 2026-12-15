@@ -1924,18 +1924,20 @@ html.dark .navbar-gooey .navbar__link span {
 .kaizenq-menu-bar {
   border-radius: 25px;
   height: fit-content;
-  background-color: rgba(15, 23, 42, 0.8);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.12);
   align-items: center;
   padding: 4px 10px;
   margin: 0;
 }
 
 html.dark .kaizenq-menu-bar {
-  background-color: rgba(0, 0, 0, 0.45);
-  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(15, 23, 42, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.55);
 }
 
 .kaizenq-menu-bar li {
@@ -1952,11 +1954,15 @@ html.dark .kaizenq-menu-bar {
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  color: #ffffff;
+  color: #0f172a;
   font-weight: 700;
   font-size: 12.5px;
   text-decoration: none;
   transition: color 0.2s ease;
+}
+
+html.dark .kaizenq-menu-bar li a {
+  color: #f8fafc;
 }
 
 .kaizenq-menu-bar li::before {
@@ -1973,13 +1979,25 @@ html.dark .kaizenq-menu-bar {
 
 .kaizenq-menu-bar li:hover::before,
 .kaizenq-menu-bar li.is-active::before {
+  background: linear-gradient(to bottom, #0284c7, #0369a1);
+  box-shadow: 0px 4px 14px 0px rgba(2, 132, 199, 0.35);
+  transform: scale(1.08);
+}
+
+.kaizenq-menu-bar li:hover a,
+.kaizenq-menu-bar li.is-active a {
+  color: #ffffff;
+}
+
+html.dark .kaizenq-menu-bar li:hover::before,
+html.dark .kaizenq-menu-bar li.is-active::before {
   background: linear-gradient(to bottom, #e8edec, #d2d1d3);
   box-shadow: 0px 3px 16px 0px rgba(0, 0, 0, 0.35);
   transform: scale(1.12);
 }
 
-.kaizenq-menu-bar li:hover a,
-.kaizenq-menu-bar li.is-active a {
+html.dark .kaizenq-menu-bar li:hover a,
+html.dark .kaizenq-menu-bar li.is-active a {
   color: #000000;
 }
 

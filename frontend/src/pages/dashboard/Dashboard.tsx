@@ -1405,12 +1405,12 @@ export const Dashboard: React.FC = () => {
 
       {/* ------------------- 12. RESUME BUILDER TAB ------------------- */}
       {currentTab === 'resume-builder' && (
-        <ResumeBuilder />
+        <ResumeBuilder mode="preview" />
       )}
 
       {/* ------------------- 12B. DEVELOPER PORTFOLIO BUILDER TAB ------------------- */}
       {(currentTab === 'portfolio-builder' || currentTab === 'portfolio') && (
-        <PortfolioBuilder />
+        <PortfolioBuilder mode="preview" />
       )}
 
       {/* ------------------- 14. PRACTICE HUB TAB ------------------- */}

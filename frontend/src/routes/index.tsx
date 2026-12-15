@@ -197,6 +197,8 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
     children: [
       { path: 'dashboard', element: <Dashboard /> },
+      { path: 'dashboard/settings', element: <Navigate to="/settings" replace /> },
+      { path: 'dashboard/profile', element: <Navigate to="/profile" replace /> },
       { path: 'dashboard/leaderboard', element: <Navigate to="/dashboard" replace /> },
       { path: 'leaderboard', element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard/practice-lab', element: <PracticeLabPage /> },

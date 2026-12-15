@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Bell,
@@ -13,6 +13,9 @@ import {
   RefreshCw,
   Code2,
   UserCheck,
+  FileText,
+  Globe,
+  ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -20,6 +23,13 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { API_BASE_URL } from '@/config/api';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { SEOHead } from '@/components/seo/SEOHead';
+
+const ResumeBuilder = React.lazy(() =>
+  import('@/components/courses/ResumeBuilder').then((m) => ({ default: m.ResumeBuilder }))
+);
+const PortfolioBuilder = React.lazy(() =>
+  import('@/components/portfolio/PortfolioBuilder').then((m) => ({ default: m.PortfolioBuilder }))
+);
 
 interface PaymentRecord {
   id: string;
@@ -38,6 +48,16 @@ export const SettingsPage: React.FC = () => {
   const { user, userProfile, resetPassword, logout } = useAuth();
   const { kqAppearance, setKqAppearance } = useTheme();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection = (searchParams.get('section') as 'general' | 'resume' | 'portfolio') || 'general';
+
+  const setActiveSection = (section: 'general' | 'resume' | 'portfolio') => {
+    if (section === 'general') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ section });
+    }
+  };
 
   const userId = userProfile?.uid || user?.uid || 'default_student';
   const email = userProfile?.email || user?.email || '';
@@ -178,14 +198,129 @@ export const SettingsPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6 pb-14">
-        <div>
-          <h1 className="font-heading font-bold text-2xl text-slate-900 dark:text-white tracking-tight">
-            Settings
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-            Account preferences, notifications, security, and receipts
-          </p>
+      <main className={`${activeSection === 'general' ? 'max-w-4xl' : 'max-w-7xl'} mx-auto px-4 sm:px-6 py-6 space-y-6 pb-14 transition-all`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="font-heading font-bold text-2xl text-slate-900 dark:text-white tracking-tight">
+              Settings
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+              Profile, manual Resume &amp; Portfolio editors, account preferences, security, and receipts
+            </p>
+          </div>
+
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 overflow-x-auto">
+            {[
+              { id: 'general', label: 'General Settings' },
+              { id: 'resume', label: 'Resume Settings' },
+              { id: 'portfolio', label: 'Portfolio Settings' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSection(tab.id as 'general' | 'resume' | 'portfolio')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  activeSection === tab.id
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {activeSection === 'resume' ? (
+          <React.Suspense
+            fallback={
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
+                Loading Resume Editor...
+              </div>
+            }
+          >
+            <ResumeBuilder mode="edit" />
+          </React.Suspense>
+        ) : activeSection === 'portfolio' ? (
+          <React.Suspense
+            fallback={
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-zinc-400">
+                Loading Portfolio Editor...
+              </div>
+            }
+          >
+            <PortfolioBuilder mode="edit" />
+          </React.Suspense>
+        ) : (
+          <>
+        {/* 0. Profile & Career Builders */}
+        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-5 space-y-3">
+          <h2 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+            Profile &amp; Career Builders
+          </h2>
+          <div className="divide-y divide-slate-100 dark:divide-zinc-800">
+            <Link
+              to="/profile"
+              className="flex items-center justify-between gap-3 py-3 first:pt-1 group transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50">
+                  <UserCheck className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                    Profile Settings
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                    Update your personal details, avatar, and public student profile
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setActiveSection('resume')}
+              className="w-full text-left flex items-center justify-between gap-3 py-3 group transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50">
+                  <FileText className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                    Resume Settings (Manual Edit)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                    Manually edit your resume template, experience, projects, and skills
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSection('portfolio')}
+              className="w-full text-left flex items-center justify-between gap-3 py-3 last:pb-1 group transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/50">
+                  <Globe className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                    Portfolio Settings (Manual Edit)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                    Manually edit your portfolio bio, projects, theme, and publish settings
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+            </button>
+          </div>
         </div>
 
         {/* 1. Appearance & Workspace */}
@@ -416,6 +551,8 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
         </div>
+          </>
+        )}
       </main>
     </div>
   );

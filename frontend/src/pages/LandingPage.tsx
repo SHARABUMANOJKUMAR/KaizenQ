@@ -136,7 +136,7 @@ export const LandingPage: React.FC = () => {
       <CoFounderSchema />
 
       {/* 1. Hero Section (Left Title + Right Logo with Text-Only Bubble Smash Effect) */}
-      <section className="relative min-h-[calc(100vh-4.5rem)] flex items-center">
+      <section className="relative py-6 sm:py-10 lg:py-14 flex items-center">
         {/* Subtle dot grid pattern fading softly at edges */}
         <div
           aria-hidden="true"
@@ -149,10 +149,10 @@ export const LandingPage: React.FC = () => {
           }}
         />
 
-        <div className="relative z-10 w-full px-2 sm:px-4 py-8 sm:py-12">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-10">
+        <div className="relative z-10 w-full px-2 sm:px-4">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-10">
             {/* Left Side: Title + Bubble & Smash Dynamic Headline */}
-            <div className="flex-1 text-center lg:text-left space-y-5">
+            <div className="flex-1 text-center lg:text-left space-y-4">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold tracking-wide">
                 <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping" />
                 <span>KaizenQ • Shaivika IT Technologies</span>
@@ -302,14 +302,14 @@ export const LandingPage: React.FC = () => {
           <li className="kq-provide-panel">
             <img
               src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&fm=webp&q=80"
-              alt="Virtual Internships"
+              alt="Internships"
               loading="lazy"
               className="kq-provide-panel-bg"
             />
             <Link to="/careers" className="kq-provide-panel-link">
               <div className="kq-provide-panel-title">
                 <h3 className="text-sm sm:text-base font-bold tracking-tight">
-                  Virtual Internships
+                  Internships
                 </h3>
                 <Briefcase className="w-5 h-5 shrink-0" />
               </div>
