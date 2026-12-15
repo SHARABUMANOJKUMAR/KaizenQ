@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -126,6 +126,9 @@ const STUDENT_DOCK_ITEMS: DockItem[] = [
 
 export const StudentDockMenu: React.FC = () => {
   const location = useLocation();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [touchWaveIdx, setTouchWaveIdx] = useState<number | null>(null);
 
   const isActive = (href: string) => {
     if (href === '/dashboard') {
@@ -137,18 +140,73 @@ export const StudentDockMenu: React.FC = () => {
     return location.pathname === href || location.pathname.startsWith(href + '/');
   };
 
+  // Auto-center active route item on mobile horizontal dock
+  useEffect(() => {
+    const activeIdx = STUDENT_DOCK_ITEMS.findIndex((item) => isActive(item.href));
+    if (activeIdx >= 0 && itemRefs.current[activeIdx]) {
+      itemRefs.current[activeIdx]?.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [location.pathname, location.search]);
+
+  const updateTouchWaveFromX = (clientX: number) => {
+    let closestIdx: number | null = null;
+    let minDist = Infinity;
+    itemRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const dist = Math.abs(clientX - center);
+      if (dist < minDist) {
+        minDist = dist;
+        closestIdx = idx;
+      }
+    });
+    setTouchWaveIdx(closestIdx);
+  };
+
+  const getTouchWaveStyle = (idx: number, active: boolean): React.CSSProperties | undefined => {
+    if (touchWaveIdx === null) {
+      return active ? { transform: 'translateY(-3px) scale(1.1)' } : undefined;
+    }
+    const dist = Math.abs(idx - touchWaveIdx);
+    if (dist === 0) return { transform: 'translateY(-10px) scale(1.42)', zIndex: 10 };
+    if (dist === 1) return { transform: 'translateY(-5px) scale(1.22)', zIndex: 8 };
+    if (dist === 2) return { transform: 'translateY(-2px) scale(1.08)', zIndex: 6 };
+    return undefined;
+  };
+
   return (
     <nav className="kq-dock-wrap" aria-label="Student Dashboard Quick Dock">
-      <div className="kq-dock-container">
-        {STUDENT_DOCK_ITEMS.map((item) => {
+      <div
+        ref={containerRef}
+        className="kq-dock-container"
+        onTouchStart={(e) => {
+          if (e.touches[0]) updateTouchWaveFromX(e.touches[0].clientX);
+        }}
+        onTouchMove={(e) => {
+          if (e.touches[0]) updateTouchWaveFromX(e.touches[0].clientX);
+        }}
+        onTouchEnd={() => setTouchWaveIdx(null)}
+        onTouchCancel={() => setTouchWaveIdx(null)}
+      >
+        {STUDENT_DOCK_ITEMS.map((item, idx) => {
           const Icon = item.icon;
           const active = isActive(item.href);
+          const isTouchFocused = touchWaveIdx === idx;
           return (
             <Link
               key={item.name}
+              ref={(el) => {
+                itemRefs.current[idx] = el;
+              }}
               to={item.href}
               aria-label={item.name}
-              className={`kq-dock-item ${active ? 'is-active' : ''}`}
+              style={getTouchWaveStyle(idx, active)}
+              className={`kq-dock-item ${active ? 'is-active' : ''} ${isTouchFocused ? 'is-touch-active' : ''}`}
             >
               <span className="kq-dock-label">{item.name}</span>
               <span className="kq-dock-img" style={item.tileStyle}>

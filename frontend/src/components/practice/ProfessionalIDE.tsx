@@ -36,6 +36,7 @@ import {
   Sparkles,
   Loader2,
   MoreVertical,
+  Save,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '../common/BrandLogo';
@@ -47,6 +48,7 @@ import {
   type DetectedLanguage,
 } from '../../services/compiler/compilerService';
 import { generateCodeFlowSteps, type CodeFlowKind } from '../../utils/codeFlowGenerator';
+import { setupCodeAssist, type CodeAssistMode } from '../../utils/setupCodeAssist';
 
 interface WorkspaceFile {
   id: string;
@@ -65,9 +67,13 @@ interface TerminalEntry {
 interface ProfessionalIDEProps {
   initialProblemId?: string;
   onBack?: () => void;
+  isAssessment?: boolean;
 }
 
 const STORAGE_KEY = 'kaizenq_antigravity_ide_files_v3';
+const SCRATCH_CODE_KEY = 'kaizenq_ide_scratch_code_v1';
+const SCRATCH_LANG_KEY = 'kaizenq_ide_scratch_lang_v1';
+const ASSIST_MODE_KEY = 'kaizenq_ide_assist_mode_v1';
 const THEME_KEY = 'kaizenq_ide_theme_v1';
 const SIDEBAR_WIDTH_KEY = 'kaizenq_ide_sidebar_w_v1';
 const BOTTOM_HEIGHT_KEY = 'kaizenq_ide_bottom_h_v1';
@@ -103,6 +109,10 @@ const EXT_TO_LANG: Record<string, string> = {
   pas: 'pascal',
   f90: 'fortran',
   asm: 'assembly',
+  html: 'html',
+  htm: 'html',
+  css: 'css',
+  jsx: 'react',
 };
 
 const LANG_TO_MONACO: Record<string, string> = {
@@ -134,6 +144,9 @@ const LANG_TO_MONACO: Record<string, string> = {
   pascal: 'pascal',
   fortran: 'fortran',
   assembly: 'plaintext',
+  html: 'html',
+  css: 'css',
+  react: 'javascript',
 };
 
 const LANG_LOGO_MAP: Record<string, { icon: string; short: string; bg: string }> = {
@@ -165,6 +178,9 @@ const LANG_LOGO_MAP: Record<string, { icon: string; short: string; bg: string }>
   pascal: { icon: '', short: 'PAS', bg: 'bg-slate-500/25 text-slate-200' },
   fortran: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/fortran/fortran-original.svg', short: 'F90', bg: 'bg-indigo-500/20 text-indigo-300' },
   assembly: { icon: '', short: 'ASM', bg: 'bg-zinc-500/25 text-zinc-200' },
+  html: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg', short: 'HTML', bg: 'bg-orange-500/20 text-orange-300' },
+  css: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg', short: 'CSS', bg: 'bg-sky-500/20 text-sky-300' },
+  react: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg', short: 'JSX', bg: 'bg-cyan-500/20 text-cyan-300' },
 };
 
 const LanguageLogo: React.FC<{ langKey: string; size?: 'sm' | 'md' }> = ({ langKey, size = 'sm' }) => {
@@ -195,6 +211,9 @@ const LanguageLogo: React.FC<{ langKey: string; size?: 'sm' | 'md' }> = ({ langK
 
 const getPlainLanguageErrorHint = (rawError: string): string => {
   const lower = rawError.toLowerCase();
+  if (lower.includes('eoferror') || lower.includes('eof when reading a line') || lower.includes('nosuchelementexception')) {
+    return 'Your program is waiting for user input (such as input() or Scanner). Type your input value below in the Output console (or in the Input tab) and press Enter.';
+  }
   if (lower.includes('syntaxerror') || lower.includes('expected') || lower.includes('unexpected token')) {
     return 'Check for a missing colon (:), semicolon (;), quote, or unclosed bracket/parenthesis near the highlighted line.';
   }
@@ -232,7 +251,25 @@ const isMeaningfulCode = (code: string): boolean => {
   return stripped.length >= 6;
 };
 
-export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
+const extractInputPrompts = (code: string): string[] => {
+  const prompts: string[] = [];
+  for (const rawLine of code.split('\n')) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+    const pyMatches = line.matchAll(/\binput\s*\(\s*(?:(['"`])(.*?)\1)?\s*\)/g);
+    let found = false;
+    for (const m of pyMatches) {
+      found = true;
+      prompts.push((m[2] || `Input #${prompts.length + 1}`).trim());
+    }
+    if (!found && /(scanf\s*\(|cin\s*>>|readline\s*\(|scanner\.next)/i.test(line)) {
+      prompts.push(`Input #${prompts.length + 1}`);
+    }
+  }
+  return prompts;
+};
+
+export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAssessment = false }) => {
   const [files, setFiles] = useState<WorkspaceFile[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -278,6 +315,8 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   const [activeBottomTab, setActiveBottomTab] = useState<'output' | 'errors' | 'flow' | 'terminal' | 'stdin'>('output');
   const [hasTerminalTab, setHasTerminalTab] = useState<boolean>(false);
   const [terminalCmd, setTerminalCmd] = useState<string>('');
+  const [cmdHistory, setCmdHistory] = useState<string[]>([]);
+  const [cmdHistoryIdx, setCmdHistoryIdx] = useState<number>(-1);
   const [terminalHistory, setTerminalHistory] = useState<TerminalEntry[]>([
     {
       id: 'init-1',
@@ -287,6 +326,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   ]);
 
   const [stdin, setStdin] = useState<string>('');
+  const [inlineInputVal, setInlineInputVal] = useState<string>('');
+  const [multiInputs, setMultiInputs] = useState<string[]>([]);
+  const multiInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [result, setResult] = useState<CompilationResult | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
@@ -304,8 +346,32 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   const [langPickerOpen, setLangPickerOpen] = useState<boolean>(false);
   const [langSearch, setLangSearch] = useState<string>('');
 
+  const [scratchCode, setScratchCode] = useState<string>(() => {
+    try {
+      return localStorage.getItem(SCRATCH_CODE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [scratchLanguage, setScratchLanguage] = useState<string>(() => {
+    try {
+      return localStorage.getItem(SCRATCH_LANG_KEY) || 'python';
+    } catch {
+      return 'python';
+    }
+  });
+  const [saveAsModalOpen, setSaveAsModalOpen] = useState<boolean>(false);
+  const [saveAsName, setSaveAsName] = useState<string>('');
+
   const [autoDetect, setAutoDetect] = useState<boolean>(true);
   const [autoCompile, setAutoCompile] = useState<boolean>(true);
+  const [assistMode, setAssistMode] = useState<CodeAssistMode>(() => {
+    try {
+      return localStorage.getItem(ASSIST_MODE_KEY) === 'pro' ? 'pro' : 'beginner';
+    } catch {
+      return 'beginner';
+    }
+  });
   const [detectedInfo, setDetectedInfo] = useState<DetectedLanguage | null>(null);
   const [activeFlowIndex, setActiveFlowIndex] = useState<number>(0);
   const [selectedFlowNodeId, setSelectedFlowNodeId] = useState<string | null>(null);
@@ -319,24 +385,45 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   const mobileMoreRef = useRef<HTMLDivElement>(null);
   const langPickerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<any>(null);
+  const assistHandleRef = useRef<ReturnType<typeof setupCodeAssist> | null>(null);
   const decorationsRef = useRef<string[]>([]);
   const lastCompiledHashRef = useRef<string>('');
   const runSeqRef = useRef<number>(0);
+  const compileAbortRef = useRef<AbortController | null>(null);
 
   const activeFile = files.find((f) => f.id === activeFileId) || null;
+  const currentContent = activeFile ? activeFile.content : scratchCode;
+  const currentLanguage = activeFile ? activeFile.language : scratchLanguage;
+  const currentFileName = activeFile ? activeFile.name : 'Untitled';
+
+  const inputPrompts = useMemo(() => extractInputPrompts(currentContent), [currentContent]);
+
+  const isWaitingForInput = Boolean(
+    result &&
+      !result.success &&
+      /eoferror|eof when reading a line|nosuchelementexception|end of file/i.test(result.stderr || '')
+  );
+
   const flowSteps = useMemo(
-    () => (activeFile ? generateCodeFlowSteps(activeFile.content, activeFile.language, result) : []),
-    [activeFile?.content, activeFile?.language, result]
+    () =>
+      generateCodeFlowSteps(
+        currentContent,
+        currentLanguage,
+        isWaitingForInput
+          ? { success: true, stdout: result?.stdout, executionTimeMs: result?.executionTimeMs }
+          : result
+      ),
+    [currentContent, currentLanguage, result, isWaitingForInput]
   );
 
   const languageMismatch = useMemo(() => {
-    if (autoDetect || !activeFile || activeFile.content.trim().length < 10) return null;
-    const detected = detectLanguage(activeFile.content);
-    if (detected.confidence >= 40 && detected.languageKey !== activeFile.language) {
+    if (autoDetect || currentContent.trim().length < 10) return null;
+    const detected = detectLanguage(currentContent);
+    if (detected.confidence >= 40 && detected.languageKey !== currentLanguage) {
       return detected;
     }
     return null;
-  }, [autoDetect, activeFile]);
+  }, [autoDetect, currentContent, currentLanguage]);
 
   const selectedFlowNode = useMemo(
     () => flowSteps.find((n) => n.id === selectedFlowNodeId) || null,
@@ -347,6 +434,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
     if (!result || result.success) return '';
     return [result.compileOutput, result.stderr].filter(Boolean).join('\n').trim();
   }, [result]);
+
+  useEffect(() => {
+    setMultiInputs((prev) => inputPrompts.map((_, i) => prev[i] ?? ''));
+  }, [inputPrompts.length]);
 
   useEffect(() => {
     try {
@@ -363,6 +454,38 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
       // ignore
     }
   }, [sidebarWidth]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SCRATCH_CODE_KEY, scratchCode);
+    } catch {
+      // ignore
+    }
+  }, [scratchCode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SCRATCH_LANG_KEY, scratchLanguage);
+    } catch {
+      // ignore
+    }
+  }, [scratchLanguage]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ASSIST_MODE_KEY, assistMode);
+    } catch {
+      // ignore
+    }
+    assistHandleRef.current?.updateOptions({ mode: assistMode, isAssessment });
+  }, [assistMode, isAssessment]);
+
+  useEffect(() => {
+    return () => {
+      assistHandleRef.current?.dispose();
+      assistHandleRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -413,7 +536,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
       setActiveFlowIndex((prev) => (prev + 1) % flowSteps.length);
     }, 900);
     return () => clearInterval(timer);
-  }, [activeBottomTab, flowSteps.length]);
+  }, [activeBottomTab, flowSteps]);
 
   useEffect(() => {
     try {
@@ -459,20 +582,28 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   }, [activeBottomTab, terminalOpen, terminalHistory.length]);
 
   const executeSource = useCallback(
-    async (source: string, langKey: string, silent = false) => {
+    async (source: string, langKey: string, silent = false, overrideStdin?: string) => {
       if (!source.trim()) return;
+      const effectiveStdin = overrideStdin !== undefined ? overrideStdin : stdin;
       const seq = ++runSeqRef.current;
-      const hash = `${langKey}::${stdin}::${source}`;
+      compileAbortRef.current?.abort();
+      const controller = new AbortController();
+      compileAbortRef.current = controller;
+
+      const hash = `${langKey}::${effectiveStdin}::${source}`;
       lastCompiledHashRef.current = hash;
       setIsRunning(true);
       setTerminalOpen(true);
       if (!silent) setActiveBottomTab('output');
 
       try {
-        const res = await compileAndExecute(source, langKey, stdin);
+        const res = await compileAndExecute(source, langKey, effectiveStdin, controller.signal);
         if (seq !== runSeqRef.current) return;
         setResult(res);
         if (!silent) {
+          const isEof =
+            !res.success &&
+            /eoferror|eof when reading a line|nosuchelementexception|end of file/i.test(res.stderr || '');
           if (res.success) {
             toast.success(
               xpAwardedForRun
@@ -480,13 +611,15 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                 : `Great job! +10 XP earned (${Math.round(res.executionTimeMs)}ms)`
             );
             setXpAwardedForRun(true);
+          } else if (isEof) {
+            setActiveBottomTab('output');
           } else {
             toast.error('Execution finished with errors — check Errors tab');
             setActiveBottomTab('errors');
           }
         }
       } catch (err: any) {
-        if (seq !== runSeqRef.current) return;
+        if (controller.signal.aborted || seq !== runSeqRef.current) return;
         if (!silent) toast.error(err?.message || 'Execution failed');
       } finally {
         if (seq === runSeqRef.current) {
@@ -499,14 +632,28 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
 
   const handleStopRun = () => {
     runSeqRef.current++;
+    compileAbortRef.current?.abort();
     setIsRunning(false);
     toast.info('Execution stopped');
   };
 
   const handleCodeChange = (val: string | undefined) => {
-    if (!activeFile) return;
     const next = val ?? '';
     setSavedLabel('Saving...');
+
+    if (!activeFile) {
+      setScratchCode(next);
+      if (autoDetect && next.trim().length >= 6) {
+        const detected = detectLanguage(next);
+        setDetectedInfo(detected);
+        if (detected.confidence >= 20 && detected.languageKey !== scratchLanguage) {
+          setScratchLanguage(detected.languageKey);
+        }
+      } else if (!next.trim()) {
+        setDetectedInfo(null);
+      }
+      return;
+    }
 
     let nextLang = activeFile.language;
     let nextName = activeFile.name;
@@ -539,22 +686,67 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   };
 
   useEffect(() => {
-    if (!autoCompile || !activeFile) return;
-    if (!isMeaningfulCode(activeFile.content)) return;
+    if (!currentContent.trim()) {
+      setResult(null);
+      lastCompiledHashRef.current = '';
+      return;
+    }
+    if (!autoCompile) return;
+    if (!isMeaningfulCode(currentContent)) return;
+    const needsStdin = /(input\s*\(|scanf\s*\(|cin\s*>>|readline|scanner)/i.test(currentContent);
+    if (needsStdin && !stdin.trim()) return;
 
-    const hash = `${activeFile.language}::${stdin}::${activeFile.content}`;
+    const hash = `${currentLanguage}::${stdin}::${currentContent}`;
     if (hash === lastCompiledHashRef.current) return;
 
     const timer = setTimeout(() => {
-      executeSource(activeFile.content, activeFile.language, true);
-    }, 550);
+      executeSource(currentContent, currentLanguage, true);
+    }, 380);
 
     return () => clearTimeout(timer);
-  }, [autoCompile, activeFile, stdin, executeSource]);
+  }, [autoCompile, currentContent, currentLanguage, stdin, executeSource]);
+
+  const handleAutoDetectClick = () => {
+    const trimmed = currentContent.trim();
+    if (trimmed.length >= 6) {
+      const detected = detectLanguage(currentContent);
+      setDetectedInfo(detected);
+      if (detected.confidence >= 15 && detected.languageKey !== currentLanguage) {
+        setAutoDetect(true);
+        if (!activeFile) {
+          setScratchLanguage(detected.languageKey);
+        } else {
+          const ext = SUPPORTED_LANGUAGES[detected.languageKey]?.file.split('.').pop() || 'txt';
+          const base = activeFile.name.split('.')[0] || 'main';
+          const nextName =
+            activeFile.name.startsWith('scratch.') ||
+            activeFile.name === SUPPORTED_LANGUAGES[activeFile.language]?.file
+              ? `${base}.${ext}`
+              : activeFile.name;
+          setFiles((prev) =>
+            prev.map((f) =>
+              f.id === activeFile.id ? { ...f, language: detected.languageKey, name: nextName } : f
+            )
+          );
+        }
+        toast.success(`Detected ${detected.name} (${detected.confidence}%)`);
+        return;
+      }
+      if (!autoDetect) {
+        setAutoDetect(true);
+        toast.success(`Auto-Detect ON (${detected.name})`);
+        return;
+      }
+    }
+    setAutoDetect((v) => !v);
+  };
 
   const handleManualLanguageChange = (langKey: string) => {
-    if (!activeFile) return;
     setAutoDetect(false);
+    if (!activeFile) {
+      setScratchLanguage(langKey);
+      return;
+    }
     const langCfg = SUPPORTED_LANGUAGES[langKey];
     const ext = langCfg?.file.split('.').pop() || 'txt';
     const base = activeFile.name.split('.')[0] || 'main';
@@ -564,6 +756,44 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
         f.id === activeFile.id ? { ...f, language: langKey, name: nextName } : f
       )
     );
+  };
+
+  const openSaveAsModal = useCallback(() => {
+    if (activeFile) {
+      setSaveAsName(activeFile.name);
+    } else {
+      const suggested = SUPPORTED_LANGUAGES[scratchLanguage]?.file || 'main.py';
+      setSaveAsName(suggested);
+    }
+    setSaveAsModalOpen(true);
+  }, [activeFile, scratchLanguage]);
+
+  const handleConfirmSaveAs = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = saveAsName.trim();
+    if (!trimmed) return;
+
+    if (activeFile) {
+      const nextLang = inferLanguageFromName(trimmed, activeFile.language);
+      setFiles((prev) =>
+        prev.map((f) => (f.id === activeFile.id ? { ...f, name: trimmed, language: nextLang } : f))
+      );
+      toast.success(`Renamed to ${trimmed}`);
+    } else {
+      const nextLang = inferLanguageFromName(trimmed, scratchLanguage);
+      const created: WorkspaceFile = {
+        id: `file-${Date.now()}`,
+        name: trimmed,
+        language: nextLang,
+        content: scratchCode,
+      };
+      setFiles((prev) => [...prev, created]);
+      setOpenTabIds((prev) => [...prev, created.id]);
+      setActiveFileId(created.id);
+      setScratchCode('');
+      toast.success(`Saved as ${trimmed}`);
+    }
+    setSaveAsModalOpen(false);
   };
 
   const handleSelectFile = (id: string) => {
@@ -618,19 +848,22 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   };
 
   const handleDownloadFile = () => {
-    if (!activeFile) return;
-    const blob = new Blob([activeFile.content], { type: 'text/plain;charset=utf-8' });
+    const fileName = activeFile?.name || SUPPORTED_LANGUAGES[scratchLanguage]?.file || 'scratch.txt';
+    const blob = new Blob([currentContent], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = activeFile.name;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Downloaded ${activeFile.name}`);
+    toast.success(`Downloaded ${fileName}`);
   };
 
   const handleDuplicateFile = () => {
-    if (!activeFile) return;
+    if (!activeFile) {
+      openSaveAsModal();
+      return;
+    }
     const parts = activeFile.name.split('.');
     const ext = parts.length > 1 ? `.${parts.pop()}` : '';
     const base = parts.join('.') || 'file';
@@ -647,27 +880,46 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   };
 
   const handleRunClick = useCallback(() => {
-    if (!activeFile || isRunning) return;
-    if (!activeFile.content.trim()) {
+    if (isRunning) return;
+    if (!currentContent.trim()) {
       toast.info('Write or paste code to run.');
       return;
     }
     const langToRun =
-      autoDetect && activeFile.content.trim().length >= 6
+      autoDetect && currentContent.trim().length >= 6
         ? (() => {
-            const d = detectLanguage(activeFile.content);
-            if (d.confidence >= 20 && d.languageKey !== activeFile.language) {
+            const d = detectLanguage(currentContent);
+            if (d.confidence >= 20 && d.languageKey !== currentLanguage) {
               setDetectedInfo(d);
-              setFiles((prev) =>
-                prev.map((f) => (f.id === activeFile.id ? { ...f, language: d.languageKey } : f))
-              );
+              if (activeFile) {
+                setFiles((prev) =>
+                  prev.map((f) => (f.id === activeFile.id ? { ...f, language: d.languageKey } : f))
+                );
+              } else {
+                setScratchLanguage(d.languageKey);
+              }
               return d.languageKey;
             }
-            return activeFile.language;
+            return currentLanguage;
           })()
-        : activeFile.language;
-    executeSource(activeFile.content, langToRun, false);
-  }, [activeFile, isRunning, autoDetect, executeSource]);
+        : currentLanguage;
+    const resolvedStdin =
+      stdin.trim()
+        ? stdin
+        : inputPrompts.length > 0 && multiInputs.every((v) => v.trim() !== '')
+        ? multiInputs.join('\n')
+        : '';
+
+    if (inputPrompts.length > 0 && !resolvedStdin) {
+      setTerminalOpen(true);
+      setActiveBottomTab('output');
+      setResult(null);
+      setTimeout(() => multiInputRefs.current[0]?.focus(), 40);
+      return;
+    }
+
+    executeSource(currentContent, langToRun, false, resolvedStdin || undefined);
+  }, [activeFile, currentContent, currentLanguage, isRunning, autoDetect, executeSource, stdin, inputPrompts, multiInputs]);
 
   const openInteractiveTerminal = () => {
     setHasTerminalTab(true);
@@ -675,11 +927,51 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
     setTerminalOpen(true);
   };
 
+  const handleTerminalKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cmdHistory.length === 0) return;
+      const nextIdx = cmdHistoryIdx === -1 ? cmdHistory.length - 1 : Math.max(0, cmdHistoryIdx - 1);
+      setCmdHistoryIdx(nextIdx);
+      setTerminalCmd(cmdHistory[nextIdx] || '');
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (cmdHistoryIdx === -1) return;
+      if (cmdHistoryIdx >= cmdHistory.length - 1) {
+        setCmdHistoryIdx(-1);
+        setTerminalCmd('');
+      } else {
+        const nextIdx = cmdHistoryIdx + 1;
+        setCmdHistoryIdx(nextIdx);
+        setTerminalCmd(cmdHistory[nextIdx] || '');
+      }
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const val = terminalCmd.trim();
+      if (!val) return;
+      const commands = ['help', 'ls', 'ls -l', 'pwd', 'whoami', 'date', 'cat', 'touch', 'rm', 'run', 'python', 'python3', 'node', 'java', 'status', 'echo', 'clear'];
+      const parts = val.split(/\s+/);
+      if (parts.length === 1) {
+        const match = commands.find((c) => c.startsWith(parts[0].toLowerCase()));
+        if (match) setTerminalCmd(match + ' ');
+      } else {
+        const last = parts[parts.length - 1];
+        const fileMatch = files.find((f) => f.name.toLowerCase().startsWith(last.toLowerCase()));
+        if (fileMatch) {
+          parts[parts.length - 1] = fileMatch.name;
+          setTerminalCmd(parts.join(' '));
+        }
+      }
+    }
+  };
+
   const handleTerminalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const raw = terminalCmd.trim();
     if (!raw) return;
     setTerminalCmd('');
+    setCmdHistory((prev) => [...prev.slice(-49), raw]);
+    setCmdHistoryIdx(-1);
 
     const parts = raw.split(/\s+/);
     const cmd = parts[0].toLowerCase();
@@ -695,16 +987,84 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
         {
           id: `t-${Date.now()}`,
           cmd: raw,
-          output: 'Commands: help, ls, pwd, whoami, date, cat <file>, run [file], echo <text>, clear',
+          output:
+            'Commands: help, ls [-l], pwd, whoami, date, status, touch <file>, rm <file>, cat <file>, run [file], python3 [file], echo <text>, clear\nTip: Use Up/Down arrows for history and Tab for autocomplete.',
           tone: 'info',
         },
       ]);
       return;
     }
     if (cmd === 'ls') {
+      const output =
+        arg === '-l'
+          ? files
+              .map(
+                (f) =>
+                  `${f.language.padEnd(11)} ${String(f.content.length).padStart(6)}B  ${f.name}`
+              )
+              .join('\n') || '(empty workspace)'
+          : files.map((f) => f.name).join('   ') || '(empty workspace)';
       setTerminalHistory((prev) => [
         ...prev,
-        { id: `t-${Date.now()}`, cmd: raw, output: files.map((f) => f.name).join('   ') || '(empty)', tone: 'normal' },
+        { id: `t-${Date.now()}`, cmd: raw, output, tone: 'normal' },
+      ]);
+      return;
+    }
+    if (cmd === 'status') {
+      setTerminalHistory((prev) => [
+        ...prev,
+        {
+          id: `t-${Date.now()}`,
+          cmd: raw,
+          output: `Active: ${currentFileName} (${currentLangObj.name} ${currentLangObj.version}) | Files: ${files.length} | Assist: ${isAssessment ? 'Assessment' : assistMode}`,
+          tone: 'info',
+        },
+      ]);
+      return;
+    }
+    if (cmd === 'touch') {
+      if (!arg) {
+        setTerminalHistory((prev) => [
+          ...prev,
+          { id: `t-${Date.now()}`, cmd: raw, output: 'Usage: touch <filename>', tone: 'error' },
+        ]);
+        return;
+      }
+      const lang = inferLanguageFromName(arg, currentLanguage);
+      const created: WorkspaceFile = {
+        id: `file-${Date.now()}`,
+        name: arg,
+        language: lang,
+        content: '',
+      };
+      setFiles((prev) => [...prev, created]);
+      setOpenTabIds((prev) => [...prev, created.id]);
+      setActiveFileId(created.id);
+      setTerminalHistory((prev) => [
+        ...prev,
+        { id: `t-${Date.now()}`, cmd: raw, output: `Created ${arg} (${lang})`, tone: 'success' },
+      ]);
+      return;
+    }
+    if (cmd === 'rm') {
+      const target = files.find((f) => f.name === arg);
+      if (!target) {
+        setTerminalHistory((prev) => [
+          ...prev,
+          { id: `t-${Date.now()}`, cmd: raw, output: `rm: cannot remove '${arg}': No such file`, tone: 'error' },
+        ]);
+        return;
+      }
+      const nextFiles = files.filter((f) => f.id !== target.id);
+      const nextTabs = openTabIds.filter((t) => t !== target.id);
+      setFiles(nextFiles);
+      setOpenTabIds(nextTabs);
+      if (activeFileId === target.id) {
+        setActiveFileId(nextTabs[nextTabs.length - 1] || nextFiles[0]?.id || '');
+      }
+      setTerminalHistory((prev) => [
+        ...prev,
+        { id: `t-${Date.now()}`, cmd: raw, output: `Removed ${target.name}`, tone: 'info' },
       ]);
       return;
     }
@@ -738,15 +1098,18 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
     }
     if (cmd === 'cat') {
       const target = files.find((f) => f.name === arg) || activeFile;
+      const content = target ? target.content : scratchCode;
       setTerminalHistory((prev) => [
         ...prev,
-        { id: `t-${Date.now()}`, cmd: raw, output: target?.content || '(empty file)', tone: 'normal' },
+        { id: `t-${Date.now()}`, cmd: raw, output: content || '(empty file)', tone: 'normal' },
       ]);
       return;
     }
-    if (cmd === 'run' || cmd === 'python' || cmd === 'node' || cmd === 'java') {
-      const target = (arg ? files.find((f) => f.name === arg) : activeFile) || activeFile;
-      if (!target || !target.content.trim()) {
+    if (cmd === 'run' || cmd === 'python' || cmd === 'python3' || cmd === 'node' || cmd === 'java') {
+      const target = arg ? files.find((f) => f.name === arg) : activeFile;
+      const sourceToRun = target ? target.content : !arg ? currentContent : '';
+      const baseLang = target ? target.language : currentLanguage;
+      if (!sourceToRun.trim()) {
         setTerminalHistory((prev) => [
           ...prev,
           { id: `t-${Date.now()}`, cmd: raw, output: 'No code to execute in target file.', tone: 'error' },
@@ -754,10 +1117,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
         return;
       }
       const runLang =
-        autoDetect && target.content.trim().length >= 6
-          ? detectLanguage(target.content).languageKey
-          : target.language;
-      const execRes = await compileAndExecute(target.content, runLang, stdin);
+        autoDetect && sourceToRun.trim().length >= 6
+          ? detectLanguage(sourceToRun).languageKey
+          : baseLang;
+      const execRes = await compileAndExecute(sourceToRun, runLang, stdin);
       setResult(execRes);
       const combined = [execRes.compileOutput, execRes.stdout, execRes.stderr].filter(Boolean).join('\n');
       setTerminalHistory((prev) => [
@@ -785,8 +1148,12 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
         handleRunClick();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        setSavedLabel('Saved just now');
-        toast.success('Workspace saved');
+        if (!activeFile) {
+          openSaveAsModal();
+        } else {
+          setSavedLabel('Saved just now');
+          toast.success('Workspace saved');
+        }
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         setShowExplorer((v) => !v);
@@ -799,19 +1166,22 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleRunClick]);
+  }, [handleRunClick, activeFile, openSaveAsModal]);
 
   const handleCopy = async () => {
-    if (!activeFile) return;
-    await navigator.clipboard.writeText(activeFile.content);
+    if (!currentContent) return;
+    await navigator.clipboard.writeText(currentContent);
     setCopied(true);
     toast.success('Copied to clipboard');
     setTimeout(() => setCopied(false), 1800);
   };
 
   const handleClearEditor = () => {
-    if (!activeFile) return;
-    setFiles((prev) => prev.map((f) => (f.id === activeFile.id ? { ...f, content: '' } : f)));
+    if (!activeFile) {
+      setScratchCode('');
+    } else {
+      setFiles((prev) => prev.map((f) => (f.id === activeFile.id ? { ...f, content: '' } : f)));
+    }
     setDetectedInfo(null);
     setResult(null);
     lastCompiledHashRef.current = '';
@@ -895,14 +1265,16 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
     );
   });
   const currentLangObj =
-    SUPPORTED_LANGUAGES[activeFile?.language || 'python'] || SUPPORTED_LANGUAGES.python;
+    SUPPORTED_LANGUAGES[currentLanguage || 'python'] || SUPPORTED_LANGUAGES.python;
 
   const iconBtnClass = isDark
-    ? 'h-8 w-8 rounded-[10px] border border-white/10 bg-white/[0.04] hover:bg-white/[0.12] hover:border-[#38bdf8]/40 text-slate-300 hover:text-white inline-flex items-center justify-center active:scale-95 transition-all duration-150 cursor-pointer'
-    : 'h-8 w-8 rounded-[10px] border border-slate-200/90 bg-white/85 hover:bg-white hover:border-[#0284c7]/40 text-slate-700 hover:text-slate-950 inline-flex items-center justify-center shadow-xs active:scale-95 transition-all duration-150 cursor-pointer';
+    ? 'h-8 w-8 shrink-0 rounded-[10px] border border-white/10 bg-white/[0.04] hover:bg-white/[0.12] hover:border-[#38bdf8]/40 text-slate-300 hover:text-white inline-flex items-center justify-center active:scale-95 transition-all duration-150 cursor-pointer'
+    : 'h-8 w-8 shrink-0 rounded-[10px] border border-slate-200/90 bg-white/85 hover:bg-white hover:border-[#0284c7]/40 text-slate-700 hover:text-slate-950 inline-flex items-center justify-center shadow-xs active:scale-95 transition-all duration-150 cursor-pointer';
 
   const runStateLabel = isRunning
     ? 'Running'
+    : isWaitingForInput
+    ? 'Waiting for Input'
     : result
     ? result.success
       ? 'Success'
@@ -912,12 +1284,12 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
   return (
     <div
       ref={rootRef}
-      className={`kq-ide-root relative w-full h-screen flex flex-col select-none overflow-hidden ${
+      className={`kq-ide-root relative w-full h-[100dvh] flex flex-col select-none overflow-hidden ${
         isDark ? 'is-dark' : ''
       }`}
     >
-      {/* Ambient Glassmorphism Backdrop Orbs */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Ambient Glassmorphism Backdrop Orbs (Desktop only for 60fps mobile) */}
+      <div aria-hidden="true" className="pointer-events-none hidden md:block absolute inset-0 overflow-hidden">
         <div
           className={`absolute -top-28 -left-24 w-96 h-96 rounded-full blur-3xl ${
             isDark ? 'bg-[#0284c7]/20' : 'bg-[#38bdf8]/22'
@@ -932,22 +1304,32 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
 
       {/* 1. Top Bar */}
       <header
-        className={`relative z-20 h-12 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 border-b backdrop-blur-xl shrink-0 ${
+        className={`relative z-20 h-12 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 border-b md:backdrop-blur-xl shrink-0 ${
           isDark
-            ? 'bg-slate-900/70 border-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.35)]'
-            : 'bg-white/75 border-slate-200/80 shadow-xs'
+            ? 'bg-slate-900/95 md:bg-slate-900/70 border-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.35)]'
+            : 'bg-white/95 md:bg-white/75 border-slate-200/80 shadow-xs'
         }`}
       >
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           {onBack && (
-            <button type="button" onClick={onBack} className={iconBtnClass} title="Back to Dashboard">
-              <ArrowLeft className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={onBack}
+              className={`h-8 px-2 sm:px-2.5 shrink-0 rounded-[10px] border inline-flex items-center gap-1 text-xs font-semibold active:scale-95 transition-all cursor-pointer ${
+                isDark
+                  ? 'border-white/10 bg-white/[0.05] hover:bg-white/[0.12] text-slate-200 hover:text-white'
+                  : 'border-slate-200/90 bg-white/90 hover:bg-white text-slate-700 hover:text-slate-950 shadow-xs'
+              }`}
+              title="Back to Dashboard"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Back</span>
             </button>
           )}
 
-          <div className="flex items-center gap-2 pr-0.5 sm:pr-1">
-            <BrandLogo size="sm" showSubtitle={false} />
-            <span className="text-[11px] text-slate-400 font-medium hidden md:inline">
+          <div className="flex items-center gap-2 shrink-0">
+            <BrandLogo size="sm" layout="icon" showSubtitle={false} />
+            <span className="text-[11px] text-slate-400 font-medium hidden lg:inline">
               Practice &rsaquo; <span className="text-[#38bdf8] font-semibold">Live IDE</span>
             </span>
           </div>
@@ -975,6 +1357,11 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                   key: 'file',
                   label: 'File',
                   items: [
+                    {
+                      label: activeFile ? 'Rename File' : 'Save File As...',
+                      shortcut: 'Ctrl+S',
+                      action: openSaveAsModal,
+                    },
                     {
                       label: 'New File',
                       shortcut: 'Click +',
@@ -1015,8 +1402,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                   label: 'Run',
                   items: [
                     { label: 'Run Code', shortcut: 'Ctrl+Enter', action: handleRunClick },
-                    { label: `Auto-Detect: ${autoDetect ? 'ON' : 'OFF'}`, action: () => setAutoDetect((v) => !v) },
-                    { label: `Auto-Run: ${autoCompile ? 'ON' : 'OFF'}`, action: () => setAutoCompile((v) => !v) },
+                    { label: `Auto-Detect: ${autoDetect ? 'ON' : 'OFF'}`, action: handleAutoDetectClick },
                   ],
                 },
                 {
@@ -1096,7 +1482,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
               languageMismatch ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'
             }`}
           />
-          <span className="font-semibold">{activeFile?.name || 'No file'}</span>
+          <span className="font-semibold">{currentFileName}</span>
           {languageMismatch ? (
             <button
               type="button"
@@ -1117,7 +1503,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setAutoDetect((v) => !v)}
+            onClick={handleAutoDetectClick}
             className={`hidden sm:inline-flex h-8 px-2.5 rounded-[10px] text-[11px] font-bold items-center gap-1.5 border active:scale-95 transition-all cursor-pointer ${
               autoDetect
                 ? 'bg-[#0284c7]/15 border-[#38bdf8]/45 text-[#38bdf8]'
@@ -1125,26 +1511,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                 ? 'bg-white/[0.04] border-white/10 text-slate-400'
                 : 'bg-white/75 border-slate-200 text-slate-600'
             }`}
-            title="Auto-Detect Language"
+            title="Auto-Detect & Switch Language"
           >
             <Wand2 className="w-3.5 h-3.5" />
             <span className="hidden lg:inline">Auto</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAutoCompile((v) => !v)}
-            className={`hidden sm:inline-flex h-8 px-2.5 rounded-[10px] text-[11px] font-bold items-center gap-1.5 border active:scale-95 transition-all cursor-pointer ${
-              autoCompile
-                ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-400'
-                : isDark
-                ? 'bg-white/[0.04] border-white/10 text-slate-400'
-                : 'bg-white/75 border-slate-200 text-slate-600'
-            }`}
-            title="Auto-Run Live Compiler"
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Live</span>
           </button>
 
           {/* Searchable 28-Language Picker with Logos */}
@@ -1256,19 +1626,19 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
             </button>
           )}
 
-          <button type="button" onClick={handleCopy} className={`${iconBtnClass} hidden sm:inline-flex`} title="Copy Code">
+          <button type="button" onClick={handleCopy} className={`${iconBtnClass} hidden lg:inline-flex`} title="Copy Code">
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
 
-          <button type="button" onClick={handleClearEditor} className={`${iconBtnClass} hidden sm:inline-flex`} title="Reset Editor">
+          <button type="button" onClick={handleClearEditor} className={`${iconBtnClass} hidden lg:inline-flex`} title="Reset Editor">
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
 
-          <button type="button" onClick={() => setShowShortcutsModal(true)} className={`${iconBtnClass} hidden md:inline-flex`} title="Keyboard Shortcuts (?)">
+          <button type="button" onClick={() => setShowShortcutsModal(true)} className={`${iconBtnClass} hidden lg:inline-flex`} title="Keyboard Shortcuts (?)">
             <HelpCircle className="w-3.5 h-3.5" />
           </button>
 
-          <button type="button" onClick={toggleFullscreen} className={`${iconBtnClass} hidden md:inline-flex`} title="Toggle Fullscreen">
+          <button type="button" onClick={toggleFullscreen} className={`${iconBtnClass} hidden lg:inline-flex`} title="Toggle Fullscreen">
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
 
@@ -1276,8 +1646,8 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
             {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           </button>
 
-          {/* Mobile Actions Menu */}
-          <div ref={mobileMoreRef} className="relative md:hidden">
+          {/* Mobile & Tablet Actions Menu */}
+          <div ref={mobileMoreRef} className="relative lg:hidden">
             <button
               type="button"
               onClick={() => setMobileMoreOpen((o) => !o)}
@@ -1298,6 +1668,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
               >
                 {[
                   {
+                    label: activeFile ? 'Rename File' : 'Save File As...',
+                    action: openSaveAsModal,
+                  },
+                  {
                     label: 'New File',
                     action: () => {
                       setShowExplorer(true);
@@ -1309,11 +1683,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                   { label: 'Format Code', action: () => triggerEditorAction('format') },
                   { label: 'Copy Code', action: handleCopy },
                   { label: 'Reset Editor', action: handleClearEditor },
-                  { label: `Auto-Detect: ${autoDetect ? 'ON' : 'OFF'}`, action: () => setAutoDetect((v) => !v) },
-                  { label: `Auto-Run: ${autoCompile ? 'ON' : 'OFF'}`, action: () => setAutoCompile((v) => !v) },
+                  { label: `Auto-Detect: ${autoDetect ? 'ON' : 'OFF'}`, action: handleAutoDetectClick },
                   { label: 'Open Terminal Tab', action: openInteractiveTerminal },
                   { label: terminalOpen ? 'Hide Output Panel' : 'Show Output Panel', action: () => setTerminalOpen((v) => !v) },
-                  { label: 'Keyboard Shortcuts', action: () => setShowShortcutsModal(true) },
                   { label: isFullscreen ? 'Exit Fullscreen' : 'Fullscreen', action: toggleFullscreen },
                 ].map((item) => (
                   <button
@@ -1364,17 +1736,21 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
       {/* First-time Onboarding Tip */}
       {showOnboarding && (
         <div
-          className={`relative z-20 px-4 py-2 text-xs flex items-center justify-between border-b ${
+          className={`relative z-20 px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs flex items-center justify-between gap-2 border-b ${
             isDark
               ? 'bg-[#0284c7]/15 border-[#38bdf8]/25 text-sky-200'
               : 'bg-sky-50 border-sky-200 text-sky-900'
           }`}
         >
-          <span className="inline-flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#38bdf8]" />
-            <span>
-              Welcome to <strong>KaizenQ Live IDE</strong>! Create a file, write code in any of 28+ languages, and press{' '}
-              <kbd className="px-1.5 py-0.5 rounded bg-black/20 font-mono text-[10px]">Ctrl + Enter</kbd> to run.
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <Sparkles className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+            <span className="truncate sm:whitespace-normal">
+              Welcome to <strong>KaizenQ Live IDE</strong>! Write code in 30+ languages and tap{' '}
+              <span className="font-semibold text-[#38bdf8]">Run</span>
+              <span className="hidden sm:inline">
+                {' '}(or <kbd className="px-1.5 py-0.5 rounded bg-black/20 font-mono text-[10px]">Ctrl + Enter</kbd>)
+              </span>
+              .
             </span>
           </span>
           <button
@@ -1383,7 +1759,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
               localStorage.setItem(ONBOARD_KEY, '1');
               setShowOnboarding(false);
             }}
-            className="px-2 py-0.5 rounded font-semibold hover:underline cursor-pointer"
+            className="shrink-0 px-2 py-0.5 rounded font-semibold hover:underline cursor-pointer"
           >
             Got it
           </button>
@@ -1544,7 +1920,26 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
               isDark ? 'bg-slate-900/45 border-white/10' : 'bg-white/60 border-slate-200/80'
             }`}
           >
-            <div className="flex items-center overflow-x-auto h-full">
+            <div className="flex items-center overflow-x-auto h-full no-scrollbar">
+              {!activeFile && (
+                <button
+                  type="button"
+                  onClick={openSaveAsModal}
+                  className={`h-full px-3.5 flex items-center gap-2 text-xs font-medium border-r cursor-pointer shrink-0 transition-all ${
+                    isDark
+                      ? 'bg-slate-950/65 text-white border-t-2 border-t-[#38bdf8] border-r-white/10'
+                      : 'bg-white/95 text-slate-950 border-t-2 border-t-[#0284c7] border-r-slate-200'
+                  }`}
+                  title="Click to name & save this file"
+                >
+                  <LanguageLogo langKey={currentLanguage} size="sm" />
+                  <span>{scratchCode.trim() ? 'Untitled*' : 'Untitled'}</span>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#0284c7]/20 text-[#38bdf8] text-[10px] font-bold">
+                    <Save className="w-2.5 h-2.5" />
+                    Save
+                  </span>
+                </button>
+              )}
               {openTabIds.map((tabId) => {
                 const file = files.find((f) => f.id === tabId);
                 if (!file) return null;
@@ -1611,71 +2006,51 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
           </div>
 
           {/* Monaco Editor */}
-          <div className={`flex-1 min-h-0 relative ${isDark ? 'bg-slate-950/60' : 'bg-white/80'} backdrop-blur-md`}>
-            {activeFile ? (
-              <Editor
-                height="100%"
-                language={LANG_TO_MONACO[activeFile.language || 'python'] || 'plaintext'}
-                theme={isDark ? 'vs-dark' : 'light'}
-                value={activeFile.content || ''}
-                onChange={handleCodeChange}
-                onMount={(editor) => {
-                  editorRef.current = editor;
-                  editor.onDidChangeCursorPosition((e) => {
-                    setCursorPos({ line: e.position.lineNumber, col: e.position.column });
-                  });
-                }}
-                options={{
-                  fontSize,
-                  lineHeight: Math.round(fontSize * 1.55),
-                  fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-                  fontLigatures: true,
-                  tabSize: 4,
-                  insertSpaces: true,
-                  autoIndent: 'full',
-                  matchBrackets: 'always',
-                  bracketPairColorization: { enabled: true },
-                  guides: { indentation: true },
-                  renderLineHighlight: 'all',
-                  minimap: { enabled: false },
-                  scrollBeyondLastLine: false,
-                  automaticLayout: true,
-                  padding: { top: 14, bottom: 14 },
-                  smoothScrolling: true,
-                  cursorBlinking: 'smooth',
-                  wordWrap: 'on',
-                }}
-              />
-            ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <div
-                  className={`w-14 h-14 rounded-2xl border flex items-center justify-center backdrop-blur-xl ${
-                    isDark ? 'bg-white/[0.04] border-white/10 text-[#38bdf8]' : 'bg-white border-slate-200 text-[#0284c7]'
-                  }`}
-                >
-                  <FileCode2 className="w-7 h-7" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-bold">Empty Workspace</h3>
-                  <p className="text-xs text-slate-400 max-w-xs">
-                    Create a file (e.g. <span className="font-mono text-[#38bdf8]">main.py</span>,{' '}
-                    <span className="font-mono text-[#38bdf8]">Main.java</span>,{' '}
-                    <span className="font-mono text-[#38bdf8]">app.js</span>) to start coding.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowExplorer(true);
-                    setCreatingFile(true);
-                  }}
-                  className="h-8 px-4 rounded-[10px] bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md shadow-[#0284c7]/25 active:scale-95 cursor-pointer transition-all"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>New File</span>
-                </button>
-              </div>
-            )}
+          <div className={`flex-1 min-h-0 relative ${isDark ? 'bg-slate-950/90 md:bg-slate-950/60' : 'bg-white/95 md:bg-white/80'} md:backdrop-blur-md`}>
+            <Editor
+              height="100%"
+              language={LANG_TO_MONACO[currentLanguage || 'python'] || 'plaintext'}
+              theme={isDark ? 'vs-dark' : 'light'}
+              value={currentContent}
+              onChange={handleCodeChange}
+              onMount={(editor, monaco) => {
+                editorRef.current = editor;
+                assistHandleRef.current?.dispose();
+                assistHandleRef.current = setupCodeAssist(monaco, editor, {
+                  mode: assistMode,
+                  isAssessment,
+                });
+                editor.onDidChangeCursorPosition((e) => {
+                  setCursorPos({ line: e.position.lineNumber, col: e.position.column });
+                });
+              }}
+              options={{
+                fontSize,
+                lineHeight: Math.round(fontSize * 1.55),
+                fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+                fontLigatures: typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+                glyphMargin: false,
+                lineNumbersMinChars: 3,
+                tabSize: 4,
+                insertSpaces: true,
+                autoIndent: 'full',
+                quickSuggestions: !isAssessment,
+                suggestOnTriggerCharacters: !isAssessment,
+                tabCompletion: 'on',
+                inlineSuggest: { enabled: !isAssessment && assistMode === 'pro' },
+                matchBrackets: 'always',
+                bracketPairColorization: { enabled: true },
+                guides: { indentation: true },
+                renderLineHighlight: 'all',
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                automaticLayout: true,
+                padding: { top: 14, bottom: 14 },
+                smoothScrolling: true,
+                cursorBlinking: 'smooth',
+                wordWrap: 'on',
+              }}
+            />
           </div>
 
           {terminalOpen && (
@@ -1726,7 +2101,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
                   <span>Errors</span>
-                  {errorDetailText && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
+                  {errorDetailText && !isWaitingForInput && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
                 </button>
 
                 <button
@@ -1842,7 +2217,24 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                     className="w-full h-full resize-none rounded-lg p-2.5 border bg-slate-950/75 border-white/10 text-slate-200 focus:outline-none focus:border-[#38bdf8]"
                   />
                 ) : activeBottomTab === 'errors' ? (
-                  errorDetailText ? (
+                  isWaitingForInput ? (
+                    <div className="rounded-xl border border-[#38bdf8]/35 bg-[#0284c7]/10 p-3.5 space-y-2">
+                      <div className="flex items-center gap-2 text-[#38bdf8] font-sans font-bold text-xs">
+                        <Keyboard className="w-4 h-4" />
+                        <span>Waiting for User Input</span>
+                      </div>
+                      <p className="font-sans text-xs text-slate-200 leading-relaxed m-0">
+                        Your program is not broken — it paused at the next <code className="text-[#38bdf8]">input()</code> / <code className="text-[#38bdf8]">Scanner</code> call. Enter the next value in the Output tab and press Enter.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveBottomTab('output')}
+                        className="px-3 py-1.5 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white font-sans text-xs font-bold cursor-pointer"
+                      >
+                        Go to Output Prompt &rarr;
+                      </button>
+                    </div>
+                  ) : errorDetailText ? (
                     <div className="space-y-3">
                       <div className="rounded-xl border border-rose-500/35 bg-rose-950/35 p-3 space-y-1.5">
                         <div className="flex items-center gap-2 text-rose-400 font-sans font-bold text-xs">
@@ -1901,6 +2293,11 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                                   {node.lineNum && <span className="font-mono">L{node.lineNum}</span>}
                                 </div>
                                 <div className="text-[11px] font-semibold truncate w-full">{node.label}</div>
+                                {node.outputPreview && (
+                                  <div className="text-[10px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 rounded px-1.5 py-0.5 truncate w-full mt-0.5">
+                                    &rarr; {node.outputPreview}
+                                  </div>
+                                )}
                               </button>
                               {idx < flowSteps.length - 1 && (
                                 <svg width="28" height="16" viewBox="0 0 28 16" className="shrink-0 text-[#38bdf8]" aria-hidden="true">
@@ -1946,8 +2343,11 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                     {terminalHistory.map((item) => (
                       <div key={item.id} className="space-y-0.5">
                         {item.cmd && (
-                          <div className="text-slate-400">
-                            <span className="text-emerald-400 font-semibold">&gt;&gt;&gt;</span> {item.cmd}
+                          <div className="text-slate-400 flex items-center gap-1.5">
+                            <span className="text-emerald-400 font-semibold">student@kaizenq</span>
+                            <span className="text-slate-500">:</span>
+                            <span className="text-[#38bdf8] font-semibold">~/workspace$</span>
+                            <span className="text-slate-100">{item.cmd}</span>
                           </div>
                         )}
                         <pre
@@ -1965,39 +2365,228 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
                         </pre>
                       </div>
                     ))}
-                    <form onSubmit={handleTerminalSubmit} className="flex items-center gap-2 pt-1">
-                      <span className="text-emerald-400 font-bold shrink-0">&gt;&gt;&gt;</span>
+                    <form onSubmit={handleTerminalSubmit} className="flex items-center gap-1.5 pt-1">
+                      <span className="text-emerald-400 font-semibold shrink-0">student@kaizenq</span>
+                      <span className="text-slate-500 shrink-0">:</span>
+                      <span className="text-[#38bdf8] font-semibold shrink-0">~/workspace$</span>
                       <input
                         ref={terminalInputRef}
                         type="text"
                         value={terminalCmd}
                         onChange={(e) => setTerminalCmd(e.target.value)}
-                        placeholder='Type command ("run", "ls", "help", "clear")'
-                        className="flex-1 bg-transparent focus:outline-none text-slate-100"
+                        onKeyDown={handleTerminalKeyDown}
+                        placeholder='help, ls, touch app.py, run...'
+                        className="flex-1 bg-transparent focus:outline-none text-slate-100 min-w-0"
                       />
                     </form>
                   </div>
                 ) : isRunning ? (
                   <div className="inline-flex items-center gap-2 text-[#38bdf8] animate-pulse">
                     <span className="text-emerald-400 font-bold">&gt;&gt;&gt;</span>
-                    <span>Running {activeFile?.name}...</span>
+                    <span>Executing {currentFileName} ({currentLangObj.name})...</span>
                   </div>
                 ) : result ? (
-                  <div className="space-y-2">
-                    <div className="text-slate-400">
-                      <span className="text-emerald-400 font-bold">&gt;&gt;&gt;</span> {activeFile?.language} {activeFile?.name}{' '}
-                      <span className={result.success ? 'text-emerald-400' : 'text-rose-400'}>
-                        ({result.success ? 'exit 0' : `exit ${result.exitCode ?? 1}`})
-                      </span>
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+                      <div className="flex items-center gap-2 text-[11px] min-w-0">
+                        <span className="text-emerald-400 font-bold">&gt;&gt;&gt;</span>
+                        <span className="text-slate-300 font-semibold truncate">
+                          {currentLanguage} {currentFileName}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            result.success
+                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-400/30'
+                              : isWaitingForInput
+                              ? 'bg-[#0284c7]/20 text-[#38bdf8] border border-[#38bdf8]/35'
+                              : 'bg-rose-500/15 text-rose-400 border border-rose-400/30'
+                          }`}
+                        >
+                          {result.success
+                            ? 'exit 0'
+                            : isWaitingForInput
+                            ? 'awaiting input'
+                            : `exit ${result.exitCode ?? 1}`}
+                        </span>
+                        <span className="text-slate-400 text-[10px] hidden sm:inline">
+                          {Math.round(result.executionTimeMs)}ms &bull; {result.engine}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {stdin.trim() && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStdin('');
+                              setInlineInputVal('');
+                            }}
+                            className="px-2 py-0.5 rounded-md border border-white/10 text-[10px] text-slate-300 hover:bg-white/10 font-sans cursor-pointer"
+                            title="Clear provided stdin values"
+                          >
+                            Reset stdin ({stdin.split('\n').filter(Boolean).length})
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const out = [result.compileOutput, result.stdout, result.stderr]
+                              .filter(Boolean)
+                              .join('\n');
+                            if (!out) return;
+                            await navigator.clipboard.writeText(out);
+                            toast.success('Output copied');
+                          }}
+                          className="px-2 py-0.5 rounded-md border border-white/10 text-[10px] text-slate-300 hover:bg-white/10 font-sans inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>Copy</span>
+                        </button>
+                      </div>
                     </div>
-                    {result.compileOutput && <pre className="whitespace-pre-wrap text-amber-400">{result.compileOutput}</pre>}
-                    {result.stdout && <pre className="whitespace-pre-wrap text-emerald-400">{result.stdout}</pre>}
-                    {result.stderr && <pre className="whitespace-pre-wrap text-rose-400">{result.stderr}</pre>}
+                    {result.compileOutput && (
+                      <pre className="whitespace-pre-wrap text-amber-300 bg-amber-500/10 border border-amber-400/25 rounded-lg p-2.5">
+                        {result.compileOutput}
+                      </pre>
+                    )}
+                    {result.previewHtml ? (
+                      <div className="rounded-xl overflow-hidden border border-white/15 bg-white">
+                        <iframe
+                          title="KaizenQ Live Preview"
+                          srcDoc={result.previewHtml}
+                          sandbox="allow-scripts"
+                          className="w-full h-44 sm:h-52 border-0 bg-white"
+                        />
+                      </div>
+                    ) : result.stdout ? (
+                      <pre className="whitespace-pre-wrap text-emerald-300 leading-relaxed">{result.stdout}</pre>
+                    ) : (
+                      result.success && (
+                        <div className="text-[11px] text-slate-400 italic">
+                          (Program completed with no output)
+                        </div>
+                      )
+                    )}
+                    {isWaitingForInput ? (
+                      <div className="rounded-xl border border-[#38bdf8]/35 bg-[#0284c7]/10 p-3 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-sans font-semibold text-[#38bdf8]">
+                            Enter input #{stdin ? stdin.split('\n').filter((x) => x !== '').length + 1 : 1} and press Enter:
+                          </span>
+                          {stdin && (
+                            <span className="text-[10px] font-mono text-slate-300">
+                              Entered: {stdin.split('\n').filter((x) => x !== '').join(', ')}
+                            </span>
+                          )}
+                        </div>
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const val = inlineInputVal;
+                            const nextStdin = stdin ? `${stdin.replace(/\n$/, '')}\n${val}` : val;
+                            setStdin(nextStdin);
+                            setInlineInputVal('');
+                            executeSource(currentContent, currentLanguage, false, nextStdin);
+                          }}
+                          className="flex items-center gap-2"
+                        >
+                          <span className="text-emerald-400 font-bold shrink-0">&gt;</span>
+                          <input
+                            type="text"
+                            value={inlineInputVal}
+                            onChange={(e) => setInlineInputVal(e.target.value)}
+                            autoFocus
+                            placeholder="Type next value and press Enter..."
+                            className="flex-1 h-8 px-2.5 rounded-lg bg-slate-950/80 border border-white/15 text-slate-100 text-xs focus:outline-none focus:border-[#38bdf8]"
+                          />
+                          <button
+                            type="submit"
+                            className="h-8 px-3 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white font-sans text-xs font-bold cursor-pointer shrink-0"
+                          >
+                            Send &amp; Run
+                          </button>
+                        </form>
+                      </div>
+                    ) : (
+                      result.stderr && (
+                        <div className="space-y-2">
+                          <pre className="whitespace-pre-wrap text-rose-300 bg-rose-950/35 border border-rose-500/25 rounded-lg p-2.5">
+                            {result.stderr}
+                          </pre>
+                          <button
+                            type="button"
+                            onClick={() => setActiveBottomTab('errors')}
+                            className="text-[11px] font-sans font-semibold text-[#38bdf8] hover:underline cursor-pointer"
+                          >
+                            View Friendly Hint &rarr;
+                          </button>
+                        </div>
+                      )
+                    )}
                   </div>
                 ) : (
-                  <div className="text-slate-400">
-                    <span className="text-emerald-400 font-bold">&gt;&gt;&gt;</span> Ready. Write code and press{' '}
-                    <span className="text-[#38bdf8] font-semibold">Run</span> (Ctrl + Enter).
+                  <div className="space-y-2">
+                    <div className="text-slate-400">
+                      <span className="text-emerald-400 font-bold">&gt;&gt;&gt;</span> Ready. Write code and press{' '}
+                      <span className="text-[#38bdf8] font-semibold">Run</span> (Ctrl + Enter).
+                    </div>
+                    {inputPrompts.length > 0 ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const combined = multiInputs.join('\n');
+                          setStdin(combined);
+                          executeSource(currentContent, currentLanguage, false, combined);
+                        }}
+                        className="rounded-xl border border-[#38bdf8]/30 bg-[#0284c7]/10 p-3 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-sans font-semibold text-[#38bdf8]">
+                            Enter {inputPrompts.length} {inputPrompts.length === 1 ? 'input' : 'inputs'} &amp; press Enter to run fast:
+                          </span>
+                        </div>
+                        <div className="space-y-1.5">
+                          {inputPrompts.map((promptLabel, idx) => (
+                            <div key={`${promptLabel}-${idx}`} className="flex items-center gap-2">
+                              <span className="text-[11px] text-emerald-300 font-mono shrink-0 max-w-[180px] truncate">
+                                {idx + 1}. {promptLabel}
+                              </span>
+                              <input
+                                ref={(el) => {
+                                  multiInputRefs.current[idx] = el;
+                                }}
+                                type="text"
+                                value={multiInputs[idx] ?? ''}
+                                onChange={(e) => {
+                                  const v = e.target.value;
+                                  setMultiInputs((prev) => {
+                                    const copy = [...prev];
+                                    copy[idx] = v;
+                                    return copy;
+                                  });
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && idx < inputPrompts.length - 1) {
+                                    e.preventDefault();
+                                    multiInputRefs.current[idx + 1]?.focus();
+                                  }
+                                }}
+                                placeholder={`Value ${idx + 1}...`}
+                                className="flex-1 h-8 px-2.5 rounded-lg bg-slate-950/80 border border-white/15 text-slate-100 text-xs focus:outline-none focus:border-[#38bdf8]"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="submit"
+                            className="h-8 px-3.5 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white font-sans text-xs font-bold cursor-pointer"
+                          >
+                            Run with Inputs
+                          </button>
+                        </div>
+                      </form>
+                    ) : null}
                   </div>
                 )}
               </div>
@@ -2044,6 +2633,66 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack }) => {
           </span>
         </div>
       </footer>
+
+      {/* Save File As / Rename Modal */}
+      {saveAsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+          <form
+            onSubmit={handleConfirmSaveAs}
+            className={`w-full max-w-sm rounded-2xl border p-5 space-y-4 shadow-2xl ${
+              isDark ? 'bg-slate-900 border-white/15 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold inline-flex items-center gap-2">
+                <Save className="w-4 h-4 text-[#38bdf8]" />
+                <span>{activeFile ? 'Rename File' : 'Save File to Workspace'}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSaveAsModalOpen(false)}
+                className="p-1 rounded-lg hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-400 block">
+                File name with extension (e.g. main.py, App.java, app.js)
+              </label>
+              <input
+                type="text"
+                value={saveAsName}
+                onChange={(e) => setSaveAsName(e.target.value)}
+                autoFocus
+                placeholder="main.py"
+                className={`w-full h-10 px-3 rounded-xl text-sm border focus:outline-none focus:border-[#38bdf8] ${
+                  isDark
+                    ? 'bg-slate-950/80 border-white/15 text-white'
+                    : 'bg-slate-50 border-slate-300 text-slate-900'
+                }`}
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSaveAsModalOpen(false)}
+                className={`h-9 px-3.5 rounded-[10px] text-xs font-semibold border cursor-pointer ${
+                  isDark ? 'border-white/10 text-slate-300 hover:bg-white/5' : 'border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="h-9 px-4 rounded-[10px] bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold cursor-pointer"
+              >
+                {activeFile ? 'Rename' : 'Save File'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Keyboard Shortcuts Modal (?) */}
       {showShortcutsModal && (

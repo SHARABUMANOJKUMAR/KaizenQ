@@ -3465,8 +3465,9 @@ html.dark .kq-dock-container {
   justify-content: center;
   flex-shrink: 0;
   transform-origin: bottom center;
-  transition: scale 0.28s cubic-bezier(0.22, 1, 0.36, 1), margin-inline 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), scale 0.28s cubic-bezier(0.22, 1, 0.36, 1), margin-inline 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   text-decoration: none;
+  will-change: transform;
 }
 
 .kq-dock-img {
@@ -3596,41 +3597,90 @@ html.dark .kq-dock-dot {
   }
 }
 
-/* Mobile touch-optimized dock bar */
+/* Mobile touch-optimized dock bar with unclipped macOS wave headroom */
 @media (max-width: 639px) {
   .kq-dock-wrap {
-    bottom: 0.55rem;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 1rem);
   }
 
+  .kq-dock-wrap::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4.15rem;
+    border-radius: 1.25rem;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.38);
+    box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    pointer-events: none;
+  }
+
+  html.dark .kq-dock-wrap::before {
+    background: rgba(15, 23, 42, 0.86);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
   .kq-dock-container {
-    --dock-w: 3.45rem;
-    height: 3.95rem;
-    padding: 0 0.5rem;
-    border-radius: 1.15rem;
-    gap: 0.25rem;
+    position: relative;
+    z-index: 1;
+    --dock-w: 3.4rem;
+    width: 100%;
+    height: 6.5rem;
+    padding: 2.35rem 0.65rem 0;
+    border-radius: 1.25rem;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    gap: 0.2rem;
+    align-items: flex-end;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  .kq-dock-item {
+    height: 4.15rem;
+    scroll-snap-align: center;
   }
 
   .kq-dock-img {
-    width: 2.15rem;
-    height: 2.15rem;
-    border-radius: 0.65rem;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 0.68rem;
   }
 
   .kq-dock-mobile-text {
     display: block;
   }
 
+  .kq-dock-item.is-touch-active .kq-dock-label {
+    opacity: 1;
+    top: -1.5rem;
+  }
+
   .kq-dock-item.is-active .kq-dock-mobile-text {
-    color: #4f46e5;
+    color: #0284c7;
   }
 
   html.dark .kq-dock-item.is-active .kq-dock-mobile-text {
-    color: #818cf8;
+    color: #38bdf8;
   }
 
   .kq-dock-dot {
-    display: none;
+    display: block;
+    bottom: 2px;
+    background: #0284c7;
+  }
+
+  html.dark .kq-dock-dot {
+    background: #38bdf8;
   }
 }
 
@@ -3718,4 +3768,28 @@ html.dark .kq-dock-dot {
 .kq-ide-resizer-y:hover,
 .kq-ide-resizer-y.is-dragging {
   background-color: var(--ide-accent);
+}
+
+/* KaizenQ Monaco Autocomplete Popup Polish */
+.kq-ide-root .monaco-editor .suggest-widget {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(2, 132, 199, 0.28) !important;
+  box-shadow: 0 14px 36px -8px rgba(2, 6, 23, 0.35) !important;
+  font-family: 'Inter', system-ui, sans-serif !important;
+}
+
+.kq-ide-root.is-dark .monaco-editor .suggest-widget {
+  background-color: #0f172a !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+
+.kq-ide-root .monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused {
+  background-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+.kq-ide-root .monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused .monaco-icon-label,
+.kq-ide-root .monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused .suggest-details-label {
+  color: #ffffff !important;
 }

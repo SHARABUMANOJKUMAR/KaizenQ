@@ -33,6 +33,7 @@ export interface CompilationResult {
   memoryKb?: number;
   exitCode?: number;
   detectedLanguage?: string;
+  previewHtml?: string;
   engine: 'judge0' | 'wandbox' | 'local';
 }
 
@@ -451,6 +452,52 @@ SELECT * FROM students;
     version: 'NASM 2.14',
     starterCode: `section .data\n  msg db 'Hello NASM!', 10\n`,
   },
+  html: {
+    key: 'html',
+    name: 'HTML5',
+    aliases: ['htm'],
+    judge0Id: 0,
+    file: 'index.html',
+    badgeColor: 'orange',
+    version: 'HTML5',
+    starterCode: `<div style="font-family: Inter, sans-serif; padding: 24px;">
+  <h1 style="color: #0284c7;">Hello KaizenQ!</h1>
+  <p>Edit this HTML and see your live preview update automatically.</p>
+</div>`,
+  },
+  css: {
+    key: 'css',
+    name: 'CSS3',
+    aliases: [],
+    judge0Id: 0,
+    file: 'styles.css',
+    badgeColor: 'blue',
+    version: 'CSS3',
+    starterCode: `body {
+  font-family: Inter, sans-serif;
+  background: linear-gradient(135deg, #0284c7, #38bdf8);
+  color: white;
+  padding: 24px;
+}`,
+  },
+  react: {
+    key: 'react',
+    name: 'React.js',
+    aliases: ['jsx', 'reactjs'],
+    judge0Id: 0,
+    file: 'App.jsx',
+    badgeColor: 'cyan',
+    version: 'React 18',
+    starterCode: `function App() {
+  const [count, setCount] = React.useState(0);
+  return (
+    <div style={{ fontFamily: 'Inter, sans-serif', padding: 20 }}>
+      <h2 style={{ color: '#0284c7' }}>KaizenQ React Live</h2>
+      <button onClick={() => setCount(count + 1)}>Count: {count}</button>
+    </div>
+  );
+}`,
+  },
 };
 
 /**
@@ -498,11 +545,23 @@ export function detectLanguage(code: string): DetectedLanguage {
     pascal: 0,
     fortran: 0,
     assembly: 0,
+    html: 0,
+    css: 0,
+    react: 0,
   };
 
   // 1. Specific High-Confidence Shebangs & Headers
   if (trimmed.startsWith('#!/bin/bash') || trimmed.startsWith('#!/bin/sh')) scores.bash += 100;
   if (trimmed.startsWith('<?php')) scores.php += 100;
+  if (/<!DOCTYPE\s+html|<html\b|<head\b|<body\b|<h[1-6]\b|<div\b|<p\b|<button\b/i.test(code) && !/function\s+\w+\s*\(|const\s+\w+\s*=|return\s*\(/i.test(code)) {
+    scores.html += 75;
+  }
+  if (/^\s*[\w.*#:\[\]\s,-]+\{\s*[\w-]+\s*:\s*[^;]+;/m.test(code) && !/\b(function|const|let|var|if|for|class|def)\b/.test(code)) {
+    scores.css += 80;
+  }
+  if (/React\.useState|useState\(|useEffect\(|ReactDOM\.createRoot|<\w+[^>]*>.*<\/\w+>/s.test(code) && /(function\s+[A-Z]\w*|const\s+[A-Z]\w*\s*=|import\s+React)/.test(code)) {
+    scores.react += 90;
+  }
 
   // 2. C vs C++ Indicators
   if (/#include\s*<iostream>/i.test(code)) scores.cpp += 60;
@@ -757,7 +816,8 @@ function setCachedResult(key: string, value: CompilationResult): void {
 export async function compileAndExecute(
   sourceCode: string,
   targetLangKey: string,
-  stdin?: string
+  stdin?: string,
+  externalSignal?: AbortSignal
 ): Promise<CompilationResult> {
   const startTime = performance.now();
   const trimmed = sourceCode.trim();
@@ -781,6 +841,73 @@ export async function compileAndExecute(
     return { ...cached, executionTimeMs: Math.max(1, cached.executionTimeMs) };
   }
 
+  // 0. Instant (<2ms) Local Sandbox for HTML / CSS / React.js
+  if (config.key === 'html') {
+    const res: CompilationResult = {
+      success: true,
+      stdout: 'Live HTML preview rendered.',
+      stderr: null,
+      compileOutput: null,
+      executionTimeMs: 1,
+      previewHtml: sourceCode,
+      engine: 'local',
+    };
+    setCachedResult(cacheKey, res);
+    return res;
+  }
+
+  if (config.key === 'css') {
+    const cssDoc = `<!DOCTYPE html><html><head><style>${sourceCode}</style></head><body><div class="preview-card"><h1>KaizenQ CSS Preview</h1><p>Your CSS rules are applied live to this preview container.</p><button>Sample Button</button></div></body></html>`;
+    const res: CompilationResult = {
+      success: true,
+      stdout: 'Live CSS preview rendered.',
+      stderr: null,
+      compileOutput: null,
+      executionTimeMs: 1,
+      previewHtml: cssDoc,
+      engine: 'local',
+    };
+    setCachedResult(cacheKey, res);
+    return res;
+  }
+
+  if (config.key === 'react') {
+    const cleanedReact = sourceCode
+      .replace(/^\s*import\s+.*?;\s*$/gm, '')
+      .replace(/export\s+default\s+/g, '');
+    const reactDoc = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body style="margin:0;padding:12px;font-family:Inter,system-ui,sans-serif;">
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
+    ${cleanedReact}
+    const rootEl = document.getElementById('root');
+    if (typeof App !== 'undefined') {
+      ReactDOM.createRoot(rootEl).render(<App />);
+    }
+  </script>
+</body>
+</html>`;
+    const res: CompilationResult = {
+      success: true,
+      stdout: 'Live React.js preview rendered.',
+      stderr: null,
+      compileOutput: null,
+      executionTimeMs: 2,
+      previewHtml: reactDoc,
+      engine: 'local',
+    };
+    setCachedResult(cacheKey, res);
+    return res;
+  }
+
   // 0. Instant (<2ms) Local Sandbox for JavaScript / TypeScript when no Node-specific imports exist
   if (
     (config.key === 'javascript' || config.key === 'typescript') &&
@@ -791,10 +918,13 @@ export async function compileAndExecute(
     return localRes;
   }
 
-  // 1. Try Primary Cloud Compiler: Judge0 CE (with 8s timeout)
+  // 1. Try Primary Cloud Compiler: Judge0 CE (with 5.5s timeout + external cancellation)
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const timeoutId = setTimeout(() => controller.abort(), 5500);
+    const onExternalAbort = () => controller.abort();
+    externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
     const judgeResponse = await fetch('https://ce.judge0.com/submissions?base64_encoded=false&wait=true', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -806,6 +936,7 @@ export async function compileAndExecute(
       }),
     });
     clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
 
     if (judgeResponse.ok) {
       const data = await judgeResponse.json();
@@ -827,7 +958,7 @@ export async function compileAndExecute(
 
       const finalResult: CompilationResult = {
         success: !finalStderr && statusId === 3,
-        stdout: stdout || (finalStderr ? '' : 'Program executed successfully with no output.'),
+        stdout,
         stderr: finalStderr,
         compileOutput,
         executionTimeMs: data.time ? Math.round(parseFloat(data.time) * 1000) : elapsed,
@@ -839,27 +970,33 @@ export async function compileAndExecute(
       return finalResult;
     }
   } catch (err) {
+    if (externalSignal?.aborted) {
+      throw err;
+    }
     console.warn('[CompilerService] Judge0 CE attempt failed, trying fallback...', err);
   }
 
-  // 2. Secondary Cloud Compiler: Wandbox (for C / C++)
+  // 2. Secondary Cloud Compiler: Wandbox (for C / C++) with 8s timeout & cache
   if (config.wandboxCompiler) {
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       const wandboxResponse = await fetch('https://wandbox.org/api/compile.json', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           compiler: config.wandboxCompiler,
           code: sourceCode,
           stdin: stdin || undefined,
         }),
       });
+      clearTimeout(timeoutId);
 
       if (wandboxResponse.ok) {
         const wbData = await wandboxResponse.json();
         const elapsed = Math.round(performance.now() - startTime);
-
-        return {
+        const wbRes: CompilationResult = {
           success: wbData.status === '0' || wbData.status === 0,
           stdout: wbData.program_output || wbData.program_message || '',
           stderr: wbData.compiler_error || null,
@@ -867,9 +1004,77 @@ export async function compileAndExecute(
           executionTimeMs: elapsed,
           engine: 'wandbox',
         };
+        setCachedResult(cacheKey, wbRes);
+        return wbRes;
       }
     } catch (wbErr) {
       console.warn('[CompilerService] Wandbox attempt failed...', wbErr);
+    }
+  }
+
+  // 2.5. Fast Universal Fallback: Piston API
+  const PISTON_LANG_MAP: Record<string, { language: string; version: string }> = {
+    python: { language: 'python', version: '3.10.0' },
+    javascript: { language: 'javascript', version: '18.15.0' },
+    typescript: { language: 'typescript', version: '5.0.3' },
+    java: { language: 'java', version: '15.0.2' },
+    c: { language: 'c', version: '10.2.0' },
+    cpp: { language: 'c++', version: '10.2.0' },
+    go: { language: 'go', version: '1.16.2' },
+    rust: { language: 'rust', version: '1.68.2' },
+    csharp: { language: 'csharp', version: '6.12.0' },
+    php: { language: 'php', version: '8.2.3' },
+    ruby: { language: 'ruby', version: '3.0.1' },
+    bash: { language: 'bash', version: '5.2.0' },
+    kotlin: { language: 'kotlin', version: '1.8.20' },
+    swift: { language: 'swift', version: '5.3.3' },
+    dart: { language: 'dart', version: '2.19.6' },
+  };
+  const pistonTarget = PISTON_LANG_MAP[config.key];
+  if (pistonTarget && !externalSignal?.aborted) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      const onExternalAbort = () => controller.abort();
+      externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
+      const pistonResp = await fetch('https://emkc.org/api/v2/piston/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          language: pistonTarget.language,
+          version: pistonTarget.version,
+          files: [{ name: config.file, content: sourceCode }],
+          stdin: stdin || '',
+        }),
+      });
+      clearTimeout(timeoutId);
+      externalSignal?.removeEventListener('abort', onExternalAbort);
+
+      if (pistonResp.ok) {
+        const pData = await pistonResp.json();
+        const run = pData.run || {};
+        const compile = pData.compile || {};
+        const elapsed = Math.round(performance.now() - startTime);
+        const compileErr = compile.stderr || compile.output || null;
+        const runStderr = run.stderr || null;
+        const finalStderr = runStderr || (compile.code && compile.code !== 0 ? compileErr : null);
+        const pRes: CompilationResult = {
+          success: !finalStderr && (run.code === 0 || run.code === undefined),
+          stdout: run.stdout || '',
+          stderr: finalStderr,
+          compileOutput: compile.code && compile.code !== 0 ? compileErr : null,
+          executionTimeMs: elapsed,
+          exitCode: run.code,
+          engine: 'local',
+        };
+        setCachedResult(cacheKey, pRes);
+        return pRes;
+      }
+    } catch (pErr) {
+      if (externalSignal?.aborted) throw pErr;
+      console.warn('[CompilerService] Piston fallback failed...', pErr);
     }
   }
 

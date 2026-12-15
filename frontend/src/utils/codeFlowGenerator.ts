@@ -17,12 +17,15 @@ export interface CodeFlowNode {
   description: string;
   fullCode?: string;
   lineNum?: number;
+  outputPreview?: string;
 }
 
 export interface FlowExecutionMeta {
   success: boolean;
+  stdout?: string | null;
   stderr?: string | null;
   compileOutput?: string | null;
+  executionTimeMs?: number;
 }
 
 const cleanText = (raw: string, maxLen = 36): string => {
@@ -76,6 +79,10 @@ export function generateCodeFlowSteps(
     executionResult && !executionResult.success
       ? [executionResult.compileOutput, executionResult.stderr].filter(Boolean).join('\n').trim()
       : '';
+  const liveStdout =
+    executionResult && executionResult.success && executionResult.stdout
+      ? executionResult.stdout.trim()
+      : '';
   const errorLineNum = errorText ? extractErrorLine(errorText) : undefined;
   let matchedErrorNode = false;
 
@@ -85,7 +92,7 @@ export function generateCodeFlowSteps(
       kind: 'start',
       label: 'Start',
       badge: language.toUpperCase(),
-      description: `Program execution begins in ${language.toUpperCase()} runtime.`,
+      description: `Program execution begins in ${language.toUpperCase()} runtime (${parsed.length} active ${parsed.length === 1 ? 'line' : 'lines'}).`,
     },
   ];
 
@@ -108,13 +115,24 @@ export function generateCodeFlowSteps(
       continue;
     }
 
-    if (/^(if|elif|else if)\b/.test(lower)) {
+    if (/^(import |from |#include |using |require\(|package )/.test(lower)) {
+      nodes.push({
+        id: `n-${i}`,
+        kind: 'process',
+        label: cleanText(text),
+        badge: 'Import',
+        description: `Loads external module or dependency (${cleanText(text, 48)}) at line ${lineNum}.`,
+        fullCode: text,
+        lineNum,
+      });
+    } else if (/^(if|elif|else if)\b/.test(lower)) {
+      const cond = text.replace(/^(if|elif|else if)\s*/i, '').replace(/[:{]\s*$/, '').trim();
       nodes.push({
         id: `n-${i}`,
         kind: 'condition',
         label: cleanText(text.replace(/[:{]\s*$/, '')),
         badge: 'Decision',
-        description: `Evaluates conditional branch at line ${lineNum}. Executes the block if the condition evaluates to true.`,
+        description: `Evaluates condition "${cond || 'expression'}" at line ${lineNum}. Branches into this block when true.`,
         fullCode: text,
         lineNum,
       });
@@ -124,27 +142,29 @@ export function generateCodeFlowSteps(
         kind: 'condition',
         label: 'Else Branch',
         badge: 'Branch',
-        description: `Fallback execution path at line ${lineNum} when preceding conditions are false.`,
+        description: `Fallback execution path at line ${lineNum} when preceding conditions evaluate to false.`,
         fullCode: text,
         lineNum,
       });
     } else if (/^(for|while|do)\b/.test(lower)) {
+      const loopExpr = text.replace(/^(for|while|do)\s*/i, '').replace(/[:{]\s*$/, '').trim();
       nodes.push({
         id: `n-${i}`,
         kind: 'loop',
         label: cleanText(text.replace(/[:{]\s*$/, '')),
         badge: 'Loop',
-        description: `Iterative loop started at line ${lineNum}. Repeats body statements until loop condition terminates.`,
+        description: `Repeats loop "${loopExpr || 'block'}" starting at line ${lineNum} until termination.`,
         fullCode: text,
         lineNum,
       });
-    } else if (/^(def |function |class |public |private |fn |func |void |int main)/.test(lower)) {
+    } else if (/^(def |function |async function |class |public |private |fn |func |void |int main)/.test(lower)) {
+      const sig = text.replace(/[:{]\s*$/, '').trim();
       nodes.push({
         id: `n-${i}`,
         kind: 'function',
-        label: cleanText(text.replace(/[:{]\s*$/, '')),
-        badge: 'Function',
-        description: `Defines reusable function, method, or class block at line ${lineNum}.`,
+        label: cleanText(sig),
+        badge: lower.startsWith('class ') ? 'Class' : 'Function',
+        description: `Declares "${sig}" at line ${lineNum}.`,
         fullCode: text,
         lineNum,
       });
@@ -154,9 +174,12 @@ export function generateCodeFlowSteps(
         kind: 'io',
         label: cleanText(text),
         badge: 'Output',
-        description: `Writes formatted output to standard output (stdout) at line ${lineNum}.`,
+        description: liveStdout
+          ? `Writes to stdout at line ${lineNum}. Live output: ${cleanText(liveStdout, 80)}`
+          : `Writes formatted output to standard output (stdout) at line ${lineNum}.`,
         fullCode: text,
         lineNum,
+        outputPreview: liveStdout ? cleanText(liveStdout, 32) : undefined,
       });
     } else if (/(input\(|scanf|cin\s*>>|readline|scanner)/.test(lower)) {
       nodes.push({
@@ -169,22 +192,26 @@ export function generateCodeFlowSteps(
         lineNum,
       });
     } else if (/^return\b/.test(lower)) {
+      const retVal = text.replace(/^return\s*/i, '').replace(/;$/, '').trim();
       nodes.push({
         id: `n-${i}`,
         kind: 'return',
         label: cleanText(text),
         badge: 'Return',
-        description: `Returns a value or exits the current function scope at line ${lineNum}.`,
+        description: `Returns ${retVal ? `"${retVal}"` : 'control'} from the current function at line ${lineNum}.`,
         fullCode: text,
         lineNum,
       });
     } else {
+      const assignMatch = text.match(/^(?:let|const|var|int|float|double|string|String|bool|boolean|auto)?\s*([A-Za-z_]\w*)\s*=[^=]/);
       nodes.push({
         id: `n-${i}`,
         kind: 'process',
         label: cleanText(text),
-        badge: 'Step',
-        description: `Executes statement / variable operation at line ${lineNum}.`,
+        badge: assignMatch ? 'Var' : 'Step',
+        description: assignMatch
+          ? `Sets variable "${assignMatch[1]}" at line ${lineNum}: ${text}`
+          : `Executes statement at line ${lineNum}: ${text}`,
         fullCode: text,
         lineNum,
       });
@@ -205,11 +232,18 @@ export function generateCodeFlowSteps(
   nodes.push({
     id: 'end',
     kind: errorText ? 'error' : 'end',
-    label: errorText ? 'Failed' : 'End',
-    badge: errorText ? 'Halted' : 'Complete',
+    label: errorText ? 'Failed' : liveStdout ? cleanText(liveStdout, 24) : 'End',
+    badge: errorText
+      ? 'Halted'
+      : executionResult?.executionTimeMs !== undefined
+      ? `${Math.round(executionResult.executionTimeMs)}ms`
+      : 'Complete',
     description: errorText
       ? `Execution stopped due to an error in ${language.toUpperCase()}. Click the Error node for details.`
-      : `Program execution finishes and releases ${language.toUpperCase()} resources.`,
+      : liveStdout
+      ? `Program finished cleanly in ${Math.round(executionResult?.executionTimeMs ?? 0)}ms. Output: ${liveStdout}`
+      : `Program execution finishes cleanly in ${language.toUpperCase()} runtime.`,
+    outputPreview: liveStdout ? cleanText(liveStdout, 36) : undefined,
   });
   return nodes;
 }
