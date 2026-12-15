@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   FileText, 
   Printer, 
@@ -35,7 +36,11 @@ import type {
   ProjectItem 
 } from './resume-templates/ResumeTemplates';
 
-export const ResumeBuilder: React.FC = () => {
+export interface ResumeBuilderProps {
+  mode?: 'edit' | 'preview';
+}
+
+export const ResumeBuilder: React.FC<ResumeBuilderProps> = ({ mode = 'edit' }) => {
   const { user, userProfile } = useAuth();
   const userId = userProfile?.uid || user?.uid || '';
 
@@ -461,29 +466,42 @@ export const ResumeBuilder: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
             <FileText className="w-6 h-6 text-indigo-500" />
-            <span>Interactive Resume Builder</span>
+            <span>{mode === 'preview' ? 'Your Resume Preview' : 'Interactive Resume Builder'}</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-            Build and export print-perfect ATS & LaTeX developer resumes with Shaivika verified credentials.
+            {mode === 'preview'
+              ? 'View and download your resume as PDF. To edit details, open Resume Settings.'
+              : 'Build and export print-perfect ATS & LaTeX developer resumes with Shaivika verified credentials.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <button
-            onClick={handleAutoImport}
-            className="px-3.5 py-2 text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer hover:bg-amber-100"
-            title="Auto-import verified certificates and skills"
-          >
-            <Wand2 className="w-4 h-4 text-amber-500" />
-            <span>Auto-Import Credentials</span>
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={isSaving}
-            className="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 rounded-xl flex items-center gap-2 transition-all cursor-pointer"
-          >
-            <Save className="w-4 h-4" />
-            <span>{isSaving ? 'Saving...' : 'Save Draft'}</span>
-          </button>
+          {mode === 'edit' ? (
+            <>
+              <button
+                onClick={handleAutoImport}
+                className="px-3.5 py-2 text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer hover:bg-amber-100"
+                title="Auto-import verified certificates and skills"
+              >
+                <Wand2 className="w-4 h-4 text-amber-500" />
+                <span>Auto-Import Credentials</span>
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={isSaving}
+                className="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 rounded-xl flex items-center gap-2 transition-all cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>{isSaving ? 'Saving...' : 'Save Draft'}</span>
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/settings?section=resume"
+              className="px-4 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 rounded-xl flex items-center gap-2 transition-all"
+            >
+              <span>Edit in Settings</span>
+            </Link>
+          )}
           <button
             onClick={handlePrint}
             className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl flex items-center gap-2 shadow-xs hover:shadow-md transition-all cursor-pointer"
@@ -495,6 +513,7 @@ export const ResumeBuilder: React.FC = () => {
       </div>
 
       {/* Visual Template Switcher Bar */}
+      {mode === 'edit' && (
       <div className="no-print p-5 rounded-3xl border border-sky-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -584,9 +603,11 @@ export const ResumeBuilder: React.FC = () => {
             })}
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Form Editor (5 cols on lg) */}
+        {/* Left Column: Form Editor (5 cols on lg, only in edit mode) */}
+        {mode === 'edit' && (
         <div className="no-print lg:col-span-5 space-y-6">
           {/* Contact Details Editor */}
           <div className="p-6 rounded-3xl border border-sky-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-4">
@@ -959,9 +980,10 @@ export const ResumeBuilder: React.FC = () => {
             </div>
           </div>
         </div>
+        )}
 
         {/* Right Column: Live Printable Preview (7 cols on lg) */}
-        <div className="lg:col-span-7 sticky top-6">
+        <div className={mode === 'preview' ? 'lg:col-span-12 max-w-4xl mx-auto w-full' : 'lg:col-span-7 sticky top-6'}>
           <div className="flex items-center justify-between mb-2 px-1">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
               Live Printable Preview ({RESUME_TEMPLATES_CONFIG.find(t => t.id === template)?.name})

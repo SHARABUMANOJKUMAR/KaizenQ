@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Globe,
   Sparkles,
@@ -72,7 +73,11 @@ export interface PortfolioEducation {
   score?: string;
 }
 
-export const PortfolioBuilder: React.FC = () => {
+export interface PortfolioBuilderProps {
+  mode?: 'edit' | 'preview';
+}
+
+export const PortfolioBuilder: React.FC<PortfolioBuilderProps> = ({ mode = 'edit' }) => {
   const { user, userProfile } = useAuth();
   const userId = userProfile?.uid || user?.uid || '';
 
@@ -580,13 +585,23 @@ export const PortfolioBuilder: React.FC = () => {
 
         {/* Quick Top Actions */}
         <div className="relative z-10 flex flex-wrap lg:flex-col gap-3 shrink-0">
-          <button
-            onClick={handleAutoImportLMS}
-            className="flex-1 lg:flex-none px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all active:scale-98"
-          >
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <span>Auto-Import LMS Data</span>
-          </button>
+          {mode === 'edit' ? (
+            <button
+              onClick={handleAutoImportLMS}
+              className="flex-1 lg:flex-none px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all active:scale-98"
+            >
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span>Auto-Import LMS Data</span>
+            </button>
+          ) : (
+            <Link
+              to="/settings?section=portfolio"
+              className="flex-1 lg:flex-none px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-all"
+            >
+              <Edit3 className="w-4 h-4 text-cyan-400" />
+              <span>Edit in Settings</span>
+            </Link>
+          )}
 
           <button
             onClick={() => setShowShareModal(true)}
@@ -604,22 +619,35 @@ export const PortfolioBuilder: React.FC = () => {
             <span>Live Preview</span>
           </button>
 
-          <button
-            onClick={() => handleSaveAndPublish(!isPublished)}
-            disabled={isSaving}
-            className={`flex-1 lg:flex-none px-5 py-2.5 rounded-2xl text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer shadow-lg transition-all active:scale-98 ${
-              isPublished
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-950/40'
-                : 'bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 shadow-cyan-950/40'
-            }`}
-          >
-            <Save className="w-4 h-4" />
-            <span>{isSaving ? 'Saving...' : isPublished ? 'Publish Updates' : 'Publish Portfolio Live'}</span>
-          </button>
+          {mode === 'edit' ? (
+            <button
+              onClick={() => handleSaveAndPublish(!isPublished)}
+              disabled={isSaving}
+              className={`flex-1 lg:flex-none px-5 py-2.5 rounded-2xl text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer shadow-lg transition-all active:scale-98 ${
+                isPublished
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-950/40'
+                  : 'bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 shadow-cyan-950/40'
+              }`}
+            >
+              <Save className="w-4 h-4" />
+              <span>{isSaving ? 'Saving...' : isPublished ? 'Publish Updates' : 'Publish Portfolio Live'}</span>
+            </button>
+          ) : (
+            <a
+              href={`/portfolio/${handle || userId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 lg:flex-none px-5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-black flex items-center justify-center gap-2 shadow-lg transition-all"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>Visit Live Portfolio</span>
+            </a>
+          )}
         </div>
       </div>
 
-      {/* ── Builder Tab Navigation ── */}
+      {/* ── Builder Tab Navigation (edit mode only) ── */}
+      {mode === 'edit' && (
       <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-900 border border-slate-800 overflow-x-auto">
         <button
           onClick={() => setActiveBuilderTab('templates')}
@@ -693,12 +721,15 @@ export const PortfolioBuilder: React.FC = () => {
           <span>Theme & Vanity URL</span>
         </button>
       </div>
+      )}
 
       {/* ── Tab Content Areas ── */}
       <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 text-white shadow-xl space-y-6">
         {/* TAB 0: TEMPLATES & STYLES */}
-        {activeBuilderTab === 'templates' && (
+        {(mode === 'preview' || activeBuilderTab === 'templates') && (
           <div className="space-y-8 animate-in fade-in duration-200">
+            {mode === 'edit' && (
+            <>
             <div>
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
@@ -790,6 +821,8 @@ export const PortfolioBuilder: React.FC = () => {
                 );
               })}
             </div>
+            </>
+            )}
 
             {/* In-Page Interactive Live Viewport */}
             <div className="space-y-3 pt-2">

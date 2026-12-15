@@ -9,6 +9,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Lottie } from 'lottie-react';
 import type { ICourse, CourseLevel } from '../../../../shared/types/course';
 import { courseService } from '../../services/courseService';
 import { useCourses } from '../../contexts/CourseContext';
@@ -74,6 +75,21 @@ export const CoursesList: React.FC = () => {
     const q = searchParams.get('q') || '';
     setSearchQuery(q);
   }, [searchParams]);
+
+  const [coursesLottieData, setCoursesLottieData] = useState<object | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('https://lottie.host/ee02bc0f-ec34-4923-9dc8-5860dbea9372/bl8saytboR.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setCoursesLottieData(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const publishedCourses: ICourse[] = useMemo(() => {
     return contextCourses
@@ -171,13 +187,26 @@ export const CoursesList: React.FC = () => {
         description="Explore engineering courses in Systems, Databases, Web Development, Java, Python, React, and Cloud on KaizenQ."
       />
 
-      <div className="space-y-0.5">
-        <h1 className="text-2xl font-bold text-slate-950 dark:text-white tracking-tight">
-          Courses
-        </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Explore structured engineering courses and full module syllabi
-        </p>
+      <div className="flex items-center gap-3 -my-1">
+        {coursesLottieData && (
+          <div className="w-20 h-20 sm:w-24 sm:h-24 -my-2 shrink-0 flex items-center justify-center">
+            <Lottie
+              src={coursesLottieData}
+              loop
+              autoplay
+              aria-label="Courses Animation"
+              className="w-full h-full"
+            />
+          </div>
+        )}
+        <div className="space-y-0.5 min-w-0">
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+            Courses
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Explore structured engineering courses and full module syllabi
+          </p>
+        </div>
       </div>
 
       {/* Filter Row 1: Segmented Tabs + Search */}

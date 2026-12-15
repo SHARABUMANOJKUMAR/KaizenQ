@@ -136,7 +136,7 @@ export const LandingPage: React.FC = () => {
       <CoFounderSchema />
 
       {/* 1. Hero Section (Left Title + Right Logo with Text-Only Bubble Smash Effect) */}
-      <section className="relative min-h-[calc(100vh-4.5rem)] flex items-center">
+      <section className="relative py-6 sm:py-10 lg:py-14 flex items-center">
         {/* Subtle dot grid pattern fading softly at edges */}
         <div
           aria-hidden="true"
@@ -149,10 +149,10 @@ export const LandingPage: React.FC = () => {
           }}
         />
 
-        <div className="relative z-10 w-full px-2 sm:px-4 py-8 sm:py-12">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-10">
+        <div className="relative z-10 w-full px-2 sm:px-4">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-10">
             {/* Left Side: Title + Bubble & Smash Dynamic Headline */}
-            <div className="flex-1 text-center lg:text-left space-y-5">
+            <div className="flex-1 text-center lg:text-left space-y-4">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold tracking-wide">
                 <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping" />
                 <span>KaizenQ • Shaivika IT Technologies</span>
@@ -410,9 +410,13 @@ export const LandingPage: React.FC = () => {
               const price = course.price ?? 199;
               const courseId = course.id || course.slug;
               return (
-                <div key={courseId} className="kq-course-card">
+                <div
+                  key={courseId}
+                  onClick={() => navigate('/courses')}
+                  className="kq-course-card cursor-pointer"
+                >
                   <Link
-                    to={`/courses/${course.slug || courseId}`}
+                    to="/courses"
                     className="kq-course-card-media"
                   >
                     <img
@@ -425,7 +429,7 @@ export const LandingPage: React.FC = () => {
                   <section className="kq-course-card-body">
                     <h3 className="kq-course-card-title line-clamp-1">
                       <Link
-                        to={`/courses/${course.slug || courseId}`}
+                        to="/courses"
                         className="hover:underline"
                       >
                         {course.title}
@@ -453,7 +457,8 @@ export const LandingPage: React.FC = () => {
 
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           if (!user) {
                             toast.info('Please sign in to enroll in this course.');
                             navigate(`/auth/login?redirect=${encodeURIComponent(`/courses/${course.slug || courseId}`)}`);
@@ -502,7 +507,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <Link
-            to="/careers"
+            to="/careers#internships-hero"
             className="w-fit px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
             <span>View Internship Openings</span>
