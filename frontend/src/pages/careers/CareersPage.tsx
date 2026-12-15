@@ -64,6 +64,7 @@ export const CareersPage: React.FC = () => {
   const [heroLottieData, setHeroLottieData] = useState<object | null>(null);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     let active = true;
     fetch('https://lottie.host/144e7632-5220-4516-98a3-89240818ea3e/9sffeqOtYv.json')
       .then((res) => (res.ok ? res.json() : null))
@@ -165,7 +166,7 @@ export const CareersPage: React.FC = () => {
       <CoFounderSchema />
 
       {/* Hero Section with Larger Lottie Animation & Compact Spacing */}
-      <section className="flex flex-col-reverse md:flex-row items-center justify-between gap-4 -my-1">
+      <section id="internships-hero" className="flex flex-col-reverse md:flex-row items-center justify-between gap-4 -my-1">
         <div className="space-y-2.5 text-center md:text-left">
           <h1 className="font-heading text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-[1.12] text-slate-950 dark:text-white">
             Internships{' '}

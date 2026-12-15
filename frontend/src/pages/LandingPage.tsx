@@ -410,9 +410,13 @@ export const LandingPage: React.FC = () => {
               const price = course.price ?? 199;
               const courseId = course.id || course.slug;
               return (
-                <div key={courseId} className="kq-course-card">
+                <div
+                  key={courseId}
+                  onClick={() => navigate('/courses')}
+                  className="kq-course-card cursor-pointer"
+                >
                   <Link
-                    to={`/courses/${course.slug || courseId}`}
+                    to="/courses"
                     className="kq-course-card-media"
                   >
                     <img
@@ -425,7 +429,7 @@ export const LandingPage: React.FC = () => {
                   <section className="kq-course-card-body">
                     <h3 className="kq-course-card-title line-clamp-1">
                       <Link
-                        to={`/courses/${course.slug || courseId}`}
+                        to="/courses"
                         className="hover:underline"
                       >
                         {course.title}
@@ -453,7 +457,8 @@ export const LandingPage: React.FC = () => {
 
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           if (!user) {
                             toast.info('Please sign in to enroll in this course.');
                             navigate(`/auth/login?redirect=${encodeURIComponent(`/courses/${course.slug || courseId}`)}`);
@@ -502,7 +507,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <Link
-            to="/careers"
+            to="/careers#internships-hero"
             className="w-fit px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
             <span>View Internship Openings</span>
