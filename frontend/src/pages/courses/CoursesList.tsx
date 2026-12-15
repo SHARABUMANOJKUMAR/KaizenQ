@@ -351,102 +351,102 @@ export const CoursesList: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredCourses.map((course) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredCourses.map((course, idx) => {
             const price = course.price ?? 199;
             const courseId = course.id || course.slug;
             const courseUrl = user
               ? `/dashboard/course/${course.slug || courseId}`
               : `/courses/${course.slug || courseId}`;
             const isEnrolled = user ? courseService.isCourseEnrolled(String(course.id), activeUserId) : false;
+            const themes = ['green', 'orange', 'red', 'blue'] as const;
+            const cardTheme = themes[idx % themes.length];
+            const ratingPct = Math.min(100, Math.round(((course.rating || 4.8) / 5) * 100));
 
             return (
-              <div
-                key={courseId}
-                className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-              >
-                <div>
+              <div key={courseId} className={`kq-dash-card ${cardTheme}`}>
+                <div className="kq-dash-card-header">
+                  <div className="kq-dash-card-date">
+                    {course.category || 'Engineering'} &bull; {course.duration || '20 hrs'}
+                  </div>
                   <Link
                     to={courseUrl}
-                    className="block h-40 bg-slate-100 dark:bg-slate-800 overflow-hidden relative"
+                    aria-label={`View ${course.title} syllabus`}
+                    className="kq-dash-card-menu"
                   >
-                    <img
-                      src={getOptimizedImageUrl(getCourseImage(course), { width: 520, quality: 80 })}
-                      alt={course.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover"
-                    />
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
+                      <path
+                        fillRule="evenodd"
+                        d="M10.5 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm0 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm0 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
                   </Link>
+                </div>
 
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                        {course.category || 'Engineering'}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {course.duration || '20 hrs'}
-                      </span>
+                <div className="kq-dash-card-body">
+                  <Link to={courseUrl} className="block hover:opacity-90 transition-opacity">
+                    <h3 className="line-clamp-2">{course.title}</h3>
+                  </Link>
+                  <p className="line-clamp-2">{course.shortDescription || course.description}</p>
+
+                  <div className="kq-dash-progress">
+                    <div className="kq-dash-progress-top">
+                      <span>{isEnrolled ? 'Enrolled Track' : 'Learner Rating'}</span>
+                      <span>{(course.rating || 4.8).toFixed(1)} ★ ({ratingPct}%)</span>
                     </div>
-
-                    <Link
-                      to={courseUrl}
-                      className="block text-sm font-bold text-slate-950 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 leading-snug line-clamp-2 transition-colors"
-                    >
-                      {course.title}
-                    </Link>
-
-                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                      {course.shortDescription || course.description}
-                    </p>
+                    <div className="kq-dash-progress-track">
+                      <div className="kq-dash-progress-fill" style={{ width: `${ratingPct}%` }} />
+                    </div>
                   </div>
                 </div>
 
-                <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-950 dark:text-white">
-                      {price === 0 ? 'Free' : `₹${price}`}
-                    </span>
-                    <span className="text-[11px] text-amber-500 inline-flex items-center gap-0.5 font-semibold">
-                      <Star className="w-3 h-3 fill-current" />
-                      {(course.rating || 4.8).toFixed(1)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
+                <div className="kq-dash-card-footer">
+                  <div className="flex items-center gap-2.5">
                     <Link
                       to={courseUrl}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+                      title="View Syllabus"
+                      aria-label="View Syllabus"
+                      className="kq-dash-add-btn"
                     >
-                      <BookOpen className="w-3 h-3" />
-                      Syllabus
+                      <BookOpen className="w-3.5 h-3.5" />
                     </Link>
-                    {isEnrolled ? (
-                      <Link
-                        to={`/dashboard/course/${course.slug || courseId}?mode=learn`}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-                      >
-                        Continue
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!user) {
-                            toast.info('Please sign in to enroll in this course.');
-                            navigate(`/auth/login?redirect=${encodeURIComponent(`/courses/${course.slug || courseId}`)}`);
-                            return;
-                          }
-                          setCheckoutCourses([{ id: courseId, title: course.title }]);
-                          setCheckoutPrice(price);
-                          setIsCheckoutOpen(true);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
-                      >
-                        Enroll
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {price === 0 ? 'Free' : `₹${price}`}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-amber-500 font-semibold">
+                        <Star className="w-3 h-3 fill-current" />
+                        {(course.rating || 4.8).toFixed(1)}
+                      </span>
+                    </div>
                   </div>
+
+                  {isEnrolled ? (
+                    <Link
+                      to={`/dashboard/course/${course.slug || courseId}?mode=learn`}
+                      className="kq-dash-cta"
+                    >
+                      Continue
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!user) {
+                          toast.info('Please sign in to enroll in this course.');
+                          navigate(`/auth/login?redirect=${encodeURIComponent(`/courses/${course.slug || courseId}`)}`);
+                          return;
+                        }
+                        setCheckoutCourses([{ id: courseId, title: course.title }]);
+                        setCheckoutPrice(price);
+                        setIsCheckoutOpen(true);
+                      }}
+                      className="kq-dash-cta"
+                    >
+                      Enroll
+                    </button>
+                  )}
                 </div>
               </div>
             );

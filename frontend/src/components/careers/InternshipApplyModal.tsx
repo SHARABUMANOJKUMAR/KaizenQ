@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { type Internship } from '@/services/internshipService';
 import { careersService, DEFAULT_CAREER_OPENINGS } from '@/services/careersService';
+import { AnimatedFeedbackCard } from '@/components/common/AnimatedFeedbackCard';
 
 interface InternshipApplyModalProps {
   internship?: Internship | null;
@@ -332,19 +333,14 @@ export const InternshipApplyModal: React.FC<InternshipApplyModalProps> = ({
 
         {/* Modal Body */}
         {submitted ? (
-          <div className="p-8 sm:p-12 text-center space-y-5 overflow-y-auto">
-            <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-sm animate-in zoom-in-50 duration-300">
-              <CheckCircle2 className="w-9 h-9" />
-            </div>
-
-            <div className="space-y-2">
-              <h4 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Application Successfully Submitted!
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                Thank you for applying for the <strong className="text-slate-800 dark:text-slate-200">{currentDisplayPosition}</strong> opportunity at KaizenQ, a Shaivika Groups initiative.
-              </p>
-            </div>
+          <div className="p-6 sm:p-10 text-center space-y-5 overflow-y-auto">
+            <AnimatedFeedbackCard
+              variant="success"
+              title="Success!"
+              message={`Your application for ${currentDisplayPosition} has been submitted to KaizenQ Careers.`}
+              primaryLabel="Done"
+              onPrimary={handleResetAndClose}
+            />
 
             {/* Application ID Card */}
             {referenceNumber && (

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { API_BASE_URL } from '@/config/api';
 import { supabase } from '@/lib/supabase';
+import { AnimatedFeedbackCard } from '@/components/common/AnimatedFeedbackCard';
 
 export interface VerifiedCertificate {
   certificateId: string;
@@ -174,20 +175,24 @@ export const VerifyCertificate: React.FC = () => {
       )}
 
       {loading && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-12 text-center space-y-2">
-          <Loader2 className="w-6 h-6 text-indigo-600 animate-spin mx-auto" />
-          <p className="text-xs text-slate-500">Verifying credential...</p>
-        </div>
+        <AnimatedFeedbackCard
+          variant="working"
+          title="Working on it!"
+          message="Verifying credential against the KaizenQ official registry..."
+        />
       )}
 
       {!loading && error && certId && (
-        <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-xl p-6 text-center space-y-2">
-          <ShieldAlert className="w-8 h-8 text-rose-500 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-950 dark:text-white">Certificate Not Found</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Verification ID <span className="font-mono font-semibold">{certId}</span> was not found in the credential registry.
-          </p>
-        </div>
+        <AnimatedFeedbackCard
+          variant="error"
+          title="Whoops!"
+          message={`Verification ID ${certId} was not found in the credential registry.`}
+          primaryLabel="Try again"
+          onPrimary={() => {
+            setLookupInput('');
+            navigate('/verify-certificate');
+          }}
+        />
       )}
 
       {!loading && certificate && (

@@ -2670,3 +2670,741 @@ html.dark .kq-course-card {
     transform: translateY(0);
   }
 }
+
+/* Animated Feedback Cards (.kq-flash) */
+.kq-flash-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 58px 12px 48px;
+}
+
+.kq-flash {
+  --flash-ring: #cbd5e1;
+  --flash-label: #475569;
+  position: relative;
+  width: 100%;
+  max-width: 288px;
+  color: #ffffff;
+}
+
+html.dark .kq-flash {
+  --flash-ring: #4b5e6b;
+  --flash-label: rgba(255, 255, 255, 0.55);
+}
+
+.kq-flash svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kq-flash-bg > div {
+  position: absolute;
+  z-index: 0;
+}
+
+.kq-flash-bg-icon {
+  top: -52px;
+  left: calc(50% - 52px);
+  width: 104px;
+  height: 104px;
+  background: var(--flash-ring);
+  border-radius: 100%;
+}
+
+.kq-flash-bg-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  bottom: -38px;
+  left: calc(50% - 88px);
+  width: 176px;
+}
+
+.kq-flash-bg-btns::before,
+.kq-flash-bg-btns::after {
+  content: "";
+  display: block;
+  width: 76px;
+  height: 76px;
+  background: var(--flash-ring);
+  border-radius: 100%;
+}
+
+.kq-flash-bg-btns::after {
+  display: none;
+}
+
+.kq-flash-two-btns .kq-flash-bg-btns {
+  justify-content: space-between;
+}
+
+.kq-flash-two-btns .kq-flash-bg-btns::after {
+  display: block;
+}
+
+.kq-flash-inside {
+  position: relative;
+  z-index: 1;
+  border: 4px solid var(--flash-ring);
+  border-radius: 10px;
+  min-height: 215px;
+  padding: 52px 22px 46px;
+}
+
+.kq-flash-inside h2 {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  margin: 0 0 8px;
+  color: #ffffff;
+}
+
+.kq-flash-inside p {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: center;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.kq-flash-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  bottom: -34px;
+  left: calc(50% - 84px);
+  width: 168px;
+  z-index: 2;
+}
+
+.kq-flash-two-btns .kq-flash-btns {
+  justify-content: space-between;
+}
+
+.kq-flash-btns button {
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  width: 68px;
+  height: 68px;
+  border: 0;
+  border-radius: 100%;
+  padding: 0;
+}
+
+.kq-flash-btns button svg {
+  will-change: transform;
+  transition: transform 300ms ease-out;
+  transform-origin: center center;
+  width: 56px;
+  height: 56px;
+  border-radius: 100%;
+  background: #ffffff;
+}
+
+.kq-flash-btns button span {
+  display: block;
+  position: absolute;
+  bottom: -24px;
+  color: var(--flash-label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.kq-flash-btns button:hover svg,
+.kq-flash-btns button:focus-visible svg {
+  transition: transform 400ms cubic-bezier(0.6, 0, 0.1, 2);
+  transform: scale(1.18);
+}
+
+.kq-flash-btns button:active svg {
+  transition: transform 150ms ease-in;
+  transform: scale(0.92);
+}
+
+.kq-flash-icon {
+  position: absolute;
+  top: -48px;
+  left: calc(50% - 48px);
+  width: 96px;
+  height: 96px;
+  border-radius: 100%;
+  padding: 6px;
+  margin: 0;
+}
+
+.kq-flash-icon svg {
+  width: 84px;
+  height: 84px;
+}
+
+.kq-flash.success .kq-flash-inside,
+.kq-flash.success .kq-flash-icon,
+.kq-flash.success .kq-flash-btns button {
+  background-color: #5fb67d;
+}
+
+.kq-flash.working .kq-flash-inside,
+.kq-flash.working .kq-flash-icon,
+.kq-flash.working .kq-flash-btns button {
+  background-color: #e1c55e;
+}
+
+.kq-flash.working .kq-flash-btns button {
+  pointer-events: none;
+}
+
+.kq-flash.working .kq-flash-btns button svg {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.kq-flash.error .kq-flash-inside,
+.kq-flash.error .kq-flash-icon,
+.kq-flash.error .kq-flash-btns button {
+  background-color: #c46465;
+}
+
+.kq-flash-icon circle:not(:first-child) {
+  transform: scale(0);
+  animation: kq-flash-tsfm 120ms ease-out both;
+}
+
+.kq-flash-icon circle:nth-child(3) {
+  transform-origin: 30px 42px;
+}
+
+.kq-flash-icon circle:nth-child(4) {
+  transform-origin: 54px 42px;
+}
+
+.kq-flash.success,
+.kq-flash.working {
+  opacity: 0;
+  visibility: hidden;
+  transform-origin: left top;
+  transform: rotateX(24deg) rotateY(24deg) translateY(80px) translateZ(0);
+  will-change: opacity, transform, visibility;
+  animation: kq-flash-tsfm-op 650ms cubic-bezier(0, 0.6, 0.3, 1) both;
+}
+
+.kq-flash.success .kq-flash-icon path {
+  stroke-dasharray: 26.661;
+  stroke-dashoffset: 26.661;
+  animation: kq-flash-sdo 250ms ease-out 450ms both;
+}
+
+.kq-flash.success .kq-flash-icon circle:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.kq-flash.success .kq-flash-icon circle:nth-child(4) {
+  animation-delay: 360ms;
+}
+
+.kq-flash.success .kq-flash-btns button polyline {
+  stroke-dasharray: 36.1;
+  stroke-dashoffset: 36.1;
+  animation: kq-flash-sdo 350ms ease-out 550ms both;
+}
+
+.kq-flash.working .kq-flash-icon circle:nth-child(2) {
+  stroke-dasharray: 43.982;
+  stroke-dashoffset: 43.982;
+  animation: kq-flash-sdo 400ms ease-out 450ms both;
+  transform: scale(1);
+}
+
+.kq-flash.working .kq-flash-icon circle:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.kq-flash.working .kq-flash-icon circle:nth-child(4) {
+  animation-delay: 380ms;
+}
+
+.kq-flash.working .kq-flash-btns circle {
+  opacity: 0;
+}
+
+.kq-flash.working .kq-flash-btns circle:nth-child(1) {
+  animation: kq-flash-ellipsis-1 900ms ease-out infinite forwards;
+}
+
+.kq-flash.working .kq-flash-btns circle:nth-child(2) {
+  animation: kq-flash-ellipsis-2 900ms ease-out infinite forwards;
+}
+
+.kq-flash.working .kq-flash-btns circle:nth-child(3) {
+  animation: kq-flash-ellipsis-3 900ms ease-out infinite forwards;
+}
+
+.kq-flash.error {
+  opacity: 0;
+  animation: kq-flash-jitter 225ms ease-in-out 2 both 150ms;
+}
+
+.kq-flash.error .kq-flash-icon path {
+  stroke-dasharray: 26.661;
+  stroke-dashoffset: 26.661;
+  animation: kq-flash-sdo 250ms ease-out 500ms both;
+}
+
+.kq-flash.error .kq-flash-icon circle:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.kq-flash.error .kq-flash-icon circle:nth-child(4) {
+  animation-delay: 400ms;
+}
+
+.kq-flash.error .kq-flash-btns button {
+  transform-origin: center center;
+  transform: rotate(90deg);
+  animation: kq-flash-tsfm 520ms ease-out 380ms both;
+}
+
+.kq-flash.error .kq-flash-btns button polyline {
+  stroke-dasharray: 18.1;
+  stroke-dashoffset: 18.1;
+  animation: kq-flash-sdo 200ms ease-out 650ms both;
+}
+
+.kq-flash.error .kq-flash-btns button path {
+  stroke-dasharray: 66.376;
+  stroke-dashoffset: 66.376;
+  animation: kq-flash-sdo 600ms ease-out 720ms both;
+}
+
+@keyframes kq-flash-tsfm {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes kq-flash-sdo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes kq-flash-ellipsis-1 {
+  0% { opacity: 0; }
+  20%, 95% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes kq-flash-ellipsis-2 {
+  0%, 20% { opacity: 0; }
+  40%, 95% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes kq-flash-ellipsis-3 {
+  0%, 40% { opacity: 0; }
+  60%, 95% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes kq-flash-tsfm-op {
+  10% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}
+
+@keyframes kq-flash-jitter {
+  0% { transform: translateX(0px) translateY(0px); opacity: 0; }
+  10% { transform: translateX(4px) translateY(4px); opacity: 0.8; }
+  20% { transform: translateX(0px) translateY(0px); opacity: 0.47; }
+  30% { transform: translateX(0px) translateY(4px); opacity: 0.3; }
+  70% { transform: translateX(-2px) translateY(2px); opacity: 0.96; }
+  80% { transform: translateX(0px) translateY(-4px); opacity: 0.9; }
+  90% { transform: translateX(2px) translateY(-4px); opacity: 0.81; }
+  100% { transform: translateX(0) translateY(0); opacity: 1; }
+}
+
+/* Dribbble-Inspired Radial Glow Course Cards (.kq-dash-card) */
+.kq-dash-card {
+  --card-accent: #01c3a8;
+  --card-glow: rgba(1, 195, 168, 0.22);
+  --card-bg: #ffffff;
+  --card-footer-bg: #f8fafc;
+  --card-border-base: #e2e8f0;
+  --card-text: #0f172a;
+  --card-muted: #475569;
+  --card-bar-track: #e2e8f0;
+  --card-pill-bg: #f1f5f9;
+  position: relative;
+  width: 100%;
+  min-height: 20.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 1.75rem;
+  background: radial-gradient(ellipse at right top, var(--card-glow) 0%, var(--card-bg) 52%, var(--card-bg) 100%);
+  box-shadow: 0 14px 32px -18px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.kq-dash-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 38px -18px rgba(15, 23, 42, 0.3);
+}
+
+html.dark .kq-dash-card {
+  --card-bg: #151419;
+  --card-footer-bg: #151419;
+  --card-border-base: #232228;
+  --card-text: #ffffff;
+  --card-muted: #cbd5e1;
+  --card-bar-track: #363636;
+  --card-pill-bg: #222127;
+  box-shadow: 0.063em 0.75em 1.563em rgba(0, 0, 0, 0.72);
+}
+
+.kq-dash-card::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  border-radius: 1.75rem;
+  z-index: 0;
+  border: 2px solid transparent;
+  background: linear-gradient(45deg, var(--card-border-base), var(--card-border-base), var(--card-border-base), var(--card-accent)) border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: destination-out;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.kq-dash-card.green {
+  --card-accent: #01c3a8;
+  --card-glow: rgba(16, 118, 103, 0.38);
+}
+
+.kq-dash-card.orange {
+  --card-accent: #ffb741;
+  --card-glow: rgba(255, 183, 65, 0.36);
+}
+
+.kq-dash-card.red {
+  --card-accent: #e05a47;
+  --card-glow: rgba(166, 61, 42, 0.38);
+}
+
+.kq-dash-card.blue {
+  --card-accent: #1890ff;
+  --card-glow: rgba(24, 144, 255, 0.36);
+}
+
+.kq-dash-card-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.1rem 1.25rem 0.25rem 1.4rem;
+}
+
+.kq-dash-card-date {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--card-muted);
+}
+
+.kq-dash-card-menu {
+  color: var(--card-text);
+  opacity: 0.75;
+  transition: opacity 0.2s ease;
+}
+
+.kq-dash-card-menu:hover {
+  opacity: 1;
+}
+
+.kq-dash-card-body {
+  position: relative;
+  z-index: 1;
+  padding: 0.75rem 1.4rem 1.15rem;
+  text-align: center;
+}
+
+.kq-dash-card-body h3 {
+  color: var(--card-text);
+  font-size: 1.15rem;
+  line-height: 1.3;
+  font-weight: 700;
+  margin: 0 0 0.35rem;
+}
+
+.kq-dash-card-body p {
+  color: var(--card-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.kq-dash-progress {
+  margin-top: 1rem;
+}
+
+.kq-dash-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--card-text);
+  margin-bottom: 0.35rem;
+}
+
+.kq-dash-progress-track {
+  position: relative;
+  width: 100%;
+  background: var(--card-bar-track);
+  height: 0.35rem;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.kq-dash-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--card-accent);
+  transition: width 0.4s ease;
+}
+
+.kq-dash-card-footer {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem 0.95rem 1.4rem;
+  background: var(--card-footer-bg);
+  border-bottom-left-radius: 1.75rem;
+  border-bottom-right-radius: 1.75rem;
+}
+
+html.dark .kq-dash-card-footer {
+  border-top-color: #292929;
+}
+
+.kq-dash-add-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--card-accent);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.kq-dash-add-btn:hover {
+  transform: scale(1.1);
+}
+
+.kq-dash-cta {
+  background: var(--card-pill-bg);
+  color: var(--card-text);
+  border-radius: 999px;
+  padding: 0.5rem 1.15rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.kq-dash-cta:hover {
+  background: var(--card-accent);
+  color: #ffffff;
+}
+
+/* Internship Slide-Up Overlay Card (.kq-intern-card) */
+.kq-intern-card {
+  --intern-brand: hsl(46, 100%, 50%);
+  display: grid;
+  place-items: stretch;
+  width: 100%;
+  height: 24.5rem;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  box-shadow: 0.25rem 0.45rem 1.25rem rgba(15, 23, 42, 0.22);
+  position: relative;
+  background: #020617;
+  transition: transform 380ms ease;
+}
+
+.kq-intern-card > .kq-intern-layer {
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+}
+
+.kq-intern-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 480ms ease;
+}
+
+.kq-intern-badges {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  pointer-events: none;
+}
+
+.kq-intern-content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.85rem;
+  align-self: flex-end;
+  height: 70%;
+  padding: 2.25rem 1.25rem 1.35rem;
+  background: linear-gradient(
+    180deg,
+    hsla(222, 47%, 5%, 0) 0%,
+    hsla(222, 47%, 5%, 0.68) 28%,
+    hsla(222, 47%, 5%, 0.96) 100%
+  );
+  color: #ffffff;
+}
+
+.kq-intern-title {
+  position: relative;
+  width: fit-content;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+  margin: 0 0 0.55rem;
+}
+
+.kq-intern-title::after {
+  content: "";
+  position: absolute;
+  height: 0.25rem;
+  width: calc(100% + 1.25rem);
+  bottom: -0.45rem;
+  left: -1.25rem;
+  background-color: var(--intern-brand);
+}
+
+.kq-intern-btn {
+  padding: 0.55rem 1.15rem;
+  width: fit-content;
+  font-weight: 800;
+  border-radius: 0.45rem;
+  border: none;
+  background-color: var(--intern-brand);
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #0f172a;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.kq-intern-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.kq-intern-btn-ghost {
+  padding: 0.55rem 0.95rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.55);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 180ms ease;
+}
+
+.kq-intern-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+@media (any-hover: hover) and (any-pointer: fine) {
+  .kq-intern-content {
+    transform: translateY(52%);
+    transition: transform 420ms ease-out;
+  }
+
+  .kq-intern-title::after {
+    opacity: 0;
+    transform: scaleX(0);
+    transition: opacity 420ms ease, transform 420ms ease-out;
+    transform-origin: right;
+  }
+
+  .kq-intern-details,
+  .kq-intern-actions {
+    opacity: 0;
+    transition: opacity 360ms ease-out;
+  }
+
+  .kq-intern-card:hover,
+  .kq-intern-card:focus-within {
+    transform: scale(1.025);
+  }
+
+  .kq-intern-card:hover .kq-intern-content,
+  .kq-intern-card:focus-within .kq-intern-content {
+    transform: translateY(0);
+  }
+
+  .kq-intern-card:hover .kq-intern-bg,
+  .kq-intern-card:focus-within .kq-intern-bg {
+    transform: scale(1.22);
+  }
+
+  .kq-intern-card:hover .kq-intern-details,
+  .kq-intern-card:hover .kq-intern-actions,
+  .kq-intern-card:focus-within .kq-intern-details,
+  .kq-intern-card:focus-within .kq-intern-actions {
+    opacity: 1;
+    transition-delay: 140ms;
+  }
+
+  .kq-intern-card:hover .kq-intern-title::after,
+  .kq-intern-card:focus-within .kq-intern-title::after {
+    opacity: 1;
+    transform: scaleX(1);
+    transform-origin: left;
+    transition-delay: 120ms;
+  }
+}
