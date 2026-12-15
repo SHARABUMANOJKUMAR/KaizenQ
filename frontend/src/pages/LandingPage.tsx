@@ -67,7 +67,7 @@ const getCourseImage = (course: any): string => {
 
 const HERO_SMASH_TITLES = [
   'Engineering Mastery',
-  'Virtual Internships',
+  'Internships',
   'In-Browser Coding Labs',
   'Verified Credentials',
 ];
