@@ -29,6 +29,7 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { LogoutConfirmModal } from '@/components/common/LogoutConfirmModal';
+import { StudentDockMenu } from '@/components/dashboard/StudentDockMenu';
 import { useAuth } from '@/contexts/AuthContext';
 import { notificationService, type NotificationItem } from '@/services/notificationService';
 
@@ -228,19 +229,22 @@ export const DashboardLayout: React.FC = () => {
   };
 
   const activeNavSections = isAdmin ? adminNavSections : (isInstructor ? instructorNavSections : studentNavSections);
+  const showSidebar = isAdmin || isInstructor;
+  const isPracticeLabRoute = location.pathname.startsWith('/dashboard/practice-lab');
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex font-['Sora']">
       <SEOHead title="Dashboard" description="KaizenQ Workspace Dashboard" noindex={true} />
 
-      {sidebarOpen && (
+      {showSidebar && sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
           className="fixed inset-0 bg-slate-900/40 z-40 lg:hidden"
         />
       )}
 
-      <aside
+      {showSidebar && (
+        <aside
         className={`fixed top-0 left-0 bottom-0 w-64 bg-white dark:bg-slate-900 border-r border-slate-200/90 dark:border-slate-800 z-50 flex flex-col transition-transform duration-200 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
       >
@@ -313,22 +317,26 @@ export const DashboardLayout: React.FC = () => {
             ))}
           </nav>
         </div>
-      </aside>
+        </aside>
+      )}
 
-      <div className="lg:pl-64 flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+      <div className={`${showSidebar ? 'lg:pl-64' : ''} flex-1 flex flex-col min-w-0`}>
+        {!(isPracticeLabRoute && !showSidebar) && (
+          <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
 
           <div className="flex items-center gap-3 flex-1 max-w-xl">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+            {showSidebar && (
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="lg:hidden text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+            )}
 
-            <div className="lg:hidden shrink-0 flex items-center">
+            <Link to="/" className={`${showSidebar ? 'lg:hidden' : ''} shrink-0 flex items-center`}>
               <BrandLogo size="sm" showSubtitle={false} />
-            </div>
+            </Link>
 
             <form onSubmit={handleHeaderSearchSubmit} className="relative flex-1 max-w-md hidden sm:block">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
@@ -641,12 +649,21 @@ export const DashboardLayout: React.FC = () => {
               )}
             </div>
           </div>
-        </header>
+          </header>
+        )}
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 max-w-6xl w-full mx-auto overflow-x-hidden">
+        <main
+          className={
+            isPracticeLabRoute && !showSidebar
+              ? 'flex-1 w-full h-screen overflow-hidden p-0 m-0'
+              : 'flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-20 sm:pb-24 max-w-6xl w-full mx-auto overflow-x-hidden'
+          }
+        >
           <Outlet />
         </main>
       </div>
+
+      {!isAdmin && !isInstructor && !isPracticeLabRoute && <StudentDockMenu />}
 
       <LogoutConfirmModal
         isOpen={logoutModalOpen}

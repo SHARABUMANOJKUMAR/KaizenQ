@@ -26,7 +26,7 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('student');
+  const role: UserRole = 'student';
   const [showSignupPassword, setShowSignupPassword] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -187,23 +187,6 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
               <h1 className="text-xl font-extrabold text-slate-950 dark:text-white">Create Account</h1>
               {googleButton('signup')}
               <span className="text-[11px] text-slate-400">or use your email for registration</span>
-
-              <div className="w-full grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800">
-                {(['student', 'instructor'] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setRole(r)}
-                    className={`py-1 rounded-md text-[11px] font-semibold capitalize transition-colors cursor-pointer ${
-                      role === r
-                        ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white shadow-2xs'
-                        : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
 
               <div className="w-full relative">
                 <User className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />

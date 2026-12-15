@@ -331,6 +331,126 @@ INSERT INTO students (name, course) VALUES ('Bhanu Prakash', 'Full Stack AI'), (
 SELECT * FROM students;
 `,
   },
+  scala: {
+    key: 'scala',
+    name: 'Scala',
+    aliases: ['sc'],
+    judge0Id: 81,
+    file: 'Main.scala',
+    badgeColor: 'rose',
+    version: 'Scala 2.13',
+    starterCode: `object Main extends App {\n  println("Hello from Scala!")\n}\n`,
+  },
+  perl: {
+    key: 'perl',
+    name: 'Perl',
+    aliases: ['pl'],
+    judge0Id: 85,
+    file: 'main.pl',
+    badgeColor: 'indigo',
+    version: 'Perl 5.28',
+    starterCode: `use strict;\nuse warnings;\nprint "Hello from Perl!\\n";\n`,
+  },
+  lua: {
+    key: 'lua',
+    name: 'Lua',
+    aliases: [],
+    judge0Id: 64,
+    file: 'main.lua',
+    badgeColor: 'blue',
+    version: 'Lua 5.3',
+    starterCode: `print("Hello from Lua!")\n`,
+  },
+  r: {
+    key: 'r',
+    name: 'R',
+    aliases: ['rlang'],
+    judge0Id: 80,
+    file: 'main.r',
+    badgeColor: 'sky',
+    version: 'R 4.0',
+    starterCode: `cat("Hello from R!\\n")\n`,
+  },
+  haskell: {
+    key: 'haskell',
+    name: 'Haskell',
+    aliases: ['hs'],
+    judge0Id: 61,
+    file: 'main.hs',
+    badgeColor: 'purple',
+    version: 'GHC 8.8',
+    starterCode: `main :: IO ()\nmain = putStrLn "Hello from Haskell!"\n`,
+  },
+  elixir: {
+    key: 'elixir',
+    name: 'Elixir',
+    aliases: ['ex'],
+    judge0Id: 57,
+    file: 'main.ex',
+    badgeColor: 'violet',
+    version: 'Elixir 1.9',
+    starterCode: `IO.puts("Hello from Elixir!")\n`,
+  },
+  clojure: {
+    key: 'clojure',
+    name: 'Clojure',
+    aliases: ['clj'],
+    judge0Id: 86,
+    file: 'main.clj',
+    badgeColor: 'emerald',
+    version: 'Clojure 1.10',
+    starterCode: `(println "Hello from Clojure!")\n`,
+  },
+  groovy: {
+    key: 'groovy',
+    name: 'Groovy',
+    aliases: ['gvy'],
+    judge0Id: 88,
+    file: 'main.groovy',
+    badgeColor: 'cyan',
+    version: 'Groovy 3.0',
+    starterCode: `println "Hello from Groovy!"\n`,
+  },
+  ocaml: {
+    key: 'ocaml',
+    name: 'OCaml',
+    aliases: ['ml'],
+    judge0Id: 65,
+    file: 'main.ml',
+    badgeColor: 'amber',
+    version: 'OCaml 4.09',
+    starterCode: `print_endline "Hello from OCaml!";;\n`,
+  },
+  pascal: {
+    key: 'pascal',
+    name: 'Pascal',
+    aliases: ['pas'],
+    judge0Id: 67,
+    file: 'main.pas',
+    badgeColor: 'slate',
+    version: 'FPC 3.0',
+    starterCode: `program Hello;\nbegin\n  writeln('Hello from Pascal!');\nend.\n`,
+  },
+  fortran: {
+    key: 'fortran',
+    name: 'Fortran',
+    aliases: ['f90'],
+    judge0Id: 59,
+    file: 'main.f90',
+    badgeColor: 'indigo',
+    version: 'GFortran 9.2',
+    starterCode: `program hello\n  print *, "Hello from Fortran!"\nend program hello\n`,
+  },
+  assembly: {
+    key: 'assembly',
+    name: 'Assembly (NASM)',
+    aliases: ['asm', 'nasm'],
+    judge0Id: 45,
+    file: 'main.asm',
+    badgeColor: 'zinc',
+    version: 'NASM 2.14',
+    starterCode: `section .data\n  msg db 'Hello NASM!', 10\n`,
+  },
 };
 
 /**
@@ -366,6 +486,18 @@ export function detectLanguage(code: string): DetectedLanguage {
     swift: 0,
     dart: 0,
     sql: 0,
+    scala: 0,
+    perl: 0,
+    lua: 0,
+    r: 0,
+    haskell: 0,
+    elixir: 0,
+    clojure: 0,
+    groovy: 0,
+    ocaml: 0,
+    pascal: 0,
+    fortran: 0,
+    assembly: 0,
   };
 
   // 1. Specific High-Confidence Shebangs & Headers
@@ -475,6 +607,22 @@ export function detectLanguage(code: string): DetectedLanguage {
     scores.sql += 75;
   }
 
+  // 16. Additional Languages (Scala, Perl, Lua, R, Haskell, Elixir, Clojure, Groovy, OCaml, Pascal, Fortran, Assembly)
+  if (/object\s+\w+\s+extends\s+App\b/.test(code) || /\bprintln\s*\(/.test(code) && /\bval\s+\w+\b/.test(code) && !/\bfun\s+main\b/.test(code)) {
+    scores.scala += 65;
+  }
+  if (/use\s+strict\s*;/.test(code) || /use\s+warnings\s*;/.test(code)) scores.perl += 70;
+  if (/\blocal\s+\w+\s*=/.test(code) || /\bthen\b[\s\S]*\bend\b/.test(code)) scores.lua += 45;
+  if (/\bcat\s*\(.*?\)/.test(code) || /<-\s*c\s*\(/.test(code)) scores.r += 55;
+  if (/::\s*IO\s*\(\)/.test(code) || /\bputStrLn\b/.test(code)) scores.haskell += 75;
+  if (/\bIO\.puts\b/.test(code) || /\bdefmodule\b/.test(code)) scores.elixir += 75;
+  if (/^\s*\(\s*(println|defn|ns)\b/m.test(code)) scores.clojure += 70;
+  if (/\bprint_endline\b/.test(code) || /;;\s*$/m.test(code)) scores.ocaml += 65;
+  if (/\bprogram\s+\w+\s*;[\s\S]*\bbegin\b[\s\S]*\bend\./i.test(code)) scores.pascal += 75;
+  if (/\bend\s+program\b/i.test(code) || /\bprint\s*\*,/i.test(code)) scores.fortran += 75;
+  if (/\bsection\s+\.(data|text|bss)\b/i.test(code) || /\bglobal\s+_start\b/i.test(code)) scores.assembly += 85;
+  if (/\bprintln\s+["']/.test(code) && !/;\s*$/m.test(code) && !scores.scala && !scores.kotlin) scores.groovy += 45;
+
   // Find winner
   let bestLang = 'python';
   let highestScore = 0;
@@ -583,8 +731,28 @@ function runLocalJavaScript(code: string, stdin?: string): CompilationResult {
   }
 }
 
+const EXECUTION_CACHE = new Map<string, CompilationResult>();
+const MAX_CACHE_ENTRIES = 40;
+
+function getCachedResult(key: string): CompilationResult | undefined {
+  const hit = EXECUTION_CACHE.get(key);
+  if (!hit) return undefined;
+  EXECUTION_CACHE.delete(key);
+  EXECUTION_CACHE.set(key, hit);
+  return hit;
+}
+
+function setCachedResult(key: string, value: CompilationResult): void {
+  if (EXECUTION_CACHE.size >= MAX_CACHE_ENTRIES) {
+    const oldest = EXECUTION_CACHE.keys().next().value;
+    if (oldest !== undefined) EXECUTION_CACHE.delete(oldest);
+  }
+  EXECUTION_CACHE.set(key, value);
+}
+
 /**
- * Compile and run code across all supported languages with Judge0 CE / Wandbox / Local Fallback
+ * Compile and run code across all supported languages with Instant Local JS/TS,
+ * In-Memory Cache, Judge0 CE (8s timeout), and Wandbox Fallback
  */
 export async function compileAndExecute(
   sourceCode: string,
@@ -607,18 +775,37 @@ export async function compileAndExecute(
 
   // Resolve config or fallback
   const config = SUPPORTED_LANGUAGES[targetLangKey] || SUPPORTED_LANGUAGES.python;
+  const cacheKey = `${config.key}::${stdin || ''}::${sourceCode}`;
+  const cached = getCachedResult(cacheKey);
+  if (cached) {
+    return { ...cached, executionTimeMs: Math.max(1, cached.executionTimeMs) };
+  }
 
-  // 1. Try Primary Cloud Compiler: Judge0 CE
+  // 0. Instant (<2ms) Local Sandbox for JavaScript / TypeScript when no Node-specific imports exist
+  if (
+    (config.key === 'javascript' || config.key === 'typescript') &&
+    !/\brequire\s*\(|\bimport\s+.*\s+from\b|\bprocess\.stdin\b/.test(sourceCode)
+  ) {
+    const localRes = runLocalJavaScript(sourceCode, stdin);
+    setCachedResult(cacheKey, localRes);
+    return localRes;
+  }
+
+  // 1. Try Primary Cloud Compiler: Judge0 CE (with 8s timeout)
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
     const judgeResponse = await fetch('https://ce.judge0.com/submissions?base64_encoded=false&wait=true', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
       body: JSON.stringify({
         source_code: sourceCode,
         language_id: config.judge0Id,
         stdin: stdin || undefined,
       }),
     });
+    clearTimeout(timeoutId);
 
     if (judgeResponse.ok) {
       const data = await judgeResponse.json();
@@ -638,7 +825,7 @@ export async function compileAndExecute(
         finalStderr = `${statusDesc || 'Execution terminated'}${data.message ? ': ' + data.message : ''}`;
       }
 
-      return {
+      const finalResult: CompilationResult = {
         success: !finalStderr && statusId === 3,
         stdout: stdout || (finalStderr ? '' : 'Program executed successfully with no output.'),
         stderr: finalStderr,
@@ -648,6 +835,8 @@ export async function compileAndExecute(
         exitCode: data.exit_code,
         engine: 'judge0',
       };
+      setCachedResult(cacheKey, finalResult);
+      return finalResult;
     }
   } catch (err) {
     console.warn('[CompilerService] Judge0 CE attempt failed, trying fallback...', err);
