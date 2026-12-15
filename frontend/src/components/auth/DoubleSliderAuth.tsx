@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lottie } from 'lottie-react';
 import { Mail, Lock, User, Eye, EyeOff, Loader2, X } from 'lucide-react';
@@ -353,48 +354,51 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
       </div>
 
       {/* Quick Email Modal when live Google OAuth keys aren't configured */}
-      {googlePromptOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                {googlePromptMode === 'signup' ? 'Create Account with Google' : 'Continue with Google'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setGooglePromptOpen(false)}
-                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      {googlePromptOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-950 dark:text-white">
+                  {googlePromptMode === 'signup' ? 'Create Account with Google' : 'Continue with Google'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setGooglePromptOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form onSubmit={handleQuickGoogleSubmit} className="space-y-3">
+                <input
+                  type="text"
+                  value={providerName}
+                  onChange={(e) => setProviderName(e.target.value)}
+                  placeholder="Your Name (optional)"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+                />
+                <input
+                  type="email"
+                  required
+                  value={providerInput}
+                  onChange={(e) => setProviderInput(e.target.value)}
+                  placeholder="Google Email Address"
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Continue
+                </button>
+              </form>
             </div>
-            <form onSubmit={handleQuickGoogleSubmit} className="space-y-3">
-              <input
-                type="text"
-                value={providerName}
-                onChange={(e) => setProviderName(e.target.value)}
-                placeholder="Your Name (optional)"
-                className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
-              />
-              <input
-                type="email"
-                required
-                value={providerInput}
-                onChange={(e) => setProviderInput(e.target.value)}
-                placeholder="Google Email Address"
-                className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
-              >
-                Continue
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

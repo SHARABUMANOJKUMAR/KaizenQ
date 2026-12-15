@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, Search, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { Lottie } from 'lottie-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { InternshipCard } from '@/components/careers/InternshipCard';
 import { InternshipApplyModal } from '@/components/careers/InternshipApplyModal';
@@ -60,6 +61,20 @@ export const CareersPage: React.FC = () => {
   const [selectedDepartment, setSelectedDepartment] = useState('ALL');
   const [selectedMode, setSelectedMode] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [heroLottieData, setHeroLottieData] = useState<object | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('https://lottie.host/144e7632-5220-4516-98a3-89240818ea3e/9sffeqOtYv.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setHeroLottieData(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Modals state
   const [selectedInternshipForApply, setSelectedInternshipForApply] = useState<Internship | null>(null);
@@ -149,26 +164,42 @@ export const CareersPage: React.FC = () => {
       <OrganizationSchema />
       <CoFounderSchema />
 
-      {/* Clean Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-950 dark:text-white tracking-tight">
-            Internships &amp; Careers
+      {/* Hero Section with Larger Lottie Animation & Compact Spacing */}
+      <section className="flex flex-col-reverse md:flex-row items-center justify-between gap-4 -my-1">
+        <div className="space-y-2.5 text-center md:text-left">
+          <h1 className="font-heading text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-[1.12] text-slate-950 dark:text-white">
+            Internships{' '}
+            <span className="bg-gradient-to-r from-[#0284c7] via-indigo-500 to-violet-600 dark:from-[#38bdf8] dark:via-sky-400 dark:to-indigo-400 bg-clip-text text-transparent">
+              &amp; Careers
+            </span>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
             Build production code with engineering mentors and earn verifiable experience credentials
           </p>
+          <div className="pt-0.5">
+            <button
+              type="button"
+              onClick={() => handleOpenApply(null)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0284c7] to-indigo-600 hover:from-[#0369a1] hover:to-indigo-700 text-white text-xs font-bold transition-all cursor-pointer shrink-0 shadow-md shadow-sky-500/20"
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              <span>General Application</span>
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => handleOpenApply(null)}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 shadow-2xs"
-        >
-          <Briefcase className="w-3.5 h-3.5" />
-          <span>General Application</span>
-        </button>
-      </div>
+        {heroLottieData && (
+          <div className="shrink-0 w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 -my-4 flex items-center justify-center">
+            <Lottie
+              src={heroLottieData}
+              loop
+              autoplay
+              aria-label="Internships and Careers Animation"
+              className="w-full h-full"
+            />
+          </div>
+        )}
+      </section>
 
       {/* Filter Row 1: Segmented Tabs + Search */}
       <div className="space-y-3">
