@@ -2,6 +2,7 @@
 name: extension-to-functions-codebase
 description: Skill for converting an installed Firebase Extension (or extension source) into a standalone Cloud Functions for Firebase codebase or publishable npm package, including V1 to V2 trigger upgrades, lifecycle hooks, and declarative security
 metadata:
+  author: Google LLC
   category: Serverless
 ---
 
@@ -127,3 +128,9 @@ Generate `README.md` containing:
 1. What Changed (Extension vs Package) comparison table.
 
 _Reminder: NEVER execute `npm publish`._
+
+## References
+
+- **Cloud Functions for Firebase Official Documentation**
+  - **Documentation index (`llms.txt`)**: Use your web-fetching tooling to read [https://firebase.google.com/docs/functions/llms.txt](https://firebase.google.com/docs/functions/llms.txt).
+  - **Markdown versions of each page (`*.md`)**: Append `.md` to any documentation page URL to retrieve clean Markdown (for example, [https://firebase.google.com/docs/functions/get-started.md](https://firebase.google.com/docs/functions/get-started.md)).

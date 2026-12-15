@@ -102,7 +102,7 @@ export const CareersPreviewModal: React.FC<CareersPreviewModalProps> = ({
               </span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
-              Gain practical industry experience through structured virtual internships, real-world engineering projects, and dedicated mentorship.
+              Gain practical industry experience through structured internships, real-world engineering projects, and dedicated mentorship.
             </p>
           </div>
 

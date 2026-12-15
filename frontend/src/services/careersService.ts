@@ -38,13 +38,13 @@ export interface CareerApplicationResponse {
 }
 
 /**
- * Curated standard openings for KaizenQ Careers & Virtual Internship programs.
+ * Curated standard openings for KaizenQ Careers & Internship programs.
  * Used as reliable fallback if the remote backend database is sleeping or unreachable.
  */
 export const DEFAULT_CAREER_OPENINGS: Internship[] = [
   {
     id: 'int-fullstack-web-01',
-    title: 'Full Stack Web Development Virtual Internship',
+    title: 'Full Stack Web Development Internship',
     slug: 'full-stack-web-development-internship',
     domain: 'Full Stack Web Development',
     department: 'Engineering',
@@ -124,7 +124,7 @@ export const DEFAULT_CAREER_OPENINGS: Internship[] = [
   },
   {
     id: 'int-devops-cloud-05',
-    title: 'Cloud Computing & DevOps Virtual Internship',
+    title: 'Cloud Computing & DevOps Internship',
     slug: 'cloud-devops-internship',
     domain: 'Cloud Computing & DevOps',
     department: 'Cloud & Infrastructure',

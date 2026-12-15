@@ -17,7 +17,7 @@ export const LmsHub: React.FC = () => {
           KaizenQ Learning Platform
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          KaizenQ combines structured technical curricula, interactive browser coding &amp; SQL sandboxes, AI-assisted tutoring, mentored virtual internships, and QR-verified digital certificates under one roof.
+          KaizenQ combines structured technical curricula, interactive browser coding &amp; SQL sandboxes, AI-assisted tutoring, mentored internships, and QR-verified digital certificates under one roof.
         </p>
 
         <div className="grid sm:grid-cols-2 gap-4 pt-2">

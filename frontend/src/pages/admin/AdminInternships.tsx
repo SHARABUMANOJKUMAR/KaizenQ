@@ -553,7 +553,7 @@ export const AdminInternships: React.FC = () => {
             Careers & Opportunities
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Manage career opportunities, virtual internships, publication statuses, public previews, and applicant pipelines.
+            Manage career opportunities, internships, publication statuses, public previews, and applicant pipelines.
           </p>
         </div>
 

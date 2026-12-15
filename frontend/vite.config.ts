@@ -51,8 +51,8 @@ export default defineConfig({
             ) {
               return 'vendor-core';
             }
-            if (normalizedId.includes('@supabase/')) {
-              return 'vendor-supabase';
+            if (normalizedId.includes('firebase/')) {
+              return 'vendor-firebase';
             }
             if (normalizedId.includes('framer-motion')) {
               return 'vendor-motion';

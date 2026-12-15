@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import type { Certificate } from '../../services/achievementService';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config/api';
-import { supabase } from '@/lib/supabase';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 interface CertificatePreviewModalProps {
   certificate: Certificate;
@@ -87,19 +88,25 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
       }
     } catch {}
 
-    if (supabase && user?.uid) {
-      void Promise.resolve(
-        supabase.from('certificates').upsert(
-          {
-            verification_id: safeVerificationId,
-            user_id: user.uid,
-            course_id: String(certificate.courseId || '') || null,
-            student_name: dynamicStudentName,
-            course_title: dynamicCourseTitle,
-            issued_at: new Date().toISOString(),
-          },
-          { onConflict: 'verification_id' }
-        )
+    if (db && user?.uid) {
+      void setDoc(
+        doc(db, 'certificates', safeVerificationId),
+        {
+          verificationId: safeVerificationId,
+          verification_id: safeVerificationId,
+          userId: user.uid,
+          user_id: user.uid,
+          courseId: String(certificate.courseId || '') || null,
+          course_id: String(certificate.courseId || '') || null,
+          studentName: dynamicStudentName,
+          student_name: dynamicStudentName,
+          courseTitle: dynamicCourseTitle,
+          course_title: dynamicCourseTitle,
+          instructorName: certificate.instructorName || 'KaizenQ Academic Board',
+          issuedAt: new Date().toISOString(),
+          issued_at: new Date().toISOString(),
+        },
+        { merge: true }
       ).catch(() => {});
     }
 

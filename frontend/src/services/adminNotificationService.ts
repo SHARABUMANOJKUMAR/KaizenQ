@@ -1,4 +1,5 @@
-import { supabase } from '@/lib/supabase';
+import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export interface AdminNotification {
   id: string;
@@ -22,53 +23,44 @@ class AdminNotificationService {
     // Lazily initialized when someone subscribes
   }
 
-  private initSupabaseListener() {
-    const sb = supabase;
-    if (!sb) return null;
+  private initFirestoreListener() {
+    if (!db) return null;
 
-    let channel: any = null;
     try {
-      const fetchAdminNotifications = async () => {
-        try {
-          const { data } = await sb
-            .from('notifications')
-            .select('*')
-            .eq('recipient_role', 'admin')
-            .order('created_at', { ascending: false })
-            .limit(50);
-          if (Array.isArray(data) && data.length > 0) {
-            const remote: AdminNotification[] = data.map((row: any) => ({
-              id: row.id,
+      const q = query(
+        collection(db, 'notifications'),
+        where('recipientRole', '==', 'admin'),
+        orderBy('createdAt', 'desc'),
+        limit(50)
+      );
+      return onSnapshot(
+        q,
+        (snapshot) => {
+          if (snapshot.empty) return;
+          const remote: AdminNotification[] = snapshot.docs.map((d) => {
+            const row = d.data() as any;
+            const createdAt = row.createdAt || row.created_at;
+            return {
+              id: d.id,
               type: row.type || 'NEW_STUDENT',
               title: row.title || 'Notification',
-              message: row.message || row.desc || '',
-              timestamp: row.created_at ? this.formatTimeAgo(row.created_at) : 'Recently',
+              message: row.message || row.desc || row.description || '',
+              timestamp: createdAt ? this.formatTimeAgo(createdAt) : 'Recently',
               read: Boolean(row.read || row.is_read),
               link: row.link || '/admin/students?status=pending',
-            }));
-            const local = this.getLocalNotifications();
-            const merged = new Map<string, AdminNotification>();
-            local.forEach((n) => merged.set(n.id, n));
-            remote.forEach((n) => merged.set(n.id, n));
-            this.saveNotifications(Array.from(merged.values()));
-          }
-        } catch {}
-      };
-
-      void fetchAdminNotifications();
-      channel = sb
-        .channel('admin-notifications')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
-          void fetchAdminNotifications();
-        })
-        .subscribe();
-    } catch {}
-
-    return () => {
-      if (channel && supabase) {
-        supabase.removeChannel(channel);
-      }
-    };
+            };
+          });
+          const local = this.getLocalNotifications();
+          const merged = new Map<string, AdminNotification>();
+          local.forEach((n) => merged.set(n.id, n));
+          remote.forEach((n) => merged.set(n.id, n));
+          this.saveNotifications(Array.from(merged.values()));
+        },
+        () => {}
+      );
+    } catch {
+      return null;
+    }
   }
 
   private formatTimeAgo(dateStr: string): string {
@@ -151,7 +143,7 @@ class AdminNotificationService {
     callback(this.getNotifications());
 
     if (this.listeners.length === 1) {
-      this.listenerCleanup = this.initSupabaseListener() || null;
+      this.listenerCleanup = this.initFirestoreListener() || null;
     }
 
     return () => {

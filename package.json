@@ -19,6 +19,7 @@
     "npm": ">=10.0.0"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "googleapis": "^176.0.0",
     "vite": "^8.2.2"
   }

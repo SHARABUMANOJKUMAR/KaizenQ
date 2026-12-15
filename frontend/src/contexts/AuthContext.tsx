@@ -1,5 +1,17 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+  type User as FirebaseUser,
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db, firebaseAuth, githubAuthProvider, isFirebaseConfigured } from '@/lib/firebase';
 import { API_BASE_URL } from '@/config/api';
 import { saveLocalAccount, type AuthUser } from '@/services/authService';
 import type { UserProfile, UserRole } from '@/types/user';
@@ -36,29 +48,6 @@ function buildProfile(params: {
   };
 }
 
-function supabaseUserToAuthUser(sbUser: any, accessToken?: string): AuthUser {
-  const meta = sbUser.user_metadata || {};
-  const providerRaw = String(sbUser.app_metadata?.provider || 'password');
-  const providerId =
-    providerRaw === 'github' ? 'github.com' : providerRaw === 'google' ? 'google.com' : 'password';
-
-  return {
-    uid: sbUser.id,
-    email: sbUser.email || null,
-    displayName: meta.full_name || meta.name || meta.user_name || sbUser.email?.split('@')[0] || 'Learner',
-    photoURL: meta.avatar_url || meta.picture || null,
-    emailVerified: Boolean(sbUser.email_confirmed_at ?? true),
-    providerData: [{ providerId }],
-    metadata: { creationTime: sbUser.created_at, lastSignInTime: sbUser.last_sign_in_at },
-    getIdToken: async () => {
-      if (supabase) {
-        const { data } = await supabase.auth.getSession();
-        if (data.session?.access_token) return data.session.access_token;
-      }
-      return accessToken || localStorage.getItem('shaivika_auth_token') || '';
-    },
-  };
-}
 
 function profileToAuthUser(profile: UserProfile): AuthUser {
   const providerId =
@@ -84,9 +73,15 @@ interface AuthContextType {
   userProfile: UserProfile | null;
   loading: boolean;
   isOAuthConfigured: boolean;
-  signup: (name: string, email: string, password: string, role?: UserRole) => Promise<void>;
+  signup: (
+    name: string,
+    email: string,
+    password: string,
+    role?: UserRole,
+    extraProfile?: Partial<UserProfile>
+  ) => Promise<void>;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<UserProfile | null>;
-  signInWithGoogle: (role?: UserRole, localDetails?: { email?: string; name?: string }) => Promise<UserProfile | null>;
+  signInWithGithub: (role?: UserRole, localDetails?: { email?: string; name?: string }) => Promise<UserProfile | null>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   sendVerificationEmail: () => Promise<void>;
@@ -152,144 +147,184 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUserProfile(null);
   };
 
-  const resolveSupabaseProfile = async (sbUser: any, accessToken?: string): Promise<UserProfile> => {
-    const authUser = supabaseUserToAuthUser(sbUser, accessToken);
-    const email = (sbUser.email || '').toLowerCase().trim();
-    const isAdminEmail = email.includes('admin');
-    const meta = sbUser.user_metadata || {};
+  const resolveFirebaseUser = async (
+    fbUser: FirebaseUser,
+    roleHint: UserRole = 'student',
+    githubUsername?: string,
+    extraProfile?: Partial<UserProfile>
+  ): Promise<UserProfile> => {
+    const email = (fbUser.email || `${fbUser.uid}@users.noreply.github.com`).toLowerCase();
+    const providerId =
+      fbUser.providerData?.find((p) => p.providerId === 'github.com')?.providerId ||
+      (githubUsername ? 'github.com' : 'password');
+    const token = await fbUser.getIdToken().catch(() => `fb_session_${fbUser.uid}`);
 
-    let dbProfile: any = null;
-    if (supabase) {
+    let firestoreProfile: Partial<UserProfile> = {};
+    if (db) {
       try {
-        const { data } = await supabase.from('profiles').select('*').eq('id', sbUser.id).maybeSingle();
-        dbProfile = data;
+        const snap = await getDoc(doc(db, 'profiles', fbUser.uid));
+        if (snap.exists()) {
+          firestoreProfile = snap.data() as Partial<UserProfile>;
+        }
       } catch {}
     }
 
-    const role: UserRole = isAdminEmail
-      ? 'admin'
-      : (dbProfile?.role as UserRole) || (meta.role as UserRole) || 'student';
-
     let extraFields: Partial<UserProfile> = {};
     try {
-      const extraRaw = localStorage.getItem(`kaizenq_profile_extra_${sbUser.id}`);
+      const extraRaw = localStorage.getItem(`kaizenq_profile_extra_${fbUser.uid}`);
       if (extraRaw) extraFields = JSON.parse(extraRaw);
     } catch {}
 
+    const mergedExtra = { ...firestoreProfile, ...extraFields, ...(extraProfile || {}) };
+    const role: UserRole = email.includes('admin')
+      ? 'admin'
+      : (mergedExtra.role as UserRole) || roleHint;
+    const displayName =
+      mergedExtra.fullName ||
+      mergedExtra.name ||
+      fbUser.displayName ||
+      githubUsername ||
+      email.split('@')[0] ||
+      'Learner';
+
     const baseProfile = buildProfile({
-      uid: sbUser.id,
+      uid: fbUser.uid,
       email,
-      name: dbProfile?.full_name || extraFields.fullName || authUser.displayName || 'Learner',
+      name: displayName,
       role,
-      photoURL: dbProfile?.avatar_url || authUser.photoURL,
-      provider: authUser.providerData[0]?.providerId || 'password',
-      githubUsername: meta.user_name || dbProfile?.github_username,
-      isVerified: Boolean(sbUser.email_confirmed_at ?? true),
+      photoURL: mergedExtra.photoURL || fbUser.photoURL,
+      provider: providerId,
+      githubUsername: githubUsername || mergedExtra.githubUsername,
+      isVerified: Boolean(fbUser.emailVerified ?? true),
     });
 
     const profile: UserProfile = {
       ...baseProfile,
-      ...extraFields,
-      fullName: dbProfile?.full_name || extraFields.fullName || baseProfile.fullName,
-      name: dbProfile?.full_name || extraFields.name || baseProfile.name,
-      bio: dbProfile?.bio ?? extraFields.bio,
-      githubUrl: dbProfile?.github_url ?? extraFields.githubUrl,
-      linkedin: dbProfile?.linkedin_url ?? extraFields.linkedin,
-      portfolio: dbProfile?.portfolio_url ?? extraFields.portfolio,
+      ...mergedExtra,
+      uid: fbUser.uid,
+      email,
+      fullName: displayName,
+      name: displayName,
+      role,
+      provider: providerId,
+      providerId,
+      updatedAt: new Date().toISOString(),
     };
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase.from('profiles').upsert({
-          id: profile.uid,
-          email: profile.email,
-          full_name: profile.fullName,
-          role: profile.role,
-          avatar_url: profile.photoURL,
-          status: 'Active',
-          updated_at: new Date().toISOString(),
-        });
+        await setDoc(
+          doc(db, 'profiles', profile.uid),
+          {
+            ...profile,
+            id: profile.uid,
+            full_name: profile.fullName,
+            avatar_url: profile.photoURL || null,
+            github_url: profile.githubUrl || '',
+            linkedin_url: profile.linkedin || '',
+            portfolio_url: profile.portfolio || '',
+          },
+          { merge: true }
+        );
       } catch {}
     }
 
-    persistSession(profile, authUser, accessToken || `sb_session_${profile.uid}`);
+    const authUser: AuthUser = {
+      uid: fbUser.uid,
+      email: fbUser.email || email,
+      displayName,
+      photoURL: profile.photoURL || fbUser.photoURL || null,
+      emailVerified: Boolean(fbUser.emailVerified ?? true),
+      providerData: [{ providerId }],
+      metadata: {
+        creationTime: fbUser.metadata?.creationTime,
+        lastSignInTime: fbUser.metadata?.lastSignInTime,
+      },
+      getIdToken: () => fbUser.getIdToken(),
+    };
+
+    persistSession(profile, authUser, token);
     return profile;
   };
 
   useEffect(() => {
     let isMounted = true;
+    const cleanups: Array<() => void> = [];
 
     async function initAuth() {
-      if (supabase) {
-        try {
-          const { data } = await supabase.auth.getSession();
-          if (data.session?.user && isMounted) {
-            await resolveSupabaseProfile(data.session.user, data.session.access_token);
-          }
-        } catch {}
-
-        const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
-          if (!isMounted) return;
-          if (session?.user) {
-            await resolveSupabaseProfile(session.user, session.access_token);
-          }
+      if (firebaseAuth) {
+        const unsubFb = onAuthStateChanged(firebaseAuth, async (fbUser) => {
+          if (!isMounted || !fbUser) return;
+          const githubUsername =
+            fbUser.providerData?.find((p) => p.providerId === 'github.com')?.displayName ||
+            fbUser.displayName ||
+            undefined;
+          await resolveFirebaseUser(fbUser, 'student', githubUsername);
         });
-
-        if (isMounted) setLoading(false);
-        return () => sub.subscription.unsubscribe();
+        cleanups.push(unsubFb);
       }
 
       if (isMounted) setLoading(false);
-      return undefined;
     }
 
-    const cleanupPromise = initAuth();
+    initAuth();
     return () => {
       isMounted = false;
-      cleanupPromise.then((fn) => fn?.()).catch(() => {});
+      cleanups.forEach((fn) => fn());
     };
   }, []);
 
-  const signup = async (name: string, email: string, password: string, role: UserRole = 'student'): Promise<void> => {
+  const signup = async (
+    name: string,
+    email: string,
+    password: string,
+    role: UserRole = 'student',
+    extraProfile?: Partial<UserProfile>
+  ): Promise<void> => {
     const cleanEmail = email.toLowerCase().trim();
     const resolvedRole: UserRole = cleanEmail.includes('admin') ? 'admin' : role;
 
-    if (supabase) {
-      const { data, error } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: { data: { full_name: name.trim(), role: resolvedRole } },
+    if (firebaseAuth) {
+      const cred = await createUserWithEmailAndPassword(firebaseAuth, cleanEmail, password);
+      await updateProfile(cred.user, { displayName: name.trim() }).catch(() => {});
+      await sendEmailVerification(cred.user).catch(() => {});
+      await resolveFirebaseUser(cred.user, resolvedRole, extraProfile?.githubUsername, {
+        ...extraProfile,
+        fullName: name.trim(),
+        name: name.trim(),
       });
-      if (error) throw error;
-      if (data.user && data.session) {
-        await resolveSupabaseProfile(data.user, data.session.access_token);
-        return;
-      }
+      return;
     }
 
     const localAuth = saveLocalAccount(cleanEmail, password, name.trim(), resolvedRole);
-    const profile = buildProfile({
+    const profile: UserProfile = {
+      ...buildProfile({
+        uid: localAuth.uid,
+        email: cleanEmail,
+        name: name.trim(),
+        role: resolvedRole,
+        provider: 'password',
+      }),
+      ...(extraProfile || {}),
       uid: localAuth.uid,
       email: cleanEmail,
+      fullName: name.trim(),
       name: name.trim(),
-      role: resolvedRole,
-    });
+    };
     persistSession(profile, localAuth, `local_jwt_${localAuth.uid}`);
   };
 
   const login = async (email: string, password: string, _rememberMe = true): Promise<UserProfile | null> => {
     const cleanEmail = email.toLowerCase().trim();
 
-    if (supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
-      });
-      if (!error && data.user) {
-        return await resolveSupabaseProfile(data.user, data.session?.access_token);
-      }
-      if (error && !cleanEmail.endsWith('@kaizenq.in') && !cleanEmail.includes('admin')) {
-        throw error;
+    if (firebaseAuth) {
+      try {
+        const cred = await signInWithEmailAndPassword(firebaseAuth, cleanEmail, password);
+        return await resolveFirebaseUser(cred.user);
+      } catch (err: any) {
+        if (!cleanEmail.endsWith('@kaizenq.in') && !cleanEmail.includes('admin')) {
+          throw err;
+        }
       }
     }
 
@@ -329,7 +364,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (e?.message === 'Invalid email or password.') throw e;
     }
 
-    if (matchedLocal || !supabase) {
+    if (matchedLocal || !firebaseAuth) {
       const role: UserRole = cleanEmail.includes('admin')
         ? 'admin'
         : ((matchedLocal?.role as UserRole) || 'student');
@@ -343,48 +378,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     throw new Error('Invalid email or password.');
   };
 
-  const signInWithGoogle = async (
+  const signInWithGithub = async (
     role: UserRole = 'student',
-    localDetails?: { email?: string; name?: string }
+    _localDetails?: { email?: string; name?: string }
   ): Promise<UserProfile | null> => {
-    if (supabase) {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: `${window.location.origin}/dashboard` },
-      });
-      if (error) throw error;
-      return userProfile;
+    if (!firebaseAuth) {
+      throw new Error(
+        'Firebase GitHub Auth is not configured. Add VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID in frontend/.env.'
+      );
     }
 
-    const email = (localDetails?.email || 'learner@gmail.com').toLowerCase().trim();
-    const displayName = localDetails?.name?.trim() || email.split('@')[0];
-    const uid = `gg_${btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`;
-
-    const profile = buildProfile({
-      uid,
-      email,
-      name: displayName,
-      role: email.includes('admin') ? 'admin' : role,
-      provider: 'google.com',
-    });
-    persistSession(profile, profileToAuthUser(profile), `local_gg_${uid}`);
-    return profile;
+    const result = await signInWithPopup(firebaseAuth, githubAuthProvider);
+    const screenName = (result as any)?._tokenResponse?.screenName as string | undefined;
+    return resolveFirebaseUser(result.user, role, screenName || result.user.displayName || undefined);
   };
 
   const logout = async (): Promise<void> => {
-    if (supabase) {
-      await supabase.auth.signOut().catch(() => {});
+    if (firebaseAuth) {
+      await signOut(firebaseAuth).catch(() => {});
     }
     await clearAuthCaches();
   };
 
   const resetPassword = async (email: string): Promise<void> => {
     const cleanEmail = email.toLowerCase().trim();
-    if (supabase) {
-      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: `${window.location.origin}/auth/login?reset=true&email=${encodeURIComponent(cleanEmail)}`,
-      });
-      if (error) throw error;
+    if (firebaseAuth) {
+      await sendPasswordResetEmail(firebaseAuth, cleanEmail);
       return;
     }
 
@@ -396,16 +415,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const sendVerificationEmail = async (): Promise<void> => {
-    if (!user?.email) return;
-    if (supabase) {
-      await supabase.auth.resend({ type: 'signup', email: user.email }).catch(() => {});
+    if (firebaseAuth?.currentUser) {
+      await sendEmailVerification(firebaseAuth.currentUser).catch(() => {});
     }
   };
 
   const refreshUserProfile = async (): Promise<UserProfile | null> => {
-    if (supabase) {
-      const { data } = await supabase.auth.getUser();
-      if (data.user) return await resolveSupabaseProfile(data.user);
+    if (firebaseAuth?.currentUser) {
+      return await resolveFirebaseUser(firebaseAuth.currentUser);
     }
     return userProfile;
   };
@@ -452,23 +469,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch {}
 
-    if (supabase) {
+    if (db) {
       try {
-        const { data } = await supabase.auth.getUser();
-        if (data.user?.id === updated.uid) {
-          await supabase.from('profiles').upsert({
+        await setDoc(
+          doc(db, 'profiles', updated.uid),
+          {
+            ...updates,
             id: updated.uid,
             email: updated.email,
+            fullName: updated.fullName,
             full_name: updated.fullName,
             role: updated.role,
             bio: updated.bio || null,
+            githubUsername: updated.githubUsername || null,
             github_username: updated.githubUsername || null,
+            githubUrl: updated.githubUrl || null,
             github_url: updated.githubUrl || null,
+            linkedin: updated.linkedin || null,
             linkedin_url: updated.linkedin || null,
+            portfolio: updated.portfolio || null,
             portfolio_url: updated.portfolio || null,
-            updated_at: updated.updatedAt,
-          });
-        }
+            updatedAt: updated.updatedAt,
+          },
+          { merge: true }
+        );
       } catch {}
     }
 
@@ -483,10 +507,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         userProfile,
         loading,
-        isOAuthConfigured: isSupabaseConfigured,
+        isOAuthConfigured: isFirebaseConfigured,
         signup,
         login,
-        signInWithGoogle,
+        signInWithGithub,
         logout,
         resetPassword,
         sendVerificationEmail,

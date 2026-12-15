@@ -1,4 +1,5 @@
-import { supabase } from '@/lib/supabase';
+import { collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, setDoc, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { webNotificationService } from './webNotificationService';
 import { toast } from 'sonner';
 
@@ -105,7 +106,7 @@ class NotificationService {
   }
 
   /**
-   * Subscribe to real-time notification updates from Supabase database & local store.
+   * Subscribe to real-time notification updates from Cloud Firestore & local store.
    */
   subscribeToNotifications(
     userId: string | undefined,
@@ -114,52 +115,53 @@ class NotificationService {
     this.listeners.add(callback);
     callback(this.getLocalNotifications());
 
-    const sb = supabase;
-    if (!userId || !sb) {
+    if (!userId || !db) {
       return () => {
         this.listeners.delete(callback);
       };
     }
 
     const deletedIds = this.getDeletedIds();
-    const syncRemote = async () => {
-      try {
-        const { data } = await sb
-          .from('notifications')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(50);
-        if (Array.isArray(data) && data.length > 0) {
-          const items: NotificationItem[] = data
-            .filter((row: any) => !deletedIds.has(row.id) && (!row.recipient_id || row.recipient_id === userId || row.recipient_role === 'all'))
-            .map((row: any) => ({
-              id: row.id,
-              title: row.title || 'Platform Alert',
-              desc: row.description || row.desc || '',
-              time: row.created_at ? this.formatTimeAgo(row.created_at) : 'Recently',
-              read: Boolean(row.read),
-              type: row.type || 'info',
-              createdAt: row.created_at || new Date().toISOString(),
-              link: row.link,
-              recipientId: row.recipient_id,
-              recipientRole: row.recipient_role,
-            }));
+    let unsubscribeSnapshot: (() => void) | null = null;
+    try {
+      const q = query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(50));
+      unsubscribeSnapshot = onSnapshot(
+        q,
+        (snapshot) => {
+          const items: NotificationItem[] = snapshot.docs
+            .map((d) => ({ id: d.id, ...(d.data() as any) }))
+            .filter(
+              (row: any) =>
+                !deletedIds.has(row.id) &&
+                (!row.recipientId && !row.recipient_id
+                  ? true
+                  : (row.recipientId || row.recipient_id) === userId ||
+                    (row.recipientRole || row.recipient_role) === 'all')
+            )
+            .map((row: any) => {
+              const createdAt = row.createdAt || row.created_at || new Date().toISOString();
+              return {
+                id: row.id,
+                title: row.title || 'Platform Alert',
+                desc: row.description || row.desc || '',
+                time: this.formatTimeAgo(createdAt),
+                read: Boolean(row.read),
+                type: row.type || 'info',
+                createdAt,
+                link: row.link,
+                recipientId: row.recipientId || row.recipient_id,
+                recipientRole: row.recipientRole || row.recipient_role,
+              };
+            });
           if (items.length > 0) this.saveLocalNotifications(items);
-        }
-      } catch {}
-    };
-
-    void syncRemote();
-    const channel = sb
-      .channel(`notifications-${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
-        void syncRemote();
-      })
-      .subscribe();
+        },
+        () => {}
+      );
+    } catch {}
 
     return () => {
       this.listeners.delete(callback);
-      supabase?.removeChannel(channel);
+      unsubscribeSnapshot?.();
     };
   }
 
@@ -175,8 +177,8 @@ class NotificationService {
     });
     this.saveLocalNotifications(updated);
 
-    if (supabase) {
-      try { await supabase.from('notifications').update({ read: nextReadState }).eq('id', notificationId); } catch {}
+    if (db) {
+      try { await updateDoc(doc(db, 'notifications', notificationId), { read: nextReadState }); } catch {}
     }
   }
 
@@ -187,8 +189,8 @@ class NotificationService {
     );
     this.saveLocalNotifications(updated);
 
-    if (supabase) {
-      try { await supabase.from('notifications').update({ read: true }).eq('id', notificationId); } catch {}
+    if (db) {
+      try { await updateDoc(doc(db, 'notifications', notificationId), { read: true }); } catch {}
     }
   }
 
@@ -197,8 +199,8 @@ class NotificationService {
     const current = this.getLocalNotifications();
     this.saveLocalNotifications(current.filter((item) => item.id !== notificationId));
 
-    if (supabase) {
-      try { await supabase.from('notifications').delete().eq('id', notificationId); } catch {}
+    if (db) {
+      try { await deleteDoc(doc(db, 'notifications', notificationId)); } catch {}
     }
   }
 
@@ -238,28 +240,32 @@ class NotificationService {
     const current = this.getLocalNotifications();
     this.saveLocalNotifications([newItem, ...current]);
 
-    if (supabase) {
+    if (db) {
       try {
-        await supabase.from('notifications').insert({
+        await setDoc(doc(db, 'notifications', newId), {
           id: newId,
           title: newItem.title,
           description: newItem.desc,
           type: newItem.type,
-          recipient_id: newItem.recipientId,
-          recipient_role: newItem.recipientRole,
-          link: newItem.link,
+          recipientId: newItem.recipientId || null,
+          recipient_id: newItem.recipientId || null,
+          recipientRole: newItem.recipientRole || 'all',
+          recipient_role: newItem.recipientRole || 'all',
+          link: newItem.link || null,
           read: false,
+          createdAt: newItem.createdAt,
           created_at: newItem.createdAt,
         });
       } catch {}
-    } else {
-      try {
-        webNotificationService.sendNotification(newItem.title, {
-          body: newItem.desc,
-          url: newItem.link || '/dashboard/courses',
-        });
-      } catch {}
     }
+
+    try {
+      webNotificationService.sendNotification(newItem.title, {
+        body: newItem.desc,
+        tag: newId,
+        url: newItem.link || '/dashboard/courses',
+      });
+    } catch {}
   }
 
   /**

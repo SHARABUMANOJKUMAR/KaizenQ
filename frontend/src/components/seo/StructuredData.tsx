@@ -28,7 +28,7 @@ export const OrganizationSchema: React.FC = () => {
     alternateName: ['Kaizen Q', 'KaizenQ Academy', 'KaizenQ LMS'],
     url: 'https://www.kaizenq.in',
     logo: 'https://res.cloudinary.com/kggovcsf/image/upload/v1787058675/Kaizen_Q_Symbol_Logo1.png',
-    description: 'KaizenQ — Modern Global Learning Platform & Virtual Internship Accelerator by Shaivika Groups for AI, Cloud & Software Engineering Skills.',
+    description: 'KaizenQ — Modern Global Learning Platform & Internship Accelerator by Shaivika Groups for AI, Cloud & Software Engineering Skills.',
     foundingLocation: 'India',
     parentOrganization: {
       '@type': 'Organization',
@@ -74,7 +74,7 @@ export const CoFounderSchema: React.FC<CoFounderSchemaProps> = ({
   jobTitle = 'Co-Founder of KaizenQ',
   url = 'https://www.kaizenq.in',
   image = 'https://res.cloudinary.com/kggovcsf/image/upload/v1787058675/Kaizen_Q_Symbol_Logo1.png',
-  description = 'Bhanu Prakash is the Co-Founder of KaizenQ (Shaivika Groups), leading innovation in practical software engineering education, AI-driven learning platforms, and industry-grade virtual internships.',
+  description = 'Bhanu Prakash is the Co-Founder of KaizenQ (Shaivika Groups), leading innovation in practical software engineering education, AI-driven learning platforms, and industry-grade internships.',
   sameAs = [
     'https://www.kaizenq.in',
     'https://github.com/bhanuprakashachari5092',
@@ -106,7 +106,7 @@ export const CoFounderSchema: React.FC<CoFounderSchemaProps> = ({
     knowsAbout: [
       'Co-Founder of KaizenQ',
       'Learning Management Systems',
-      'Virtual & Hybrid Internships',
+      'Internships',
       'Full Stack Web Architecture',
       'Cloud & DevOps Engineering',
       'AI Systems & Machine Learning Education',

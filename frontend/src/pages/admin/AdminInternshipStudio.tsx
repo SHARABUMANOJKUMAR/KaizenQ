@@ -491,7 +491,7 @@ export const AdminInternshipStudio: React.FC = () => {
                     required
                     value={formData.title || ''}
                     onChange={(e) => handleTitleChange(e.target.value)}
-                    placeholder="e.g. AI & Machine Learning Engineering Virtual Internship"
+                    placeholder="e.g. AI & Machine Learning Engineering Internship"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -575,7 +575,7 @@ export const AdminInternshipStudio: React.FC = () => {
                       }}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="INTERNSHIP">Virtual / Guided Internship</option>
+                      <option value="INTERNSHIP">Guided Internship</option>
                       <option value="FULL_TIME">Full-Time Career</option>
                       <option value="PART_TIME">Part-Time Opportunity</option>
                       <option value="CONTRACT">Project Contract</option>

@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { firebaseAuth } from '@/lib/firebase';
 
 export interface QuizQuestion {
   id: string;
@@ -90,9 +90,8 @@ class QuizService {
       'Content-Type': 'application/json',
     };
     try {
-      if (supabase) {
-        const { data } = await supabase.auth.getSession();
-        const token = data?.session?.access_token;
+      if (firebaseAuth?.currentUser) {
+        const token = await firebaseAuth.currentUser.getIdToken();
         if (token) {
           headers['Authorization'] = `Bearer ${token}`;
           return headers;

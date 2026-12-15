@@ -1,5 +1,5 @@
 import type { Monaco } from '@monaco-editor/react';
-import { supabase } from '../lib/supabase';
+import { firebaseAuth } from '../lib/firebase';
 
 export type CodeAssistMode = 'beginner' | 'pro';
 
@@ -75,9 +75,10 @@ const DEFAULT_API_BASE =
 
 async function defaultGetAuthToken(): Promise<string | null> {
   try {
-    if (!supabase) return null;
-    const { data } = await supabase.auth.getSession();
-    return data.session?.access_token || null;
+    if (firebaseAuth?.currentUser) {
+      return await firebaseAuth.currentUser.getIdToken();
+    }
+    return localStorage.getItem('shaivika_auth_token') || null;
   } catch {
     return null;
   }

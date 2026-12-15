@@ -129,8 +129,8 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="space-y-8">
       <SEOHead
-        title="KaizenQ — Engineering Courses, Virtual Internships & Verified Certificates"
-        description="Learn core computer science, practice in browser labs, join mentored virtual internships, and earn verifiable credentials with KaizenQ by Shaivika IT Technologies."
+        title="KaizenQ — Engineering Courses, Internships & Verified Certificates"
+        description="Learn core computer science, practice in browser labs, join mentored internships, and earn verifiable credentials with KaizenQ by Shaivika IT Technologies."
       />
       <OrganizationSchema />
       <CoFounderSchema />
@@ -488,7 +488,7 @@ export const LandingPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
               <h3 className="text-base font-bold text-slate-950 dark:text-white">
-                Virtual Internship Programs
+                Internship Programs
               </h3>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">

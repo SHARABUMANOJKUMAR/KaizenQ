@@ -3,7 +3,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { courseService } from '@/services/courseService';
 import { enrollmentService } from '@/services/enrollmentService';
-import { supabase } from '@/lib/supabase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { toast } from 'sonner';
 
 import { LearningTopBar } from './LearningTopBar';
@@ -254,22 +255,18 @@ export const CourseLearningLayout: React.FC<CourseLearningLayoutProps> = ({
         console.warn('[CourseLearningLayout] Backend progress fetch notice:', err);
       }
 
-      // 3. Fallback to Supabase progress table directly if available
+      // 3. Fallback to Cloud Firestore learning_progress directly if available
       try {
-        if (supabase && studentUid) {
-          const { data } = await supabase
-            .from('student_progress')
-            .select('completed_lessons')
-            .eq('user_id', studentUid)
-            .eq('course_id', String(courseId))
-            .maybeSingle();
+        if (db && studentUid) {
+          const snap = await getDoc(doc(db, 'learning_progress', `${studentUid}_${courseId}`));
+          const data = snap.exists() ? (snap.data() as any) : null;
           if (data && Array.isArray(data.completed_lessons) && isMounted) {
             setCompletedLessonIds(data.completed_lessons);
             localStorage.setItem(`shaivika_completed_${courseId}`, JSON.stringify(data.completed_lessons));
           }
         }
       } catch (err) {
-        console.warn('[CourseLearningLayout] Supabase progress fetch notice:', err);
+        console.warn('[CourseLearningLayout] Firestore progress fetch notice:', err);
       }
     }
 
@@ -761,21 +758,25 @@ export const CourseLearningLayout: React.FC<CourseLearningLayoutProps> = ({
         console.warn('[CourseLearningLayout] Backend progress sync notice:', err);
       }
 
-      // 2. Direct Supabase Sync
+      // 2. Direct Cloud Firestore Sync
       try {
-        if (supabase && studentUid) {
+        if (db && studentUid) {
           const progressPercentage = Math.min(100, Math.round((updated.length / Math.max(1, allLessons.length)) * 100));
-          await supabase.from('student_progress').upsert({
-            id: `${studentUid}_${courseId}`,
-            user_id: studentUid,
-            course_id: String(courseId),
-            completed_lessons: updated.map(String),
-            progress_percentage: progressPercentage,
-            last_accessed: new Date().toISOString(),
-          });
+          await setDoc(
+            doc(db, 'learning_progress', `${studentUid}_${courseId}`),
+            {
+              id: `${studentUid}_${courseId}`,
+              user_id: studentUid,
+              course_id: String(courseId),
+              completed_lessons: updated.map(String),
+              progress_percentage: progressPercentage,
+              last_accessed: new Date().toISOString(),
+            },
+            { merge: true }
+          );
         }
       } catch (err) {
-        console.warn('[CourseLearningLayout] Supabase progress write notice:', err);
+        console.warn('[CourseLearningLayout] Firestore progress write notice:', err);
       }
 
       // Check if this completes the entire course

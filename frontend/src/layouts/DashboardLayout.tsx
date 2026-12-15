@@ -32,6 +32,7 @@ import { LogoutConfirmModal } from '@/components/common/LogoutConfirmModal';
 import { StudentDockMenu } from '@/components/dashboard/StudentDockMenu';
 import { useAuth } from '@/contexts/AuthContext';
 import { notificationService, type NotificationItem } from '@/services/notificationService';
+import { webNotificationService } from '@/services/webNotificationService';
 
 export const DashboardLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -76,6 +77,12 @@ export const DashboardLayout: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDownEscape);
     return () => window.removeEventListener('keydown', onKeyDownEscape);
+  }, []);
+
+  useEffect(() => {
+    if (webNotificationService.getPermission() === 'granted') {
+      webNotificationService.subscribeToWebPush().catch(() => {});
+    }
   }, []);
 
   useEffect(() => {
