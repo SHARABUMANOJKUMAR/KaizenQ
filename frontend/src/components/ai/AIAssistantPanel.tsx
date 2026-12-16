@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   Bot,
   Sparkles,
@@ -659,13 +661,19 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({
                     )}
                     <div className="space-y-1 max-w-[85%]">
                       <div
-                        className={`rounded-2xl p-3 text-xs sm:text-sm whitespace-pre-line leading-relaxed shadow-3xs ${
+                        className={`rounded-2xl p-3 text-xs sm:text-sm leading-relaxed shadow-3xs ${
                           msg.sender === 'user'
-                            ? 'bg-slate-900 dark:bg-zinc-800 text-white rounded-tr-none font-medium'
+                            ? 'bg-slate-900 dark:bg-zinc-800 text-white rounded-tr-none font-medium whitespace-pre-line'
                             : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-800 dark:text-zinc-200 rounded-tl-none'
                         }`}
                       >
-                        {msg.text}
+                        {msg.sender === 'ai' ? (
+                          <div className="space-y-2 [&>p]:leading-relaxed [&>ul]:list-disc [&>ul]:pl-4 [&>ul]:space-y-1 [&>ol]:list-decimal [&>ol]:pl-4 [&>ol]:space-y-1 [&_strong]:font-bold [&_strong]:text-slate-950 dark:[&_strong]:text-white [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-slate-100 dark:[&_code]:bg-zinc-800 [&_code]:font-mono [&_code]:text-[11px] [&>h1]:font-bold [&>h2]:font-bold [&>h3]:font-bold">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+                          </div>
+                        ) : (
+                          msg.text
+                        )}
                       </div>
                       
                       <div className="flex items-center justify-between text-[9px] text-slate-400 px-1">

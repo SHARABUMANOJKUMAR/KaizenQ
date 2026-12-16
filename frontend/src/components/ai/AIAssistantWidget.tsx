@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Bot, Sparkles, X, Send, Zap, RefreshCw } from 'lucide-react';
 
 interface ChatMessage {
@@ -162,13 +164,19 @@ export const AIAssistantWidget: React.FC = () => {
                   </div>
                 )}
                 <div
-                  className={`max-w-[80%] rounded-2xl p-3 text-xs sm:text-sm whitespace-pre-line leading-relaxed ${
+                  className={`max-w-[80%] rounded-2xl p-3 text-xs sm:text-sm leading-relaxed ${
                     msg.sender === 'user'
-                      ? 'bg-linear-to-r from-sky-600 to-blue-600 text-white rounded-tr-none font-medium shadow-xs'
+                      ? 'bg-linear-to-r from-sky-600 to-blue-600 text-white rounded-tr-none font-medium shadow-xs whitespace-pre-line'
                       : 'bg-white border border-sky-100 text-slate-800 shadow-xs rounded-tl-none font-sans'
                   }`}
                 >
-                  {msg.text}
+                  {msg.sender === 'ai' ? (
+                    <div className="space-y-2 [&>p]:leading-relaxed [&>ul]:list-disc [&>ul]:pl-4 [&>ul]:space-y-1 [&>ol]:list-decimal [&>ol]:pl-4 [&>ol]:space-y-1 [&_strong]:font-bold [&_strong]:text-slate-950 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:font-mono [&_code]:text-[11px]">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    msg.text
+                  )}
                   <div
                     className={`text-[10px] mt-1 text-right font-mono ${
                       msg.sender === 'user' ? 'text-sky-100' : 'text-slate-400'

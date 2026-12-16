@@ -522,36 +522,40 @@ export const SettingsPage: React.FC = () => {
                   : 'Receive real-time alerts even when switching tabs.'}
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {pushStatus.permission !== 'granted' || (pushStatus.pushSupported && pushStatus.vapidConfigured && !pushStatus.subscribed) ? (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {(pushStatus.permission !== 'granted' ||
+                (pushStatus.pushSupported && pushStatus.vapidConfigured && !pushStatus.subscribed)) && (
                 <button
                   type="button"
                   onClick={handleEnableBrowserNotifications}
                   disabled={updatingPush || pushStatus.permission === 'denied'}
                   className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  {updatingPush ? 'Enabling...' : 'Enable Notifications'}
+                  {updatingPush
+                    ? 'Enabling...'
+                    : pushStatus.permission === 'granted'
+                    ? 'Enable Web Push'
+                    : 'Enable Notifications'}
                 </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleTestNotification}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer"
-                  >
-                    Send Test
-                  </button>
-                  {pushStatus.subscribed && (
-                    <button
-                      type="button"
-                      onClick={handleDisableWebPush}
-                      disabled={updatingPush}
-                      className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold cursor-pointer disabled:opacity-50"
-                    >
-                      Disable Push
-                    </button>
-                  )}
-                </>
+              )}
+              {pushStatus.permission === 'granted' && (
+                <button
+                  type="button"
+                  onClick={handleTestNotification}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer"
+                >
+                  Send Test
+                </button>
+              )}
+              {pushStatus.subscribed && (
+                <button
+                  type="button"
+                  onClick={handleDisableWebPush}
+                  disabled={updatingPush}
+                  className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Disable Push
+                </button>
               )}
             </div>
           </div>
