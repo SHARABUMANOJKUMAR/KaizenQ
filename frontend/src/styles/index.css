@@ -3761,6 +3761,21 @@ html.dark .kq-dock-dot {
   --ide-muted: #94a3b8;
 }
 
+/* Isolate IDE Light Mode from global html.dark overrides */
+html.dark .kq-ide-root:not(.is-dark) {
+  color: #0f172a;
+  background-color: #f1f5f9;
+}
+html.dark .kq-ide-root:not(.is-dark) .text-slate-900 { color: #0f172a; }
+html.dark .kq-ide-root:not(.is-dark) .text-slate-800 { color: #1e293b; }
+html.dark .kq-ide-root:not(.is-dark) .text-slate-700 { color: #334155; }
+html.dark .kq-ide-root:not(.is-dark) .text-slate-600 { color: #475569; }
+html.dark .kq-ide-root:not(.is-dark) .text-slate-500 { color: #64748b; }
+html.dark .kq-ide-root:not(.is-dark) .bg-white { background-color: #ffffff; }
+html.dark .kq-ide-root:not(.is-dark) .bg-slate-50 { background-color: #f8fafc; }
+html.dark .kq-ide-root:not(.is-dark) .border-slate-200 { border-color: #e2e8f0; }
+html.dark .kq-ide-root:not(.is-dark) .border-slate-100 { border-color: #f1f5f9; }
+
 .kq-ide-error-line {
   background: rgba(244, 63, 94, 0.18) !important;
   border-left: 3px solid #f43f5e;
