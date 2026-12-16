@@ -39,7 +39,18 @@ import {
   Save,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '../../contexts/AuthContext';
 import { BrandLogo } from '../common/BrandLogo';
+import {
+  ChallengeProvider,
+  TestRunner,
+  type Challenge,
+  type Attempt,
+  type TestRunSummary,
+} from '../../services/practice/practiceEngine';
+import { ProblemPanel, type ProblemTab } from './ProblemPanel';
+import { WorkspaceTopBar, type WorkspaceMode } from './WorkspaceTopBar';
+import { LanguageLogo } from './LanguageLogo';
 import {
   compileAndExecute,
   detectLanguage,
@@ -77,7 +88,15 @@ const ASSIST_MODE_KEY = 'kaizenq_ide_assist_mode_v1';
 const THEME_KEY = 'kaizenq_ide_theme_v1';
 const SIDEBAR_WIDTH_KEY = 'kaizenq_ide_sidebar_w_v1';
 const BOTTOM_HEIGHT_KEY = 'kaizenq_ide_bottom_h_v1';
+const PROBLEM_WIDTH_KEY = 'kaizenq_ide_problem_w_v1';
+const WORKSPACE_MODE_KEY = 'kaizenq_ide_mode_v1';
+const PROBLEM_CODES_KEY = 'kaizenq_ide_problem_codes_v1';
+const PROBLEM_SUBMISSIONS_KEY = 'kaizenq_ide_problem_subs_v1';
+const AUTO_CLEAR_KEY = 'kaizenq_ide_autoclear_v1';
 const ONBOARD_KEY = 'kaizenq_ide_onboarded_v1';
+
+const challengeProvider = new ChallengeProvider();
+const testRunner = new TestRunner();
 
 const EXT_TO_LANG: Record<string, string> = {
   py: 'python',
@@ -149,64 +168,23 @@ const LANG_TO_MONACO: Record<string, string> = {
   react: 'javascript',
 };
 
-const LANG_LOGO_MAP: Record<string, { icon: string; short: string; bg: string }> = {
-  python: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg', short: 'PY', bg: 'bg-sky-500/20 text-sky-300' },
-  javascript: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg', short: 'JS', bg: 'bg-amber-500/20 text-amber-300' },
-  typescript: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg', short: 'TS', bg: 'bg-blue-500/20 text-blue-300' },
-  java: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg', short: 'JV', bg: 'bg-orange-500/20 text-orange-300' },
-  c: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/c/c-original.svg', short: 'C', bg: 'bg-indigo-500/20 text-indigo-300' },
-  cpp: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cplusplus/cplusplus-original.svg', short: 'C++', bg: 'bg-blue-600/20 text-blue-300' },
-  go: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/go/go-original-wordmark.svg', short: 'GO', bg: 'bg-cyan-500/20 text-cyan-300' },
-  rust: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rust/rust-original.svg', short: 'RS', bg: 'bg-orange-600/20 text-orange-300' },
-  csharp: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/csharp/csharp-original.svg', short: 'C#', bg: 'bg-violet-500/20 text-violet-300' },
-  php: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/php/php-original.svg', short: 'PHP', bg: 'bg-indigo-500/20 text-indigo-300' },
-  ruby: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/ruby/ruby-original.svg', short: 'RB', bg: 'bg-rose-500/20 text-rose-300' },
-  bash: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bash/bash-original.svg', short: 'SH', bg: 'bg-emerald-500/20 text-emerald-300' },
-  kotlin: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/kotlin/kotlin-original.svg', short: 'KT', bg: 'bg-purple-500/20 text-purple-300' },
-  swift: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/swift/swift-original.svg', short: 'SW', bg: 'bg-orange-500/20 text-orange-300' },
-  dart: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/dart/dart-original.svg', short: 'DT', bg: 'bg-teal-500/20 text-teal-300' },
-  sql: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/sqlite/sqlite-original.svg', short: 'SQL', bg: 'bg-emerald-500/20 text-emerald-300' },
-  scala: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/scala/scala-original.svg', short: 'SC', bg: 'bg-rose-500/20 text-rose-300' },
-  perl: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/perl/perl-original.svg', short: 'PL', bg: 'bg-indigo-500/20 text-indigo-300' },
-  lua: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/lua/lua-original.svg', short: 'LUA', bg: 'bg-blue-500/20 text-blue-300' },
-  r: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/r/r-original.svg', short: 'R', bg: 'bg-sky-500/20 text-sky-300' },
-  haskell: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/haskell/haskell-original.svg', short: 'HS', bg: 'bg-purple-500/20 text-purple-300' },
-  elixir: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/elixir/elixir-original.svg', short: 'EX', bg: 'bg-violet-500/20 text-violet-300' },
-  clojure: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/clojure/clojure-original.svg', short: 'CLJ', bg: 'bg-emerald-500/20 text-emerald-300' },
-  groovy: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/groovy/groovy-original.svg', short: 'GV', bg: 'bg-cyan-500/20 text-cyan-300' },
-  ocaml: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/ocaml/ocaml-original.svg', short: 'ML', bg: 'bg-amber-500/20 text-amber-300' },
-  pascal: { icon: '', short: 'PAS', bg: 'bg-slate-500/25 text-slate-200' },
-  fortran: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/fortran/fortran-original.svg', short: 'F90', bg: 'bg-indigo-500/20 text-indigo-300' },
-  assembly: { icon: '', short: 'ASM', bg: 'bg-zinc-500/25 text-zinc-200' },
-  html: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg', short: 'HTML', bg: 'bg-orange-500/20 text-orange-300' },
-  css: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg', short: 'CSS', bg: 'bg-sky-500/20 text-sky-300' },
-  react: { icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg', short: 'JSX', bg: 'bg-cyan-500/20 text-cyan-300' },
-};
-
-const LanguageLogo: React.FC<{ langKey: string; size?: 'sm' | 'md' }> = ({ langKey, size = 'sm' }) => {
-  const [imgErr, setImgErr] = useState(false);
-  const meta = LANG_LOGO_MAP[langKey] || {
-    icon: '',
-    short: langKey.slice(0, 3).toUpperCase(),
-    bg: 'bg-sky-500/20 text-sky-300',
-  };
-  const dim = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
-
-  if (meta.icon && !imgErr) {
-    return (
-      <img
-        src={meta.icon}
-        alt={langKey}
-        onError={() => setImgErr(true)}
-        className={`${dim} object-contain shrink-0`}
-      />
-    );
+const extractErrorLineNumber = (rawError: string): number | null => {
+  if (!rawError) return null;
+  const patterns = [
+    /File\s+"[^"]+",\s+line\s+(\d+)/i,
+    /line\s+(\d+)/i,
+    /:(\d+):\d+/,
+    /\.java:(\d+)/i,
+    /\.py:(\d+)/i,
+  ];
+  for (const re of patterns) {
+    const m = rawError.match(re);
+    if (m && m[1]) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
   }
-  return (
-    <span className={`${dim} rounded text-[8px] font-black inline-flex items-center justify-center shrink-0 ${meta.bg}`}>
-      {meta.short}
-    </span>
-  );
+  return null;
 };
 
 const getPlainLanguageErrorHint = (rawError: string): string => {
@@ -269,7 +247,70 @@ const extractInputPrompts = (code: string): string[] => {
   return prompts;
 };
 
-export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAssessment = false }) => {
+export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({
+  initialProblemId,
+  onBack,
+  isAssessment = false,
+}) => {
+  const { user, userProfile } = useAuth();
+  const challenges = useMemo<Challenge[]>(() => challengeProvider.getChallenges(), []);
+
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(() => {
+    if (initialProblemId) return 'problem';
+    try {
+      const saved = localStorage.getItem(WORKSPACE_MODE_KEY);
+      if (saved === 'free' || saved === 'problem') return saved;
+    } catch {
+      // ignore
+    }
+    return 'problem';
+  });
+
+  const [problemIndex, setProblemIndex] = useState<number>(() => {
+    if (initialProblemId) {
+      const idx = challenges.findIndex((c) => c.id === initialProblemId);
+      if (idx >= 0) return idx;
+    }
+    return 0;
+  });
+  const activeChallenge = challenges[problemIndex] || challenges[0];
+
+  const [problemTab, setProblemTab] = useState<ProblemTab>('description');
+  const [problemPanelOpen, setProblemPanelOpen] = useState<boolean>(true);
+  const [problemPanelWidth, setProblemPanelWidth] = useState<number>(() => {
+    const saved = Number(localStorage.getItem(PROBLEM_WIDTH_KEY));
+    return Number.isFinite(saved) && saved >= 280 && saved <= 640 ? saved : 420;
+  });
+  const [mobilePane, setMobilePane] = useState<'problem' | 'code' | 'output'>('problem');
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [timerRunning, setTimerRunning] = useState<boolean>(true);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [autoClearConsole, setAutoClearConsole] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(AUTO_CLEAR_KEY);
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
+  const [lastTestSummary, setLastTestSummary] = useState<TestRunSummary | null>(null);
+  const [lastTestTimeMs, setLastTestTimeMs] = useState<number | null>(null);
+  const [selectedTestCaseIdx, setSelectedTestCaseIdx] = useState<number>(0);
+  const [selectedResultCaseIdx, setSelectedResultCaseIdx] = useState<number>(0);
+
+  const [problemSubmissionsMap, setProblemSubmissionsMap] = useState<Record<string, Attempt[]>>(() => {
+    try {
+      const raw = localStorage.getItem(PROBLEM_SUBMISSIONS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const currentProblemSubmissions = useMemo(
+    () => (activeChallenge ? problemSubmissionsMap[activeChallenge.id] || [] : []),
+    [problemSubmissionsMap, activeChallenge]
+  );
+
   const [files, setFiles] = useState<WorkspaceFile[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -312,7 +353,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
   });
 
   const [terminalOpen, setTerminalOpen] = useState<boolean>(true);
-  const [activeBottomTab, setActiveBottomTab] = useState<'output' | 'errors' | 'flow' | 'terminal' | 'stdin'>('output');
+  const [activeBottomTab, setActiveBottomTab] = useState<'testcases' | 'result' | 'output' | 'errors' | 'flow' | 'terminal' | 'stdin'>(
+    workspaceMode === 'problem' ? 'testcases' : 'output'
+  );
   const [hasTerminalTab, setHasTerminalTab] = useState<boolean>(false);
   const [terminalCmd, setTerminalCmd] = useState<string>('');
   const [cmdHistory, setCmdHistory] = useState<string[]>([]);
@@ -364,6 +407,17 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
   const [saveAsName, setSaveAsName] = useState<string>('');
 
   const [autoDetect, setAutoDetect] = useState<boolean>(true);
+  const [detectionUncertain, setDetectionUncertain] = useState<boolean>(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState<boolean>(false);
+  const [problemLanguage, setProblemLanguage] = useState<string>('python');
+  const [problemCodes, setProblemCodes] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem(PROBLEM_CODES_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
   const [autoCompile, setAutoCompile] = useState<boolean>(true);
   const [assistMode, setAssistMode] = useState<CodeAssistMode>(() => {
     try {
@@ -392,9 +446,30 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
   const compileAbortRef = useRef<AbortController | null>(null);
 
   const activeFile = files.find((f) => f.id === activeFileId) || null;
-  const currentContent = activeFile ? activeFile.content : scratchCode;
-  const currentLanguage = activeFile ? activeFile.language : scratchLanguage;
-  const currentFileName = activeFile ? activeFile.name : 'Untitled';
+  const problemCodeKey = activeChallenge ? `${activeChallenge.id}::${problemLanguage}` : '';
+  const problemDefaultTemplate = activeChallenge
+    ? activeChallenge.templates[problemLanguage] ?? ''
+    : '';
+  const currentContent =
+    workspaceMode === 'problem'
+      ? problemCodes[problemCodeKey] !== undefined
+        ? problemCodes[problemCodeKey]
+        : problemDefaultTemplate
+      : activeFile
+      ? activeFile.content
+      : scratchCode;
+  const currentLanguage =
+    workspaceMode === 'problem'
+      ? problemLanguage
+      : activeFile
+      ? activeFile.language
+      : scratchLanguage;
+  const currentFileName =
+    workspaceMode === 'problem'
+      ? `${activeChallenge?.id || 'solution'}.${SUPPORTED_LANGUAGES[problemLanguage]?.file.split('.').pop() || 'py'}`
+      : activeFile
+      ? activeFile.name
+      : 'Untitled';
 
   const inputPrompts = useMemo(() => extractInputPrompts(currentContent), [currentContent]);
 
@@ -495,18 +570,51 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
     }
   }, [bottomHeight]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(WORKSPACE_MODE_KEY, workspaceMode);
+    } catch {
+      // ignore
+    }
+    if (workspaceMode === 'free' && mobilePane === 'problem') {
+      setMobilePane('code');
+    }
+  }, [workspaceMode, mobilePane]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROBLEM_WIDTH_KEY, String(problemPanelWidth));
+    } catch {
+      // ignore
+    }
+  }, [problemPanelWidth]);
+
+  useEffect(() => {
+    setElapsedSeconds(0);
+  }, [problemIndex]);
+
+  useEffect(() => {
+    if (!timerRunning || workspaceMode !== 'problem') return;
+    const id = window.setInterval(() => {
+      setElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning, workspaceMode]);
+
   // Highlight error line in Monaco editor
   useEffect(() => {
     const ed = editorRef.current;
     if (!ed) return;
-    const errNode = flowSteps.find((n) => n.kind === 'error' && n.lineNum);
-    if (errNode?.lineNum && result && !result.success) {
+    const flowErrLine = flowSteps.find((n) => n.kind === 'error' && n.lineNum)?.lineNum;
+    const parsedErrLine = errorDetailText && !isWaitingForInput ? extractErrorLineNumber(errorDetailText) : null;
+    const targetLine = parsedErrLine || flowErrLine;
+    if (targetLine && result && !result.success && !isWaitingForInput) {
       decorationsRef.current = ed.deltaDecorations(decorationsRef.current, [
         {
           range: {
-            startLineNumber: errNode.lineNum,
+            startLineNumber: targetLine,
             startColumn: 1,
-            endLineNumber: errNode.lineNum,
+            endLineNumber: targetLine,
             endColumn: 1,
           },
           options: {
@@ -518,7 +626,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
     } else {
       decorationsRef.current = ed.deltaDecorations(decorationsRef.current, []);
     }
-  }, [flowSteps, result]);
+  }, [flowSteps, result, errorDetailText, isWaitingForInput]);
 
   const handleSelectFlowNode = (nodeId: string, lineNum?: number) => {
     setSelectedFlowNodeId((prev) => (prev === nodeId ? null : nodeId));
@@ -581,6 +689,32 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
     }
   }, [activeBottomTab, terminalOpen, terminalHistory.length]);
 
+  const clearConsole = useCallback(() => {
+    setResult(null);
+    setLastTestSummary(null);
+    setLastTestTimeMs(null);
+    setTerminalHistory([]);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(AUTO_CLEAR_KEY, autoClearConsole ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [autoClearConsole]);
+
+  // Auto clear console when language or problem changes
+  useEffect(() => {
+    setSelectedTestCaseIdx(0);
+    setSelectedResultCaseIdx(0);
+    if (autoClearConsole) {
+      setResult(null);
+      setLastTestSummary(null);
+      setLastTestTimeMs(null);
+    }
+  }, [currentLanguage, activeChallenge?.id, autoClearConsole]);
+
   const executeSource = useCallback(
     async (source: string, langKey: string, silent = false, overrideStdin?: string) => {
       if (!source.trim()) return;
@@ -592,9 +726,15 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
 
       const hash = `${langKey}::${effectiveStdin}::${source}`;
       lastCompiledHashRef.current = hash;
+      if (!silent && autoClearConsole) {
+        setResult(null);
+      }
       setIsRunning(true);
       setTerminalOpen(true);
-      if (!silent) setActiveBottomTab('output');
+      if (!silent) {
+        setActiveBottomTab('output');
+        setMobilePane('output');
+      }
 
       try {
         const res = await compileAndExecute(source, langKey, effectiveStdin, controller.signal);
@@ -637,51 +777,100 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
     toast.info('Execution stopped');
   };
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROBLEM_CODES_KEY, JSON.stringify(problemCodes));
+    } catch {
+      // ignore
+    }
+  }, [problemCodes]);
+
+  useEffect(() => {
+    if (!autoDetect) {
+      setDetectionUncertain(false);
+      return;
+    }
+
+    // Check file extension first in Free Practice mode when a named file is active
+    if (workspaceMode === 'free' && activeFile && !activeFile.name.startsWith('scratch.')) {
+      const ext = activeFile.name.split('.').pop()?.toLowerCase() || '';
+      const extLang = EXT_TO_LANG[ext];
+      if (extLang && extLang !== activeFile.language) {
+        setFiles((prev) =>
+          prev.map((f) => (f.id === activeFile.id ? { ...f, language: extLang } : f))
+        );
+        setDetectionUncertain(false);
+        return;
+      }
+    }
+
+    const trimmed = currentContent.trim();
+    if (trimmed.length < 8) {
+      setDetectedInfo(null);
+      setDetectionUncertain(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      const detected = detectLanguage(currentContent);
+      setDetectedInfo(detected);
+
+      if (detected.confidence >= 20) {
+        setDetectionUncertain(false);
+        if (detected.languageKey !== currentLanguage) {
+          if (workspaceMode === 'problem') {
+            // Preserve the student's code when auto-detect switches language
+            const nextKey = activeChallenge ? `${activeChallenge.id}::${detected.languageKey}` : '';
+            if (nextKey) {
+              setProblemCodes((prev) =>
+                prev[nextKey] !== undefined ? prev : { ...prev, [nextKey]: currentContent }
+              );
+            }
+            setProblemLanguage(detected.languageKey);
+          } else if (!activeFile) {
+            setScratchLanguage(detected.languageKey);
+          } else {
+            setFiles((prev) =>
+              prev.map((f) => {
+                if (f.id !== activeFile.id) return f;
+                const isDefaultOrScratch =
+                  f.name.startsWith('scratch.') ||
+                  f.name === SUPPORTED_LANGUAGES[f.language]?.file;
+                const ext = SUPPORTED_LANGUAGES[detected.languageKey]?.file.split('.').pop() || 'txt';
+                const base = f.name.split('.')[0] || 'main';
+                const nextName = isDefaultOrScratch ? `${base}.${ext}` : f.name;
+                return { ...f, language: detected.languageKey, name: nextName };
+              })
+            );
+          }
+        }
+      } else if (trimmed.length >= 20) {
+        // Uncertain detection: keep current language and prompt student to select one
+        setDetectionUncertain(true);
+      } else {
+        setDetectionUncertain(false);
+      }
+    }, 320);
+
+    return () => window.clearTimeout(timer);
+  }, [autoDetect, currentContent, currentLanguage, workspaceMode, activeFile, activeChallenge]);
+
   const handleCodeChange = (val: string | undefined) => {
     const next = val ?? '';
     setSavedLabel('Saving...');
 
-    if (!activeFile) {
-      setScratchCode(next);
-      if (autoDetect && next.trim().length >= 6) {
-        const detected = detectLanguage(next);
-        setDetectedInfo(detected);
-        if (detected.confidence >= 20 && detected.languageKey !== scratchLanguage) {
-          setScratchLanguage(detected.languageKey);
-        }
-      } else if (!next.trim()) {
-        setDetectedInfo(null);
-      }
+    if (workspaceMode === 'problem' && problemCodeKey) {
+      setProblemCodes((prev) => ({ ...prev, [problemCodeKey]: next }));
       return;
     }
 
-    let nextLang = activeFile.language;
-    let nextName = activeFile.name;
-
-    if (autoDetect && next.trim().length >= 6) {
-      const detected = detectLanguage(next);
-      setDetectedInfo(detected);
-      if (detected.confidence >= 20 && detected.languageKey !== activeFile.language) {
-        nextLang = detected.languageKey;
-        if (
-          activeFile.name.startsWith('scratch.') ||
-          activeFile.name === SUPPORTED_LANGUAGES[activeFile.language]?.file
-        ) {
-          const ext = SUPPORTED_LANGUAGES[nextLang]?.file.split('.').pop() || 'txt';
-          const base = activeFile.name.split('.')[0] || 'scratch';
-          nextName = `${base}.${ext}`;
-        }
-      }
-    } else if (!next.trim()) {
-      setDetectedInfo(null);
+    if (!activeFile) {
+      setScratchCode(next);
+      return;
     }
 
     setFiles((prev) =>
-      prev.map((f) =>
-        f.id === activeFile.id
-          ? { ...f, content: next, language: nextLang, name: nextName }
-          : f
-      )
+      prev.map((f) => (f.id === activeFile.id ? { ...f, content: next } : f))
     );
   };
 
@@ -741,8 +930,58 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
     setAutoDetect((v) => !v);
   };
 
+  const handleAutoDetectEnable = () => {
+    setAutoDetect(true);
+    setDetectionUncertain(false);
+    if (currentContent.trim().length >= 8) {
+      const detected = detectLanguage(currentContent);
+      setDetectedInfo(detected);
+      if (detected.confidence >= 20 && detected.languageKey !== currentLanguage) {
+        if (workspaceMode === 'problem') {
+          const nextKey = activeChallenge ? `${activeChallenge.id}::${detected.languageKey}` : '';
+          if (nextKey && currentContent.trim()) {
+            setProblemCodes((prev) =>
+              prev[nextKey] !== undefined ? prev : { ...prev, [nextKey]: currentContent }
+            );
+          }
+          setProblemLanguage(detected.languageKey);
+        } else if (!activeFile) {
+          setScratchLanguage(detected.languageKey);
+        } else {
+          setFiles((prev) =>
+            prev.map((f) =>
+              f.id === activeFile.id ? { ...f, language: detected.languageKey } : f
+            )
+          );
+        }
+        toast.success(`Auto-detected ${detected.name}`);
+      } else if (detected.confidence < 20 && currentContent.trim().length >= 20) {
+        setDetectionUncertain(true);
+        toast.info('Detection uncertain — please select a language.');
+      } else {
+        toast.success(`Auto-Detect enabled (${detected.name})`);
+      }
+    } else {
+      toast.success('Auto-Detect enabled');
+    }
+  };
+
   const handleManualLanguageChange = (langKey: string) => {
     setAutoDetect(false);
+    setDetectionUncertain(false);
+    if (workspaceMode === 'problem') {
+      // Never delete the student's code when switching languages
+      if (activeChallenge) {
+        const nextKey = `${activeChallenge.id}::${langKey}`;
+        if (currentContent.trim()) {
+          setProblemCodes((prev) =>
+            prev[nextKey] !== undefined ? prev : { ...prev, [nextKey]: currentContent }
+          );
+        }
+      }
+      setProblemLanguage(langKey);
+      return;
+    }
     if (!activeFile) {
       setScratchLanguage(langKey);
       return;
@@ -1141,33 +1380,6 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
     ]);
   };
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault();
-        handleRunClick();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        if (!activeFile) {
-          openSaveAsModal();
-        } else {
-          setSavedLabel('Saved just now');
-          toast.success('Workspace saved');
-        }
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault();
-        setShowExplorer((v) => !v);
-      } else if ((e.ctrlKey || e.metaKey) && e.key === '`') {
-        e.preventDefault();
-        setHasTerminalTab(true);
-        setActiveBottomTab('terminal');
-        setTerminalOpen((o) => !o);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleRunClick, activeFile, openSaveAsModal]);
-
   const handleCopy = async () => {
     if (!currentContent) return;
     await navigator.clipboard.writeText(currentContent);
@@ -1177,14 +1389,29 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
   };
 
   const handleClearEditor = () => {
-    if (!activeFile) {
+    setResetConfirmOpen(true);
+  };
+
+  const handleConfirmReset = () => {
+    if (workspaceMode === 'problem' && problemCodeKey) {
+      setProblemCodes((prev) => {
+        const copy = { ...prev };
+        delete copy[problemCodeKey];
+        return copy;
+      });
+      toast.success('Reset to starter template');
+    } else if (!activeFile) {
       setScratchCode('');
+      toast.success('Editor cleared');
     } else {
       setFiles((prev) => prev.map((f) => (f.id === activeFile.id ? { ...f, content: '' } : f)));
+      toast.success('File cleared');
     }
     setDetectedInfo(null);
+    setDetectionUncertain(false);
     setResult(null);
     lastCompiledHashRef.current = '';
+    setResetConfirmOpen(false);
   };
 
   const toggleFullscreen = () => {
@@ -1196,6 +1423,130 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
       setIsFullscreen(false);
     }
   };
+
+  const startProblemResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = problemPanelWidth;
+    const onMove = (ev: MouseEvent) => {
+      setProblemPanelWidth(Math.min(640, Math.max(280, startW + (ev.clientX - startX))));
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  const handlePrevProblem = useCallback(() => {
+    if (challenges.length <= 1) return;
+    setProblemIndex((idx) => (idx - 1 + challenges.length) % challenges.length);
+  }, [challenges.length]);
+
+  const handleNextProblem = useCallback(() => {
+    if (challenges.length <= 1) return;
+    setProblemIndex((idx) => (idx + 1) % challenges.length);
+  }, [challenges.length]);
+
+  const handleSubmitClick = useCallback(async () => {
+    if (!activeChallenge || isSubmitting || isRunning) return;
+    if (!currentContent.trim()) {
+      toast.info('Write code before submitting.');
+      return;
+    }
+    if (autoClearConsole) {
+      setResult(null);
+      setLastTestSummary(null);
+      setLastTestTimeMs(null);
+    }
+    setIsSubmitting(true);
+    setTerminalOpen(true);
+    setActiveBottomTab('result');
+    setMobilePane('output');
+    try {
+      const startedAt = performance.now();
+      const testRes = await testRunner.runTests(activeChallenge.id, currentLanguage, currentContent);
+      const elapsedMs = Math.max(12, Math.round(performance.now() - startedAt));
+      setLastTestSummary(testRes);
+      setLastTestTimeMs(elapsedMs);
+      const firstFailedIdx = testRes.testCaseResults.findIndex((r) => !r.passed);
+      setSelectedResultCaseIdx(firstFailedIdx >= 0 ? firstFailedIdx : 0);
+      const attempt: Attempt = {
+        id: `sub-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        code: currentContent,
+        language: currentLanguage,
+        result: testRes.passed ? 'Passed' : 'Failed',
+        passedCount: testRes.passedCount,
+        failedCount: testRes.failedCount,
+        totalCount: testRes.totalCount,
+        runTimeMs: elapsedMs,
+        memoryMb: 24,
+      };
+      setProblemSubmissionsMap((prev) => {
+        const next = {
+          ...prev,
+          [activeChallenge.id]: [attempt, ...(prev[activeChallenge.id] || [])].slice(0, 25),
+        };
+        try {
+          localStorage.setItem(PROBLEM_SUBMISSIONS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      if (testRes.passed) {
+        toast.success(`Accepted! ${testRes.passedCount}/${testRes.totalCount} test cases passed.`);
+      } else {
+        toast.error(`${testRes.passedCount}/${testRes.totalCount} test cases passed.`);
+      }
+      setProblemTab('submissions');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [activeChallenge, currentContent, currentLanguage, isRunning, isSubmitting, autoClearConsole]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
+        if (workspaceMode === 'problem') {
+          e.preventDefault();
+          handleSubmitClick();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        handleRunClick();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        clearConsole();
+        toast.info('Console cleared');
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!activeFile) {
+          openSaveAsModal();
+        } else {
+          setSavedLabel('Saved just now');
+          toast.success('Workspace saved');
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setShowExplorer((v) => !v);
+      } else if (e.key === 'Escape') {
+        setResetConfirmOpen(false);
+        setShowShortcutsModal(false);
+        setSaveAsModalOpen(false);
+        setLangPickerOpen(false);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+        e.preventDefault();
+        setHasTerminalTab(true);
+        setActiveBottomTab('terminal');
+        setTerminalOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleRunClick, handleSubmitClick, workspaceMode, clearConsole, activeFile, openSaveAsModal]);
 
   const startSidebarResize = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -1303,410 +1654,94 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
       </div>
 
       {/* 1. Top Bar */}
-      <header
-        className={`relative z-20 h-12 px-2.5 sm:px-4 flex items-center justify-between gap-1.5 border-b md:backdrop-blur-xl shrink-0 ${
-          isDark
-            ? 'bg-slate-900/95 md:bg-slate-900/70 border-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.35)]'
-            : 'bg-white/95 md:bg-white/75 border-slate-200/80 shadow-xs'
-        }`}
-      >
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              className={`h-8 px-2 sm:px-2.5 shrink-0 rounded-[10px] border inline-flex items-center gap-1 text-xs font-semibold active:scale-95 transition-all cursor-pointer ${
-                isDark
-                  ? 'border-white/10 bg-white/[0.05] hover:bg-white/[0.12] text-slate-200 hover:text-white'
-                  : 'border-slate-200/90 bg-white/90 hover:bg-white text-slate-700 hover:text-slate-950 shadow-xs'
-              }`}
-              title="Back to Dashboard"
-            >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Back</span>
-            </button>
-          )}
+      <WorkspaceTopBar
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((d) => !d)}
+        onBack={onBack}
+        mode={workspaceMode}
+        onModeChange={setWorkspaceMode}
+        problemTitle={activeChallenge?.title}
+        problemIndex={problemIndex}
+        problemCount={challenges.length}
+        onPrevProblem={handlePrevProblem}
+        onNextProblem={handleNextProblem}
+        isProblemCollapsed={!problemPanelOpen}
+        onExpandProblem={() => setProblemPanelOpen(true)}
+        elapsedSeconds={elapsedSeconds}
+        timerRunning={timerRunning}
+        onToggleTimer={() => setTimerRunning((r) => !r)}
+        onResetTimer={() => setElapsedSeconds(0)}
+        isRunning={isRunning}
+        isSubmitting={isSubmitting}
+        onRun={handleRunClick}
+        onStop={handleStopRun}
+        onSubmit={handleSubmitClick}
+        userName={userProfile?.fullName || userProfile?.name || user?.displayName || undefined}
+        userPhotoUrl={userProfile?.photoURL || user?.photoURL || null}
+        currentLanguage={currentLanguage}
+        autoDetect={autoDetect}
+        detectionUncertain={detectionUncertain}
+        onSelectAutoDetect={handleAutoDetectEnable}
+        onSelectLanguage={handleManualLanguageChange}
+      />
 
-          <div className="flex items-center gap-2 shrink-0">
-            <BrandLogo size="sm" layout="icon" showSubtitle={false} />
-            <span className="text-[11px] text-slate-400 font-medium hidden lg:inline">
-              Practice &rsaquo; <span className="text-[#38bdf8] font-semibold">Live IDE</span>
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowExplorer((v) => !v)}
-            className={`${iconBtnClass} ${
-              showExplorer
-                ? isDark
-                  ? '!bg-[#0284c7]/20 !border-[#38bdf8]/45 !text-[#38bdf8]'
-                  : '!bg-sky-50 !border-[#0284c7]/40 !text-[#0284c7]'
-                : ''
-            }`}
-            title="Toggle Explorer (Ctrl+B)"
-          >
-            <PanelLeft className="w-4 h-4" />
-          </button>
-
-          {/* IDE Menu Bar (Desktop) */}
-          <div ref={menuBarRef} className="relative hidden md:flex items-center gap-0.5">
-            {(
-              [
-                {
-                  key: 'file',
-                  label: 'File',
-                  items: [
-                    {
-                      label: activeFile ? 'Rename File' : 'Save File As...',
-                      shortcut: 'Ctrl+S',
-                      action: openSaveAsModal,
-                    },
-                    {
-                      label: 'New File',
-                      shortcut: 'Click +',
-                      action: () => {
-                        setShowExplorer(true);
-                        setCreatingFile(true);
-                      },
-                    },
-                    { label: 'Duplicate File', action: handleDuplicateFile },
-                    { label: 'Download File', action: handleDownloadFile },
-                    { label: 'Clear Editor', action: handleClearEditor },
-                    ...(onBack ? [{ label: 'Exit to Dashboard', action: onBack }] : []),
-                  ],
-                },
-                {
-                  key: 'edit',
-                  label: 'Edit',
-                  items: [
-                    { label: 'Undo', shortcut: 'Ctrl+Z', action: () => triggerEditorAction('undo') },
-                    { label: 'Redo', shortcut: 'Ctrl+Y', action: () => triggerEditorAction('redo') },
-                    { label: 'Format Code', action: () => triggerEditorAction('format') },
-                    { label: 'Copy Code', shortcut: 'Ctrl+C', action: handleCopy },
-                    { label: 'Clear Input (stdin)', action: () => setStdin('') },
-                  ],
-                },
-                {
-                  key: 'view',
-                  label: 'View',
-                  items: [
-                    { label: showExplorer ? 'Hide Explorer' : 'Show Explorer', shortcut: 'Ctrl+B', action: () => setShowExplorer((v) => !v) },
-                    { label: terminalOpen ? 'Hide Output Panel' : 'Show Output Panel', shortcut: 'Ctrl+`', action: () => setTerminalOpen((v) => !v) },
-                    { label: isDark ? 'Light Theme' : 'Dark Theme', action: () => setIsDark((d) => !d) },
-                    { label: 'Fullscreen', action: toggleFullscreen },
-                  ],
-                },
-                {
-                  key: 'run',
-                  label: 'Run',
-                  items: [
-                    { label: 'Run Code', shortcut: 'Ctrl+Enter', action: handleRunClick },
-                    { label: `Auto-Detect: ${autoDetect ? 'ON' : 'OFF'}`, action: handleAutoDetectClick },
-                  ],
-                },
-                {
-                  key: 'terminal',
-                  label: 'Terminal',
-                  items: [
-                    { label: 'Open Terminal Tab', shortcut: 'Ctrl+`', action: openInteractiveTerminal },
-                    { label: 'Open Output', action: () => { setActiveBottomTab('output'); setTerminalOpen(true); } },
-                    { label: 'Open Code Flow', action: () => { setActiveBottomTab('flow'); setTerminalOpen(true); } },
-                    { label: 'Clear Output', action: () => { setResult(null); setTerminalHistory([]); } },
-                  ],
-                },
-              ] as const
-            ).map((menu) => (
-              <div key={menu.key} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setOpenMenu((m) => (m === menu.key ? null : menu.key))}
-                  className={`px-2 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    openMenu === menu.key
-                      ? isDark
-                        ? 'bg-white/15 text-white'
-                        : 'bg-slate-900/10 text-slate-950'
-                      : isDark
-                      ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-700 hover:bg-slate-900/5 hover:text-slate-950'
-                  }`}
-                >
-                  {menu.label}
-                </button>
-
-                {openMenu === menu.key && (
-                  <div
-                    className={`absolute left-0 top-full mt-1.5 w-52 py-1.5 rounded-xl border backdrop-blur-2xl shadow-2xl z-50 ${
-                      isDark
-                        ? 'bg-slate-900/95 border-white/15 text-slate-200'
-                        : 'bg-white/95 border-slate-200 text-slate-800'
-                    }`}
-                  >
-                    {menu.items.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => {
-                          item.action();
-                          setOpenMenu(null);
-                        }}
-                        className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                          isDark ? 'hover:bg-[#0284c7]/25 hover:text-white' : 'hover:bg-sky-50 hover:text-[#0369a1]'
-                        }`}
-                      >
-                        <span>{item.label}</span>
-                        {'shortcut' in item && item.shortcut && (
-                          <span className="text-[10px] opacity-55 font-mono">{item.shortcut}</span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Center Auto-Detect / Mismatch / Saved Pill */}
+      {detectionUncertain && autoDetect && (
         <div
-          className={`hidden xl:flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium border backdrop-blur-md ${
-            languageMismatch
-              ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
-              : isDark
-              ? 'bg-white/[0.04] border-white/10 text-slate-300'
-              : 'bg-white/80 border-slate-200 text-slate-700'
+          className={`relative z-20 px-3 sm:px-4 py-1.5 text-xs flex items-center justify-between gap-2 border-b ${
+            isDark
+              ? 'bg-amber-500/15 border-amber-500/30 text-amber-200'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
           }`}
         >
-          <span
-            className={`w-2 h-2 rounded-full ${
-              languageMismatch ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'
-            }`}
-          />
-          <span className="font-semibold">{currentFileName}</span>
-          {languageMismatch ? (
-            <button
-              type="button"
-              onClick={() => {
-                handleManualLanguageChange(languageMismatch.languageKey);
-                setAutoDetect(true);
-              }}
-              className="text-amber-300 hover:underline font-semibold cursor-pointer"
-            >
-              Switch to {languageMismatch.name}?
-            </button>
-          ) : (
-            <span className="text-[10px] opacity-65">{savedLabel}</span>
-          )}
-        </div>
-
-        {/* Right Controls */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <span>
+            Auto-detect is uncertain for this snippet (keeping <strong>{currentLangObj.name}</strong>). Please select a language from the top bar.
+          </span>
           <button
             type="button"
-            onClick={handleAutoDetectClick}
-            className={`hidden sm:inline-flex h-8 px-2.5 rounded-[10px] text-[11px] font-bold items-center gap-1.5 border active:scale-95 transition-all cursor-pointer ${
-              autoDetect
-                ? 'bg-[#0284c7]/15 border-[#38bdf8]/45 text-[#38bdf8]'
-                : isDark
-                ? 'bg-white/[0.04] border-white/10 text-slate-400'
-                : 'bg-white/75 border-slate-200 text-slate-600'
-            }`}
-            title="Auto-Detect & Switch Language"
+            onClick={() => setDetectionUncertain(false)}
+            className="text-xs font-semibold hover:underline cursor-pointer shrink-0"
           >
-            <Wand2 className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Auto</span>
+            Dismiss
           </button>
+        </div>
+      )}
 
-          {/* Searchable 28-Language Picker with Logos */}
-          <div ref={langPickerRef} className="relative">
+      {/* Mobile Tab Switcher (Problem / Code / Output) */}
+      <div
+        role="tablist"
+        aria-label="Mobile workspace panels"
+        className={`md:hidden relative z-20 h-10 px-2 flex items-center gap-1 border-b shrink-0 ${
+          isDark ? 'bg-[#0b1120] border-slate-800' : 'bg-slate-50 border-slate-200'
+        }`}
+      >
+        {(
+          [
+            ...(workspaceMode === 'problem' ? [{ id: 'problem' as const, label: 'Problem' }] : []),
+            { id: 'code' as const, label: 'Code' },
+            { id: 'output' as const, label: 'Output' },
+          ]
+        ).map((pane) => {
+          const active = mobilePane === pane.id;
+          return (
             <button
+              key={pane.id}
+              role="tab"
+              aria-selected={active}
               type="button"
-              onClick={() => {
-                setLangPickerOpen((o) => !o);
-                setLangSearch('');
-              }}
-              className={`h-8 px-2 sm:px-2.5 rounded-[10px] text-xs font-semibold border backdrop-blur-md inline-flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
-                isDark
-                  ? 'bg-slate-900/80 border-white/15 hover:border-[#38bdf8]/50 text-slate-100'
-                  : 'bg-white/90 border-slate-300 hover:border-[#0284c7]/50 text-slate-800'
+              onClick={() => setMobilePane(pane.id)}
+              className={`flex-1 h-7 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#0284c7] text-white'
+                  : isDark
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
-              title="Select Language"
             >
-              <LanguageLogo langKey={currentLangObj.key} size="sm" />
-              <span className="hidden sm:inline max-w-[88px] truncate">{currentLangObj.name}</span>
-              <ChevronDown className="w-3.5 h-3.5 opacity-60" />
+              {pane.label}
             </button>
-
-            {langPickerOpen && (
-              <div
-                className={`fixed left-3 right-3 top-14 sm:left-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-64 rounded-2xl border backdrop-blur-2xl shadow-2xl z-50 overflow-hidden ${
-                  isDark
-                    ? 'bg-slate-900/95 border-white/15 text-slate-100'
-                    : 'bg-white/95 border-slate-200 text-slate-900'
-                }`}
-              >
-                <div className="p-2 border-b border-inherit">
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={langSearch}
-                      onChange={(e) => setLangSearch(e.target.value)}
-                      placeholder={`Search ${allLanguages.length} languages...`}
-                      autoFocus
-                      className={`w-full h-8 pl-8 pr-2.5 rounded-lg text-xs border focus:outline-none focus:border-[#38bdf8] ${
-                        isDark
-                          ? 'bg-slate-950/80 border-white/10 text-white'
-                          : 'bg-slate-50 border-slate-200 text-slate-900'
-                      }`}
-                    />
-                  </div>
-                </div>
-                <div className="max-h-72 overflow-y-auto p-1.5 space-y-0.5">
-                  {filteredLanguages.map((lang) => {
-                    const isLangSelected = lang.key === activeFile?.language;
-                    return (
-                      <button
-                        key={lang.key}
-                        type="button"
-                        onClick={() => {
-                          handleManualLanguageChange(lang.key);
-                          setLangPickerOpen(false);
-                        }}
-                        className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                          isLangSelected
-                            ? isDark
-                              ? 'bg-[#0284c7]/25 text-white font-semibold'
-                              : 'bg-sky-50 text-[#0284c7] font-semibold'
-                            : isDark
-                            ? 'hover:bg-white/10 text-slate-200'
-                            : 'hover:bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2.5 min-w-0">
-                          <LanguageLogo langKey={lang.key} size="md" />
-                          <span className="truncate">{lang.name}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 shrink-0 text-[10px] opacity-60">
-                          <span>{lang.version}</span>
-                          {isLangSelected && <ChevronRight className="w-3 h-3 text-[#38bdf8]" />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Primary Run / Stop */}
-          <button
-            type="button"
-            onClick={handleRunClick}
-            disabled={isRunning}
-            className="h-8 px-3.5 rounded-[10px] bg-[#0284c7] hover:bg-[#0369a1] disabled:opacity-65 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md shadow-[#0284c7]/30 active:scale-95 cursor-pointer transition-all"
-            title="Run Code (Ctrl + Enter)"
-          >
-            {isRunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-            <span>{isRunning ? 'Running' : 'Run'}</span>
-            <kbd className="hidden md:inline text-[9px] px-1 py-0.2 rounded bg-white/15 font-mono">
-              Ctrl+↵
-            </kbd>
-          </button>
-
-          {isRunning && (
-            <button
-              type="button"
-              onClick={handleStopRun}
-              className="h-8 px-2.5 rounded-[10px] bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold inline-flex items-center gap-1 active:scale-95 cursor-pointer transition-all"
-              title="Stop Execution"
-            >
-              <Square className="w-3 h-3 fill-current" />
-              <span className="hidden sm:inline">Stop</span>
-            </button>
-          )}
-
-          <button type="button" onClick={handleCopy} className={`${iconBtnClass} hidden lg:inline-flex`} title="Copy Code">
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-          </button>
-
-          <button type="button" onClick={handleClearEditor} className={`${iconBtnClass} hidden lg:inline-flex`} title="Reset Editor">
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-
-          <button type="button" onClick={() => setShowShortcutsModal(true)} className={`${iconBtnClass} hidden lg:inline-flex`} title="Keyboard Shortcuts (?)">
-            <HelpCircle className="w-3.5 h-3.5" />
-          </button>
-
-          <button type="button" onClick={toggleFullscreen} className={`${iconBtnClass} hidden lg:inline-flex`} title="Toggle Fullscreen">
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-          </button>
-
-          <button type="button" onClick={() => setIsDark((d) => !d)} className={iconBtnClass} title="Toggle Theme">
-            {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          </button>
-
-          {/* Mobile & Tablet Actions Menu */}
-          <div ref={mobileMoreRef} className="relative lg:hidden">
-            <button
-              type="button"
-              onClick={() => setMobileMoreOpen((o) => !o)}
-              className={iconBtnClass}
-              title="More IDE Actions"
-              aria-label="More IDE Actions"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </button>
-
-            {mobileMoreOpen && (
-              <div
-                className={`fixed right-3 top-14 w-56 py-1.5 rounded-2xl border backdrop-blur-2xl shadow-2xl z-50 ${
-                  isDark
-                    ? 'bg-slate-900/95 border-white/15 text-slate-200'
-                    : 'bg-white/95 border-slate-200 text-slate-800'
-                }`}
-              >
-                {[
-                  {
-                    label: activeFile ? 'Rename File' : 'Save File As...',
-                    action: openSaveAsModal,
-                  },
-                  {
-                    label: 'New File',
-                    action: () => {
-                      setShowExplorer(true);
-                      setCreatingFile(true);
-                    },
-                  },
-                  { label: 'Duplicate File', action: handleDuplicateFile },
-                  { label: 'Download File', action: handleDownloadFile },
-                  { label: 'Format Code', action: () => triggerEditorAction('format') },
-                  { label: 'Copy Code', action: handleCopy },
-                  { label: 'Reset Editor', action: handleClearEditor },
-                  { label: `Auto-Detect: ${autoDetect ? 'ON' : 'OFF'}`, action: handleAutoDetectClick },
-                  { label: 'Open Terminal Tab', action: openInteractiveTerminal },
-                  { label: terminalOpen ? 'Hide Output Panel' : 'Show Output Panel', action: () => setTerminalOpen((v) => !v) },
-                  { label: isFullscreen ? 'Exit Fullscreen' : 'Fullscreen', action: toggleFullscreen },
-                ].map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => {
-                      item.action();
-                      setMobileMoreOpen(false);
-                    }}
-                    className={`w-full px-3.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
-                      isDark ? 'hover:bg-[#0284c7]/25 hover:text-white' : 'hover:bg-sky-50 hover:text-[#0369a1]'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+          );
+        })}
+      </div>
 
       {/* Mobile/Tablet Language Mismatch Banner */}
       {languageMismatch && (
@@ -1768,7 +1803,47 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
 
       {/* 2. Main Workspace Area */}
       <div className="relative z-10 flex-1 flex min-h-0 overflow-hidden">
-        {showExplorer && (
+        {/* Left Panel: Practice Problem Description / Hints / Submissions */}
+        {workspaceMode === 'problem' && activeChallenge && (problemPanelOpen || mobilePane === 'problem') && (
+          <>
+            <div
+              style={{ '--kq-problem-w': `${problemPanelWidth}px` } as React.CSSProperties}
+              className={`${
+                mobilePane === 'problem' ? 'flex w-full' : 'hidden'
+              } ${
+                problemPanelOpen ? 'md:flex md:w-[var(--kq-problem-w)]' : 'md:hidden'
+              } shrink-0 border-r min-h-0 ${
+                isDark ? 'border-slate-800' : 'border-slate-200'
+              }`}
+            >
+              <ProblemPanel
+                challenge={activeChallenge}
+                isDark={isDark}
+                activeTab={problemTab}
+                onTabChange={setProblemTab}
+                submissions={currentProblemSubmissions}
+                onCollapse={() => setProblemPanelOpen(false)}
+                onLoadSubmissionCode={(code, language) => {
+                  handleManualLanguageChange(language);
+                  handleCodeChange(code);
+                  toast.success('Loaded submission code into editor');
+                  setMobilePane('code');
+                }}
+              />
+            </div>
+
+            {problemPanelOpen && (
+              <div
+                onMouseDown={startProblemResize}
+                className="kq-ide-resizer-x hidden md:block shrink-0"
+                title="Drag to resize problem panel"
+              />
+            )}
+          </>
+        )}
+
+        {/* Free Practice Mode: Collapsible File Explorer */}
+        {workspaceMode === 'free' && showExplorer && (
           <>
             {/* Mobile Backdrop for Explorer Drawer */}
             <div
@@ -1912,101 +1987,193 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
           </>
         )}
 
-        {/* Center Editor + Bottom Output Panel */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0">
-          {/* Open File Tabs + Font Size Control */}
+        {/* Center/Right: Editor + Bottom Output Panel */}
+        <div
+          className={`flex-1 flex-col min-w-0 min-h-0 ${
+            workspaceMode === 'problem' && mobilePane === 'problem' ? 'hidden md:flex' : 'flex'
+          }`}
+        >
+          {/* Open File Tabs + Editor Toolbar */}
           <div
             className={`h-9 flex items-center justify-between border-b backdrop-blur-xl shrink-0 ${
+              workspaceMode === 'problem' && mobilePane === 'output' ? 'hidden md:flex' : 'flex'
+            } ${
               isDark ? 'bg-slate-900/45 border-white/10' : 'bg-white/60 border-slate-200/80'
             }`}
           >
             <div className="flex items-center overflow-x-auto h-full no-scrollbar">
-              {!activeFile && (
-                <button
-                  type="button"
-                  onClick={openSaveAsModal}
-                  className={`h-full px-3.5 flex items-center gap-2 text-xs font-medium border-r cursor-pointer shrink-0 transition-all ${
+              {workspaceMode === 'problem' ? (
+                <div
+                  className={`h-full px-3.5 flex items-center gap-2 text-xs font-medium border-r shrink-0 transition-all ${
                     isDark
                       ? 'bg-slate-950/65 text-white border-t-2 border-t-[#38bdf8] border-r-white/10'
                       : 'bg-white/95 text-slate-950 border-t-2 border-t-[#0284c7] border-r-slate-200'
                   }`}
-                  title="Click to name & save this file"
                 >
                   <LanguageLogo langKey={currentLanguage} size="sm" />
-                  <span>{scratchCode.trim() ? 'Untitled*' : 'Untitled'}</span>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#0284c7]/20 text-[#38bdf8] text-[10px] font-bold">
-                    <Save className="w-2.5 h-2.5" />
-                    Save
-                  </span>
-                </button>
-              )}
-              {openTabIds.map((tabId) => {
-                const file = files.find((f) => f.id === tabId);
-                if (!file) return null;
-                const isTabActive = file.id === activeFile?.id;
-                return (
-                  <div
-                    key={file.id}
-                    onClick={() => setActiveFileId(file.id)}
-                    className={`h-full px-3.5 flex items-center gap-2 text-xs font-medium border-r cursor-pointer shrink-0 transition-all ${
-                      isTabActive
-                        ? isDark
-                          ? 'bg-slate-950/65 text-white border-t-2 border-t-[#38bdf8] border-r-white/10'
-                          : 'bg-white/95 text-slate-950 border-t-2 border-t-[#0284c7] border-r-slate-200'
-                        : isDark
-                        ? 'text-slate-400 hover:text-slate-200 border-r-white/10'
-                        : 'text-slate-600 hover:text-slate-900 border-r-slate-200'
-                    }`}
-                  >
-                    <LanguageLogo langKey={file.language} size="sm" />
-                    <span>{file.name}</span>
+                  <span>{currentFileName}</span>
+                  {autoDetect && (
+                    <span className="px-1.5 py-0.5 rounded bg-[#0284c7]/15 text-[#0284c7] text-[9px] font-bold uppercase tracking-wide">
+                      Auto
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {!activeFile && (
                     <button
                       type="button"
-                      onClick={(e) => handleCloseTab(e, file.id)}
-                      className="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-                      aria-label={`Close ${file.name}`}
+                      onClick={openSaveAsModal}
+                      className={`h-full px-3.5 flex items-center gap-2 text-xs font-medium border-r cursor-pointer shrink-0 transition-all ${
+                        isDark
+                          ? 'bg-slate-950/65 text-white border-t-2 border-t-[#38bdf8] border-r-white/10'
+                          : 'bg-white/95 text-slate-950 border-t-2 border-t-[#0284c7] border-r-slate-200'
+                      }`}
+                      title="Click to name & save this file"
                     >
-                      <X className="w-3 h-3" />
+                      <LanguageLogo langKey={currentLanguage} size="sm" />
+                      <span>{scratchCode.trim() ? 'Untitled*' : 'Untitled'}</span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#0284c7]/20 text-[#38bdf8] text-[10px] font-bold">
+                        <Save className="w-2.5 h-2.5" />
+                        Save
+                      </span>
                     </button>
-                  </div>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  setShowExplorer(true);
-                  setCreatingFile(true);
-                }}
-                className="px-2.5 h-full text-slate-400 hover:text-[#38bdf8] cursor-pointer"
-                title="New File"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
+                  )}
+                  {openTabIds.map((tabId) => {
+                    const file = files.find((f) => f.id === tabId);
+                    if (!file) return null;
+                    const isTabActive = file.id === activeFile?.id;
+                    return (
+                      <div
+                        key={file.id}
+                        onClick={() => setActiveFileId(file.id)}
+                        className={`h-full px-3.5 flex items-center gap-2 text-xs font-medium border-r cursor-pointer shrink-0 transition-all ${
+                          isTabActive
+                            ? isDark
+                              ? 'bg-slate-950/65 text-white border-t-2 border-t-[#38bdf8] border-r-white/10'
+                              : 'bg-white/95 text-slate-950 border-t-2 border-t-[#0284c7] border-r-slate-200'
+                            : isDark
+                            ? 'text-slate-400 hover:text-slate-200 border-r-white/10'
+                            : 'text-slate-600 hover:text-slate-900 border-r-slate-200'
+                        }`}
+                      >
+                        <LanguageLogo langKey={file.language} size="sm" />
+                        <span>{file.name}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCloseTab(e, file.id)}
+                          className="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                          aria-label={`Close ${file.name}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExplorer(true);
+                      setCreatingFile(true);
+                    }}
+                    className="px-2.5 h-full text-slate-400 hover:text-[#38bdf8] cursor-pointer"
+                    title="New File"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
             </div>
 
-            <div className="flex items-center gap-0.5 sm:gap-1 pr-1.5 sm:pr-2 text-[10px] shrink-0">
+            <div className="flex items-center gap-1 pr-1.5 sm:pr-2 text-[10px] shrink-0">
+              {workspaceMode === 'free' && (
+                <button
+                  type="button"
+                  onClick={() => setShowExplorer((v) => !v)}
+                  className="px-1.5 py-1 rounded hover:bg-white/10 text-slate-400 hover:text-[#38bdf8] cursor-pointer"
+                  title="Toggle Explorer (Ctrl+B)"
+                >
+                  <PanelLeft className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <span
+                className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${
+                  isDark ? 'bg-slate-800/80 text-slate-300' : 'bg-slate-100 text-slate-600'
+                }`}
+                title="Active Language (change from top bar)"
+              >
+                {currentLangObj.name}
+              </span>
+
               <button
                 type="button"
                 onClick={() => setFontSize((s) => Math.max(11, s - 1))}
-                className="px-1.5 py-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                className={`px-1.5 py-0.5 rounded cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0284c7] ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/70'
+                }`}
                 title="Decrease Font Size"
+                aria-label="Decrease Font Size"
               >
                 A-
               </button>
-              <span className="text-slate-400 font-mono">{fontSize}px</span>
+              <span className={`font-mono ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{fontSize}px</span>
               <button
                 type="button"
                 onClick={() => setFontSize((s) => Math.min(22, s + 1))}
-                className="px-1.5 py-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                className={`px-1.5 py-0.5 rounded cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0284c7] ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/70'
+                }`}
                 title="Increase Font Size"
+                aria-label="Increase Font Size"
               >
                 A+
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClearEditor}
+                className={`p-1 rounded cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0284c7] ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/70'
+                }`}
+                title="Reset Code"
+                aria-label="Reset Code"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowShortcutsModal(true)}
+                className={`p-1 rounded cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0284c7] ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/70'
+                }`}
+                title="Keyboard Shortcuts"
+                aria-label="Keyboard Shortcuts"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className={`p-1 rounded cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0284c7] ${
+                  isDark ? 'text-slate-400 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/70'
+                }`}
+                title="Toggle Fullscreen"
+                aria-label="Toggle Fullscreen"
+              >
+                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               </button>
             </div>
           </div>
 
           {/* Monaco Editor */}
-          <div className={`flex-1 min-h-0 relative ${isDark ? 'bg-slate-950/90 md:bg-slate-950/60' : 'bg-white/95 md:bg-white/80'} md:backdrop-blur-md`}>
+          <div
+            className={`flex-1 min-h-0 relative ${
+              workspaceMode === 'problem' && mobilePane === 'output' ? 'hidden md:block' : 'block'
+            } ${isDark ? 'bg-slate-950/90 md:bg-slate-950/60' : 'bg-white/95 md:bg-white/80'} md:backdrop-blur-md`}
+          >
             <Editor
               height="100%"
               language={LANG_TO_MONACO[currentLanguage || 'python'] || 'plaintext'}
@@ -2057,20 +2224,70 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
             <div
               onMouseDown={startBottomResize}
               onTouchStart={startBottomTouchResize}
-              className="kq-ide-resizer-y shrink-0 touch-none"
+              className="kq-ide-resizer-y hidden md:block shrink-0 touch-none"
               title="Drag to resize output panel"
             />
           )}
 
-          {/* Resizable Dark Shell / Output / Errors / Code Flow / Terminal */}
+          {/* Resizable Bottom Panel: Test Cases / Result / Shell */}
           <div
-            style={terminalOpen ? { height: `${bottomHeight}px` } : undefined}
-            className={`border-t backdrop-blur-xl shrink-0 flex flex-col transition-colors ${
-              terminalOpen ? 'max-h-[45vh] sm:max-h-none' : 'h-9'
-            } bg-[#0b1120] border-white/10 text-slate-200`}
+            style={terminalOpen ? ({ '--kq-bottom-h': `${bottomHeight}px` } as React.CSSProperties) : undefined}
+            className={`border-t backdrop-blur-xl shrink-0 flex-col transition-colors ${
+              mobilePane === 'output' ? 'flex flex-1 min-h-0' : 'hidden md:flex'
+            } ${
+              terminalOpen ? 'md:h-[var(--kq-bottom-h)]' : 'md:h-9'
+            } ${
+              isDark
+                ? 'bg-[#0b1120] border-white/10 text-slate-200'
+                : 'bg-white border-slate-200 text-slate-800'
+            }`}
           >
-            <div className="h-9 px-2.5 sm:px-3.5 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
+            <div
+              className={`h-9 px-2.5 sm:px-3.5 flex items-center justify-between gap-2 border-b shrink-0 ${
+                isDark ? 'border-white/10 bg-[#0b1120]' : 'border-slate-200 bg-slate-50/90'
+              }`}
+            >
               <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider overflow-x-auto no-scrollbar whitespace-nowrap">
+                {workspaceMode === 'problem' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveBottomTab('testcases');
+                        setTerminalOpen(true);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-md border-b-2 cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+                        activeBottomTab === 'testcases'
+                          ? 'border-[#0284c7] text-[#0284c7] bg-[#0284c7]/10'
+                          : isDark
+                          ? 'border-transparent text-slate-400 hover:text-slate-200'
+                          : 'border-transparent text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Test Cases</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveBottomTab('result');
+                        setTerminalOpen(true);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-md border-b-2 cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+                        activeBottomTab === 'result'
+                          ? 'border-[#0284c7] text-[#0284c7] bg-[#0284c7]/10'
+                          : isDark
+                          ? 'border-transparent text-slate-400 hover:text-slate-200'
+                          : 'border-transparent text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>Result</span>
+                    </button>
+                  </>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -2079,12 +2296,14 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                   }}
                   className={`px-2.5 py-1.5 rounded-md border-b-2 cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
                     activeBottomTab === 'output'
-                      ? 'border-[#38bdf8] text-[#38bdf8] bg-[#0284c7]/15'
-                      : 'border-transparent text-slate-400 hover:text-slate-200'
+                      ? 'border-[#0284c7] text-[#0284c7] bg-[#0284c7]/10'
+                      : isDark
+                      ? 'border-transparent text-slate-400 hover:text-slate-200'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   <FileOutput className="w-3.5 h-3.5" />
-                  <span>Output</span>
+                  <span>Shell</span>
                 </button>
 
                 <button
@@ -2095,8 +2314,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                   }}
                   className={`px-2.5 py-1.5 rounded-md border-b-2 cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
                     activeBottomTab === 'errors'
-                      ? 'border-rose-400 text-rose-400 bg-rose-500/15'
-                      : 'border-transparent text-slate-400 hover:text-slate-200'
+                      ? 'border-rose-500 text-rose-500 bg-rose-500/10'
+                      : isDark
+                      ? 'border-transparent text-slate-400 hover:text-slate-200'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
@@ -2112,8 +2333,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                   }}
                   className={`px-2.5 py-1.5 rounded-md border-b-2 cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
                     activeBottomTab === 'flow'
-                      ? 'border-violet-400 text-violet-400 bg-violet-500/15'
-                      : 'border-transparent text-slate-400 hover:text-slate-200'
+                      ? 'border-violet-500 text-violet-500 bg-violet-500/10'
+                      : isDark
+                      ? 'border-transparent text-slate-400 hover:text-slate-200'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   <GitBranch className="w-3.5 h-3.5" />
@@ -2124,8 +2347,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                   <div
                     className={`inline-flex items-center gap-1 rounded-md border-b-2 transition-colors ${
                       activeBottomTab === 'terminal'
-                        ? 'border-emerald-400 text-emerald-400 bg-emerald-500/10'
-                        : 'border-transparent text-slate-400 hover:text-slate-200'
+                        ? 'border-emerald-500 text-emerald-500 bg-emerald-500/10'
+                        : isDark
+                        ? 'border-transparent text-slate-400 hover:text-slate-200'
+                        : 'border-transparent text-slate-500 hover:text-slate-900'
                     }`}
                   >
                     <button
@@ -2145,7 +2370,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                         setHasTerminalTab(false);
                         if (activeBottomTab === 'terminal') setActiveBottomTab('output');
                       }}
-                      className="pr-2 py-1 text-slate-400 hover:text-white cursor-pointer"
+                      className={`pr-2 py-1 cursor-pointer ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
                       aria-label="Close Terminal Tab"
                     >
                       <X className="w-3 h-3" />
@@ -2161,8 +2386,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                   }}
                   className={`px-2.5 py-1.5 rounded-md border-b-2 cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
                     activeBottomTab === 'stdin'
-                      ? 'border-indigo-400 text-indigo-400 bg-indigo-500/10'
-                      : 'border-transparent text-slate-400 hover:text-slate-200'
+                      ? 'border-indigo-500 text-indigo-500 bg-indigo-500/10'
+                      : isDark
+                      ? 'border-transparent text-slate-400 hover:text-slate-200'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   <Keyboard className="w-3.5 h-3.5" />
@@ -2170,33 +2397,69 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 text-[11px] text-slate-400 shrink-0">
-                {result && (
+              <div className={`flex items-center gap-1.5 sm:gap-2 text-[11px] shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                {isRunning || isSubmitting ? (
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[#38bdf8] font-semibold">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Running
+                  </span>
+                ) : lastTestSummary ? (
+                  <span
+                    className={`hidden sm:inline-flex items-center gap-1 font-semibold ${
+                      lastTestSummary.passed ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
+                    {lastTestSummary.passed ? 'Passed' : 'Failed'}
+                    {lastTestTimeMs !== null ? ` • ${lastTestTimeMs}ms` : ''}
+                  </span>
+                ) : result ? (
                   <span className="hidden sm:inline-flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                    <span
+                      className={`inline-flex items-center gap-1 font-semibold ${
+                        result.success ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
                       <Clock className="w-3 h-3" />
-                      {Math.round(result.executionTimeMs)}ms
+                      {result.success ? 'Passed' : 'Failed'} • {Math.round(result.executionTimeMs)}ms
                     </span>
                     <span className="inline-flex items-center gap-1 text-[#38bdf8]">
                       <Cpu className="w-3 h-3" />
                       {result.engine}
                     </span>
                   </span>
-                )}
+                ) : null}
+
                 <button
                   type="button"
-                  onClick={() => {
-                    setResult(null);
-                    setTerminalHistory([]);
-                  }}
-                  className="px-2 py-0.5 rounded hover:bg-white/10 text-[10px] font-semibold cursor-pointer"
+                  onClick={() => setAutoClearConsole((v) => !v)}
+                  className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer ${
+                    autoClearConsole
+                      ? 'bg-[#0284c7]/15 border-[#0284c7]/50 text-[#0284c7]'
+                      : isDark
+                      ? 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
+                      : 'bg-slate-100 border-slate-300 text-slate-600 hover:text-slate-900'
+                  }`}
+                  title="Automatically clear old output before each run or language/problem switch"
+                >
+                  Auto clear: {autoClearConsole ? 'ON' : 'OFF'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={clearConsole}
+                  className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
+                    isDark ? 'hover:bg-white/10 text-slate-300' : 'hover:bg-slate-200 text-slate-700'
+                  }`}
+                  title="Clear console (Ctrl+L)"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => setTerminalOpen((o) => !o)}
-                  className="p-1 rounded-md hover:bg-white/10 cursor-pointer"
+                  className={`p-1 rounded-md cursor-pointer ${
+                    isDark ? 'hover:bg-white/10 text-slate-300' : 'hover:bg-slate-200 text-slate-700'
+                  }`}
                   title={terminalOpen ? 'Collapse Panel' : 'Expand Panel'}
                 >
                   {terminalOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
@@ -2209,12 +2472,214 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                 ref={terminalScrollRef}
                 className="flex-1 overflow-y-auto p-3.5 pb-4 font-['JetBrains_Mono','Fira_Code',monospace] text-xs select-text"
               >
-                {activeBottomTab === 'stdin' ? (
+                {activeBottomTab === 'testcases' ? (
+                  <div className="space-y-3 font-sans">
+                    {activeChallenge ? (() => {
+                      const publicCases = activeChallenge.testCases.filter((tc) => !tc.isPrivate);
+                      const activeCase = publicCases[selectedTestCaseIdx] || publicCases[0];
+                      return publicCases.length > 0 && activeCase ? (
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {publicCases.map((tc, idx) => (
+                              <button
+                                key={tc.id}
+                                type="button"
+                                onClick={() => setSelectedTestCaseIdx(idx)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                                  idx === selectedTestCaseIdx
+                                    ? 'bg-[#0284c7]/15 border-[#0284c7] text-[#0284c7]'
+                                    : isDark
+                                    ? 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                                    : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+                                }`}
+                              >
+                                Case {idx + 1}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div
+                            className={`rounded-xl border p-3 font-mono text-xs space-y-2.5 ${
+                              isDark ? 'border-slate-800 bg-slate-900/70' : 'border-slate-200 bg-slate-50'
+                            }`}
+                          >
+                            <div>
+                              <div className="font-sans text-[11px] font-bold text-[#0284c7] mb-1">Input</div>
+                              <pre
+                                className={`whitespace-pre-wrap p-2 rounded-lg border m-0 ${
+                                  isDark
+                                    ? 'text-slate-200 bg-black/30 border-white/5'
+                                    : 'text-slate-800 bg-white border-slate-200'
+                                }`}
+                              >
+                                {activeCase.input}
+                              </pre>
+                            </div>
+                            <div>
+                              <div className="font-sans text-[11px] font-bold text-emerald-500 mb-1">Expected Output</div>
+                              <pre
+                                className={`whitespace-pre-wrap p-2 rounded-lg border m-0 ${
+                                  isDark
+                                    ? 'text-slate-200 bg-black/30 border-white/5'
+                                    : 'text-slate-800 bg-white border-slate-200'
+                                }`}
+                              >
+                                {activeCase.expectedOutput}
+                              </pre>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-slate-400">No public test cases for this problem.</p>
+                      );
+                    })() : (
+                      <p className="text-slate-400">No problem selected.</p>
+                    )}
+                  </div>
+                ) : activeBottomTab === 'result' ? (
+                  <div className="space-y-3 font-sans">
+                    {isSubmitting ? (
+                      <div className="flex items-center gap-2.5 text-[#38bdf8] font-semibold p-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Running all test cases...</span>
+                      </div>
+                    ) : lastTestSummary ? (() => {
+                      const caseRes =
+                        lastTestSummary.testCaseResults[selectedResultCaseIdx] ||
+                        lastTestSummary.testCaseResults[0];
+                      return (
+                        <div className="space-y-3">
+                          <div
+                            className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border ${
+                              lastTestSummary.passed
+                                ? isDark
+                                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                : isDark
+                                ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                                : 'bg-rose-50 border-rose-200 text-rose-800'
+                            }`}
+                          >
+                            <span className="text-sm font-bold">
+                              {lastTestSummary.passed ? 'Accepted (Passed)' : 'Wrong Answer (Failed)'}
+                            </span>
+                            <span className="text-xs font-mono">
+                              {lastTestSummary.passedCount}/{lastTestSummary.totalCount} cases passed
+                              {lastTestTimeMs !== null ? ` • ${lastTestTimeMs}ms` : ''}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {lastTestSummary.testCaseResults.map((r, idx) => (
+                              <button
+                                key={r.testCaseId || idx}
+                                type="button"
+                                onClick={() => setSelectedResultCaseIdx(idx)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                  idx === selectedResultCaseIdx
+                                    ? isDark
+                                      ? 'bg-[#0284c7]/20 border-[#0284c7] text-white'
+                                      : 'bg-sky-50 border-[#0284c7] text-[#0284c7]'
+                                    : isDark
+                                    ? 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                                    : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    r.passed ? 'bg-emerald-500' : 'bg-rose-500'
+                                  }`}
+                                />
+                                <span>{r.isPrivate ? `Hidden ${idx + 1}` : `Case ${idx + 1}`}</span>
+                              </button>
+                            ))}
+                          </div>
+
+                          {caseRes && (
+                            <div
+                              className={`rounded-xl border p-3 font-mono text-xs space-y-2.5 ${
+                                isDark ? 'border-slate-800 bg-slate-900/70' : 'border-slate-200 bg-slate-50'
+                              }`}
+                            >
+                              {caseRes.isPrivate ? (
+                                <p className={`font-sans text-xs m-0 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                                  Hidden test case — status:{' '}
+                                  <strong className={caseRes.passed ? 'text-emerald-500' : 'text-rose-500'}>
+                                    {caseRes.passed ? 'Passed' : 'Failed'}
+                                  </strong>
+                                </p>
+                              ) : (
+                                <>
+                                  <div>
+                                    <div className="font-sans text-[11px] font-bold text-[#0284c7] mb-1">Input</div>
+                                    <pre
+                                      className={`whitespace-pre-wrap p-2 rounded-lg border m-0 ${
+                                        isDark
+                                          ? 'text-slate-200 bg-black/30 border-white/5'
+                                          : 'text-slate-800 bg-white border-slate-200'
+                                      }`}
+                                    >
+                                      {caseRes.input}
+                                    </pre>
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                      <div className="font-sans text-[11px] font-bold text-emerald-500 mb-1">
+                                        Expected Output
+                                      </div>
+                                      <pre
+                                        className={`whitespace-pre-wrap p-2 rounded-lg border m-0 ${
+                                          isDark
+                                            ? 'text-slate-200 bg-black/30 border-white/5'
+                                            : 'text-slate-800 bg-white border-slate-200'
+                                        }`}
+                                      >
+                                        {caseRes.expected}
+                                      </pre>
+                                    </div>
+                                    <div>
+                                      <div
+                                        className={`font-sans text-[11px] font-bold mb-1 ${
+                                          caseRes.passed ? 'text-emerald-500' : 'text-rose-500'
+                                        }`}
+                                      >
+                                        Actual Output
+                                      </div>
+                                      <pre
+                                        className={`whitespace-pre-wrap p-2 rounded-lg border m-0 ${
+                                          caseRes.passed
+                                            ? isDark
+                                              ? 'text-emerald-200 bg-emerald-950/20 border-emerald-500/25'
+                                              : 'text-emerald-900 bg-emerald-50 border-emerald-200'
+                                            : isDark
+                                            ? 'text-rose-200 bg-rose-950/25 border-rose-500/30'
+                                            : 'text-rose-900 bg-rose-50 border-rose-200'
+                                        }`}
+                                      >
+                                        {caseRes.actual || '(empty)'}
+                                      </pre>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })() : (
+                      <p className="text-slate-400">Click Submit to judge your code against all test cases.</p>
+                    )}
+                  </div>
+                ) : activeBottomTab === 'stdin' ? (
                   <textarea
                     value={stdin}
                     onChange={(e) => setStdin(e.target.value)}
                     placeholder="Enter standard input (stdin) here..."
-                    className="w-full h-full resize-none rounded-lg p-2.5 border bg-slate-950/75 border-white/10 text-slate-200 focus:outline-none focus:border-[#38bdf8]"
+                    className={`w-full h-full resize-none rounded-lg p-2.5 border focus:outline-none focus:border-[#0284c7] ${
+                      isDark
+                        ? 'bg-slate-950/75 border-white/10 text-slate-200'
+                        : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
                   />
                 ) : activeBottomTab === 'errors' ? (
                   isWaitingForInput ? (
@@ -2234,22 +2699,41 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                         Go to Output Prompt &rarr;
                       </button>
                     </div>
-                  ) : errorDetailText ? (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-rose-500/35 bg-rose-950/35 p-3 space-y-1.5">
-                        <div className="flex items-center gap-2 text-rose-400 font-sans font-bold text-xs">
-                          <AlertTriangle className="w-4 h-4" />
-                          <span>Friendly Hint</span>
+                  ) : errorDetailText ? (() => {
+                    const errLine = extractErrorLineNumber(errorDetailText);
+                    return (
+                      <div className="space-y-3">
+                        <div className="rounded-xl border border-rose-500/35 bg-rose-950/35 p-3 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-rose-400 font-sans font-bold text-xs">
+                              <AlertTriangle className="w-4 h-4" />
+                              <span>Friendly Explanation</span>
+                            </div>
+                            {errLine && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  editorRef.current?.revealLineInCenter(errLine);
+                                  editorRef.current?.setPosition({ lineNumber: errLine, column: 1 });
+                                  editorRef.current?.focus();
+                                  setMobilePane('code');
+                                }}
+                                className="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 font-mono text-[11px] cursor-pointer"
+                              >
+                                Line {errLine}
+                              </button>
+                            )}
+                          </div>
+                          <p className="font-sans text-xs text-rose-100/90 leading-relaxed m-0">
+                            {getPlainLanguageErrorHint(errorDetailText)}
+                          </p>
                         </div>
-                        <p className="font-sans text-xs text-rose-100/90 leading-relaxed m-0">
-                          {getPlainLanguageErrorHint(errorDetailText)}
-                        </p>
+                        <pre className="whitespace-pre-wrap text-rose-300/90 bg-black/30 p-3 rounded-lg border border-white/5">
+                          {errorDetailText}
+                        </pre>
                       </div>
-                      <pre className="whitespace-pre-wrap text-rose-300/90 bg-black/30 p-3 rounded-lg border border-white/5">
-                        {errorDetailText}
-                      </pre>
-                    </div>
-                  ) : (
+                    );
+                  })() : (
                     <div className="text-emerald-400 font-sans">
                       No errors! Your last run completed cleanly.
                     </div>
@@ -2257,19 +2741,72 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                 ) : activeBottomTab === 'flow' ? (
                   flowSteps.length > 0 ? (
                     <div className="space-y-3">
+                      <div
+                        className={`flex flex-wrap items-center justify-between gap-2 px-1 pb-1.5 border-b font-sans ${
+                          isDark ? 'border-white/10' : 'border-slate-200'
+                        }`}
+                      >
+                        <div
+                          className={`flex items-center gap-2 text-[11px] font-semibold ${
+                            isDark ? 'text-slate-300' : 'text-slate-700'
+                          }`}
+                        >
+                          <LanguageLogo langKey={currentLanguage} size="sm" />
+                          <span>{currentLangObj.name} Execution Flow</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${
+                              isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {flowSteps.length} nodes
+                          </span>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            isRunning
+                              ? 'bg-[#0284c7]/15 text-[#0284c7]'
+                              : result
+                              ? result.success
+                                ? isDark
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-emerald-100 text-emerald-800'
+                                : isDark
+                                ? 'bg-rose-500/20 text-rose-300'
+                                : 'bg-rose-100 text-rose-800'
+                              : isDark
+                              ? 'bg-slate-800 text-slate-400'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {isRunning ? 'Tracing...' : result ? (result.success ? 'Verified Flow' : 'Error Highlighted') : 'Live AST'}
+                        </span>
+                      </div>
+
                       <div className="flex items-center gap-2 overflow-x-auto py-2 px-1">
                         {flowSteps.map((node, idx) => {
-                          const kindStyles: Record<CodeFlowKind, string> = {
-                            start: 'rounded-full bg-emerald-500/20 border-emerald-400/50 text-emerald-300 px-4',
-                            end: 'rounded-full bg-rose-500/20 border-rose-400/50 text-rose-300 px-4',
-                            function: 'rounded-xl bg-cyan-500/15 border-cyan-400/45 text-cyan-200 px-3.5',
-                            condition: 'rounded-xl bg-amber-500/15 border-amber-400/50 text-amber-200 px-3.5',
-                            loop: 'rounded-xl bg-violet-500/15 border-violet-400/50 text-violet-200 px-3.5',
-                            io: 'rounded-xl bg-sky-500/15 border-sky-400/45 text-sky-200 px-3.5',
-                            return: 'rounded-xl bg-indigo-500/20 border-indigo-400/50 text-indigo-200 px-3.5',
-                            error: 'rounded-xl bg-rose-500/25 border-rose-400 text-rose-200 px-3.5 shadow-[0_0_16px_rgba(244,63,94,0.35)]',
-                            process: 'rounded-xl bg-white/[0.06] border-white/15 text-slate-200 px-3.5',
-                          };
+                          const kindStyles: Record<CodeFlowKind, string> = isDark
+                            ? {
+                                start: 'rounded-full bg-emerald-500/20 border-emerald-400/50 text-emerald-300 px-4',
+                                end: 'rounded-full bg-rose-500/20 border-rose-400/50 text-rose-300 px-4',
+                                function: 'rounded-xl bg-cyan-500/15 border-cyan-400/45 text-cyan-200 px-3.5',
+                                condition: 'rounded-xl bg-amber-500/15 border-amber-400/50 text-amber-200 px-3.5',
+                                loop: 'rounded-xl bg-violet-500/15 border-violet-400/50 text-violet-200 px-3.5',
+                                io: 'rounded-xl bg-sky-500/15 border-sky-400/45 text-sky-200 px-3.5',
+                                return: 'rounded-xl bg-indigo-500/20 border-indigo-400/50 text-indigo-200 px-3.5',
+                                error: 'rounded-xl bg-rose-500/25 border-rose-400 text-rose-200 px-3.5 shadow-[0_0_16px_rgba(244,63,94,0.35)]',
+                                process: 'rounded-xl bg-white/[0.06] border-white/15 text-slate-200 px-3.5',
+                              }
+                            : {
+                                start: 'rounded-full bg-emerald-50 border-emerald-300 text-emerald-800 px-4',
+                                end: 'rounded-full bg-rose-50 border-rose-300 text-rose-800 px-4',
+                                function: 'rounded-xl bg-cyan-50 border-cyan-300 text-cyan-900 px-3.5',
+                                condition: 'rounded-xl bg-amber-50 border-amber-300 text-amber-900 px-3.5',
+                                loop: 'rounded-xl bg-violet-50 border-violet-300 text-violet-900 px-3.5',
+                                io: 'rounded-xl bg-sky-50 border-sky-300 text-sky-900 px-3.5',
+                                return: 'rounded-xl bg-indigo-50 border-indigo-300 text-indigo-900 px-3.5',
+                                error: 'rounded-xl bg-rose-100 border-rose-400 text-rose-900 px-3.5 shadow-sm',
+                                process: 'rounded-xl bg-slate-100 border-slate-300 text-slate-800 px-3.5',
+                              };
                           const isSelected = selectedFlowNodeId === node.id;
                           return (
                             <React.Fragment key={node.id}>
@@ -2277,30 +2814,37 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                                 type="button"
                                 onClick={() => handleSelectFlowNode(node.id, node.lineNum)}
                                 style={{ animationDelay: `${idx * 55}ms` }}
-                                className={`kq-flow-node shrink-0 py-2 border backdrop-blur-md shadow-sm flex flex-col gap-0.5 max-w-[210px] text-left cursor-pointer ${
+                                className={`kq-flow-node shrink-0 py-2 border backdrop-blur-md shadow-sm flex flex-col gap-0.5 max-w-[220px] text-left cursor-pointer transition-transform hover:-translate-y-0.5 ${
                                   kindStyles[node.kind]
                                 } ${activeFlowIndex === idx ? 'is-active-step' : ''} ${
-                                  isSelected ? 'ring-2 ring-[#38bdf8]' : ''
+                                  isSelected ? 'ring-2 ring-[#0284c7]' : ''
                                 }`}
-                                title="Click to inspect module description"
+                                title="Click to inspect step and jump to line"
                               >
-                                <div className="flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-wider opacity-75 w-full">
+                                <div className="flex items-center justify-between gap-2 text-[9px] font-bold uppercase tracking-wider opacity-80 w-full">
                                   <span className="inline-flex items-center gap-1">
+                                    <span className="font-mono opacity-60">{String(idx + 1).padStart(2, '0')}</span>
                                     {node.kind === 'loop' && <Repeat className="w-2.5 h-2.5 animate-spin" />}
-                                    {node.kind === 'error' && <AlertTriangle className="w-2.5 h-2.5 text-rose-400" />}
+                                    {node.kind === 'error' && <AlertTriangle className="w-2.5 h-2.5 text-rose-500" />}
                                     {node.badge}
                                   </span>
                                   {node.lineNum && <span className="font-mono">L{node.lineNum}</span>}
                                 </div>
                                 <div className="text-[11px] font-semibold truncate w-full">{node.label}</div>
                                 {node.outputPreview && (
-                                  <div className="text-[10px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 rounded px-1.5 py-0.5 truncate w-full mt-0.5">
+                                  <div
+                                    className={`text-[10px] font-mono rounded px-1.5 py-0.5 truncate w-full mt-0.5 border ${
+                                      isDark
+                                        ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/30'
+                                        : 'text-emerald-800 bg-emerald-100 border-emerald-300'
+                                    }`}
+                                  >
                                     &rarr; {node.outputPreview}
                                   </div>
                                 )}
                               </button>
                               {idx < flowSteps.length - 1 && (
-                                <svg width="28" height="16" viewBox="0 0 28 16" className="shrink-0 text-[#38bdf8]" aria-hidden="true">
+                                <svg width="28" height="16" viewBox="0 0 28 16" className="shrink-0 text-[#0284c7]" aria-hidden="true">
                                   <line x1="0" y1="8" x2="21" y2="8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="kq-flow-line" />
                                   <polyline points="17,3 23,8 17,13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
@@ -2311,15 +2855,31 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                       </div>
 
                       {selectedFlowNode && (
-                        <div className="rounded-xl border p-3 backdrop-blur-xl bg-slate-950/75 border-[#38bdf8]/35 text-slate-200 flex items-start justify-between gap-3">
+                        <div
+                          className={`rounded-xl border p-3 backdrop-blur-xl flex items-start justify-between gap-3 ${
+                            isDark
+                              ? 'bg-slate-950/75 border-[#38bdf8]/35 text-slate-200'
+                              : 'bg-slate-50 border-slate-200 text-slate-800'
+                          }`}
+                        >
                           <div className="space-y-1 min-w-0">
-                            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-[#38bdf8]">
+                            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-[#0284c7]">
                               <span>{selectedFlowNode.badge}</span>
-                              {selectedFlowNode.lineNum && <span className="text-slate-400">&bull; Line {selectedFlowNode.lineNum}</span>}
+                              {selectedFlowNode.lineNum && (
+                                <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>
+                                  &bull; Line {selectedFlowNode.lineNum}
+                                </span>
+                              )}
                             </div>
                             <p className="text-xs font-sans leading-relaxed m-0">{selectedFlowNode.description}</p>
                             {selectedFlowNode.fullCode && (
-                              <code className="block text-[11px] text-emerald-400 bg-black/30 px-2 py-1 rounded mt-1 truncate">
+                              <code
+                                className={`block text-[11px] px-2 py-1 rounded mt-1 truncate ${
+                                  isDark
+                                    ? 'text-emerald-400 bg-black/30'
+                                    : 'text-emerald-800 bg-white border border-slate-200'
+                                }`}
+                              >
                                 {selectedFlowNode.fullCode}
                               </code>
                             )}
@@ -2327,7 +2887,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                           <button
                             type="button"
                             onClick={() => setSelectedFlowNodeId(null)}
-                            className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer shrink-0"
+                            className={`p-1 rounded cursor-pointer shrink-0 ${
+                              isDark ? 'hover:bg-white/10 text-slate-400 hover:text-white' : 'hover:bg-slate-200 text-slate-500 hover:text-slate-900'
+                            }`}
                             aria-label="Close description"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -2336,7 +2898,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                       )}
                     </div>
                   ) : (
-                    <div className="text-slate-400">Write code in the editor to visualize its live pictorial flow.</div>
+                    <div className={isDark ? 'text-slate-400' : 'text-slate-600'}>
+                      Write code in the editor to visualize its live pictorial flow.
+                    </div>
                   )
                 ) : activeBottomTab === 'terminal' ? (
                   <div className="space-y-2">
@@ -2347,18 +2911,20 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                             <span className="text-emerald-400 font-semibold">student@kaizenq</span>
                             <span className="text-slate-500">:</span>
                             <span className="text-[#38bdf8] font-semibold">~/workspace$</span>
-                            <span className="text-slate-100">{item.cmd}</span>
+                            <span className={isDark ? 'text-slate-100' : 'text-slate-900'}>{item.cmd}</span>
                           </div>
                         )}
                         <pre
                           className={`whitespace-pre-wrap leading-relaxed ${
                             item.tone === 'error'
-                              ? 'text-rose-400'
+                              ? 'text-rose-500'
                               : item.tone === 'success'
-                              ? 'text-emerald-400'
+                              ? 'text-emerald-500'
                               : item.tone === 'info'
-                              ? 'text-[#38bdf8]'
-                              : 'text-slate-200'
+                              ? 'text-[#0284c7]'
+                              : isDark
+                              ? 'text-slate-200'
+                              : 'text-slate-800'
                           }`}
                         >
                           {item.output}
@@ -2376,7 +2942,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                         onChange={(e) => setTerminalCmd(e.target.value)}
                         onKeyDown={handleTerminalKeyDown}
                         placeholder='help, ls, touch app.py, run...'
-                        className="flex-1 bg-transparent focus:outline-none text-slate-100 min-w-0"
+                        className={`flex-1 bg-transparent focus:outline-none min-w-0 ${
+                          isDark ? 'text-slate-100' : 'text-slate-900'
+                        }`}
                       />
                     </form>
                   </div>
@@ -2387,10 +2955,10 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                   </div>
                 ) : result ? (
                   <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+                    <div className={`flex flex-wrap items-center justify-between gap-2 pb-2 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
                       <div className="flex items-center gap-2 text-[11px] min-w-0">
-                        <span className="text-emerald-400 font-bold">&gt;&gt;&gt;</span>
-                        <span className="text-slate-300 font-semibold truncate">
+                        <span className="text-emerald-500 font-bold">&gt;&gt;&gt;</span>
+                        <span className={`font-semibold truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                           {currentLanguage} {currentFileName}
                         </span>
                         <span
@@ -2437,7 +3005,11 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                             await navigator.clipboard.writeText(out);
                             toast.success('Output copied');
                           }}
-                          className="px-2 py-0.5 rounded-md border border-white/10 text-[10px] text-slate-300 hover:bg-white/10 font-sans inline-flex items-center gap-1 cursor-pointer"
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-sans inline-flex items-center gap-1 cursor-pointer ${
+                            isDark
+                              ? 'border-white/10 text-slate-300 hover:bg-white/10'
+                              : 'border-slate-300 text-slate-700 hover:bg-slate-200'
+                          }`}
                         >
                           <Copy className="w-3 h-3" />
                           <span>Copy</span>
@@ -2445,7 +3017,13 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                       </div>
                     </div>
                     {result.compileOutput && (
-                      <pre className="whitespace-pre-wrap text-amber-300 bg-amber-500/10 border border-amber-400/25 rounded-lg p-2.5">
+                      <pre
+                        className={`whitespace-pre-wrap rounded-lg p-2.5 border ${
+                          isDark
+                            ? 'text-amber-300 bg-amber-500/10 border-amber-400/25'
+                            : 'text-amber-900 bg-amber-50 border-amber-200'
+                        }`}
+                      >
                         {result.compileOutput}
                       </pre>
                     )}
@@ -2459,10 +3037,16 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                         />
                       </div>
                     ) : result.stdout ? (
-                      <pre className="whitespace-pre-wrap text-emerald-300 leading-relaxed">{result.stdout}</pre>
+                      <pre
+                        className={`whitespace-pre-wrap leading-relaxed ${
+                          isDark ? 'text-emerald-300' : 'text-emerald-700'
+                        }`}
+                      >
+                        {result.stdout}
+                      </pre>
                     ) : (
                       result.success && (
-                        <div className="text-[11px] text-slate-400 italic">
+                        <div className={`text-[11px] italic ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                           (Program completed with no output)
                         </div>
                       )
@@ -2508,27 +3092,70 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
                         </form>
                       </div>
                     ) : (
-                      result.stderr && (
-                        <div className="space-y-2">
-                          <pre className="whitespace-pre-wrap text-rose-300 bg-rose-950/35 border border-rose-500/25 rounded-lg p-2.5">
-                            {result.stderr}
-                          </pre>
-                          <button
-                            type="button"
-                            onClick={() => setActiveBottomTab('errors')}
-                            className="text-[11px] font-sans font-semibold text-[#38bdf8] hover:underline cursor-pointer"
-                          >
-                            View Friendly Hint &rarr;
-                          </button>
-                        </div>
-                      )
+                      result.stderr && (() => {
+                        const errLine = extractErrorLineNumber(result.stderr);
+                        return (
+                          <div className="space-y-2.5">
+                            <div
+                              className={`rounded-xl border p-3 space-y-1.5 ${
+                                isDark ? 'border-rose-500/35 bg-rose-950/35' : 'border-rose-200 bg-rose-50'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 font-sans font-bold text-xs ${
+                                    isDark ? 'text-rose-400' : 'text-rose-700'
+                                  }`}
+                                >
+                                  <AlertTriangle className="w-3.5 h-3.5" />
+                                  Friendly Explanation
+                                </span>
+                                {errLine && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      editorRef.current?.revealLineInCenter(errLine);
+                                      editorRef.current?.setPosition({ lineNumber: errLine, column: 1 });
+                                      editorRef.current?.focus();
+                                      setMobilePane('code');
+                                    }}
+                                    className={`px-2 py-0.5 rounded border font-mono text-[11px] cursor-pointer ${
+                                      isDark
+                                        ? 'bg-rose-500/20 hover:bg-rose-500/30 border-rose-400/40 text-rose-200'
+                                        : 'bg-rose-100 hover:bg-rose-200 border-rose-300 text-rose-800'
+                                    }`}
+                                  >
+                                    Line {errLine}
+                                  </button>
+                                )}
+                              </div>
+                              <p
+                                className={`font-sans text-xs leading-relaxed m-0 ${
+                                  isDark ? 'text-rose-100/90' : 'text-rose-900'
+                                }`}
+                              >
+                                {getPlainLanguageErrorHint(result.stderr)}
+                              </p>
+                            </div>
+                            <pre
+                              className={`whitespace-pre-wrap border rounded-lg p-2.5 ${
+                                isDark
+                                  ? 'text-rose-300 bg-rose-950/25 border-rose-500/20'
+                                  : 'text-rose-800 bg-rose-50/70 border-rose-200'
+                              }`}
+                            >
+                              {result.stderr}
+                            </pre>
+                          </div>
+                        );
+                      })()
                     )}
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div className="text-slate-400">
-                      <span className="text-emerald-400 font-bold">&gt;&gt;&gt;</span> Ready. Write code and press{' '}
-                      <span className="text-[#38bdf8] font-semibold">Run</span> (Ctrl + Enter).
+                    <div className={isDark ? 'text-slate-400' : 'text-slate-600'}>
+                      <span className="text-emerald-500 font-bold">&gt;&gt;&gt;</span> Ready. Write code and press{' '}
+                      <span className="text-[#0284c7] font-semibold">Run</span> (Ctrl + Enter).
                     </div>
                     {inputPrompts.length > 0 ? (
                       <form
@@ -2715,16 +3342,75 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({ onBack, isAsse
             <div className="space-y-2 text-xs">
               {[
                 ['Run Code', 'Ctrl + Enter'],
+                ['Submit Solution', 'Ctrl + Shift + Enter'],
+                ['Clear Console', 'Ctrl + L'],
                 ['Save Workspace', 'Ctrl + S'],
                 ['Toggle Line Comment', 'Ctrl + /'],
-                ['Toggle Explorer', 'Ctrl + B'],
+                ['Toggle Explorer (Free Mode)', 'Ctrl + B'],
                 ['Toggle Terminal', 'Ctrl + `'],
               ].map(([label, keys]) => (
-                <div key={label} className="flex items-center justify-between py-1.5 border-b border-white/10 last:border-0">
+                <div
+                  key={label}
+                  className={`flex items-center justify-between py-1.5 border-b last:border-0 ${
+                    isDark ? 'border-white/10' : 'border-slate-200'
+                  }`}
+                >
                   <span>{label}</span>
-                  <kbd className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[11px]">{keys}</kbd>
+                  <kbd
+                    className={`px-2 py-0.5 rounded font-mono text-[11px] ${
+                      isDark ? 'bg-slate-800 text-sky-300' : 'bg-slate-100 text-[#0284c7]'
+                    }`}
+                  >
+                    {keys}
+                  </kbd>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Reset Confirmation Modal */}
+      {resetConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
+        >
+          <div
+            className={`w-full max-w-sm rounded-2xl border p-5 space-y-4 shadow-2xl ${
+              isDark ? 'bg-[#0f172a] border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="space-y-1.5">
+              <h3 id="reset-dialog-title" className="text-sm font-bold">
+                {workspaceMode === 'problem' ? 'Reset to starter template?' : 'Clear editor code?'}
+              </h3>
+              <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                {workspaceMode === 'problem'
+                  ? `This will discard your current ${currentLangObj.name} changes for "${activeChallenge?.title}" and restore the starter template.`
+                  : 'This will remove all code in the active editor tab.'}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setResetConfirmOpen(false)}
+                className={`h-8 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200'
+                    : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
+                }`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmReset}
+                className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+              >
+                {workspaceMode === 'problem' ? 'Reset Code' : 'Clear Editor'}
+              </button>
             </div>
           </div>
         </div>
