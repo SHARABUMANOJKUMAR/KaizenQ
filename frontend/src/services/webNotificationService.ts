@@ -1,7 +1,9 @@
 // Web Notification Service
 // Handles native Browser Notification API, permissions, synthetic Web Audio chime, and action clicks.
 
+import { doc, setDoc } from 'firebase/firestore';
 import { toast } from 'sonner';
+import { db, firebaseAuth } from '@/lib/firebase';
 
 class WebNotificationService {
   private audioCtx: AudioContext | null = null;
@@ -81,6 +83,20 @@ class WebNotificationService {
         localStorage.setItem(this.PUSH_SUB_CACHE_KEY, JSON.stringify(subscription.toJSON()));
       } catch {}
 
+      if (db && firebaseAuth?.currentUser) {
+        try {
+          await setDoc(
+            doc(db, 'profiles', firebaseAuth.currentUser.uid),
+            {
+              pushSubscription: subscription.toJSON(),
+              pushEnabled: true,
+              pushUpdatedAt: new Date().toISOString(),
+            },
+            { merge: true }
+          );
+        } catch {}
+      }
+
       return subscription;
     } catch (err) {
       console.warn('[WebNotificationService] Web Push subscription error:', err);
@@ -96,6 +112,19 @@ class WebNotificationService {
         await subscription.unsubscribe();
       }
       localStorage.removeItem(this.PUSH_SUB_CACHE_KEY);
+      if (db && firebaseAuth?.currentUser) {
+        try {
+          await setDoc(
+            doc(db, 'profiles', firebaseAuth.currentUser.uid),
+            {
+              pushSubscription: null,
+              pushEnabled: false,
+              pushUpdatedAt: new Date().toISOString(),
+            },
+            { merge: true }
+          );
+        } catch {}
+      }
       return true;
     } catch (err) {
       console.warn('[WebNotificationService] Unsubscribe error:', err);
