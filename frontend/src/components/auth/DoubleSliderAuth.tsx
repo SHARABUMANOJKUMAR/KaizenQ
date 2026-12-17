@@ -97,7 +97,7 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
       toast.success('Signed in successfully.');
       navigateAfterLogin(profile?.role);
     } catch (err: any) {
-      toast.error(err?.message || 'Invalid email or password.');
+      toast.error(err?.code ? getFriendlyAuthErrorMessage(err) : (err?.message || 'Invalid email or password.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -162,7 +162,21 @@ export const DoubleSliderAuth: React.FC<DoubleSliderAuthProps> = ({ initialMode 
     try {
       await signInWithGithub(mode === 'signup' ? role : undefined);
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to continue with GitHub.');
+      const code = String(err?.code || '').toLowerCase();
+      const msg = String(err?.message || '').toLowerCase();
+      if (
+        code.includes('popup-closed-by-user') ||
+        code.includes('cancelled-popup-request') ||
+        msg.includes('popup-closed-by-user') ||
+        msg.includes('cancelled-popup-request')
+      ) {
+        return;
+      }
+      if (code.includes('popup-blocked') || msg.includes('popup-blocked')) {
+        toast.error('Please allow popups for this site to sign in with GitHub.');
+        return;
+      }
+      toast.error(err?.code ? getFriendlyAuthErrorMessage(err) : (err?.message || 'Failed to continue with GitHub.'));
     } finally {
       setIsSubmitting(false);
     }
