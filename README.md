@@ -1,322 +1,355 @@
 <div align="center">
 
-<!-- Animated Gradient Hero Banner -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4F46E5,35:7C3AED,70:06B6D4,100:EC4899&height=240&section=header&text=KaizenQ&fontSize=72&fontColor=ffffff&fontAlignY=38&desc=Learn.%20Innovate.%20Build.%20Transform.&descSize=22&descAlignY=62&animation=fadeIn" width="100%" alt="KaizenQ Animated Hero Banner" />
+<!-- 🌈 Animated Neon Gradient Hero Banner -->
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,20:4F46E5,45:7C3AED,70:EC4899,100:06B6D4&height=260&section=header&text=KaizenQ&fontSize=82&fontColor=ffffff&fontAlignY=36&desc=Learn.%20Innovate.%20Build.%20Transform.&descSize=22&descAlignY=60&animation=twinkling" width="100%" alt="KaizenQ Animated Hero Banner" />
 
 <br />
 
-<!-- Brand Logo -->
+<!-- 🔷 Brand Emblem + Ecosystem Lockup -->
 <a href="https://kaizenq.in">
-  <img src="frontend/public/brand/kaizenq-logo.png" alt="KaizenQ Logo" width="120" />
+  <img src="frontend/public/brand/kaizenq-logo.png" alt="KaizenQ Logo" width="128" />
 </a>
 
 <br />
 
-<!-- Animated Typing Tagline -->
+<!-- ✨ Multi-Line Animated Typing Headline -->
 <a href="https://kaizenq.in">
-  <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=24&duration=3200&pause=1000&color=6366F1&center=true&vCenter=true&multiline=false&width=760&height=48&lines=Learn.+Innovate.+Build.+Transform.;AI-Powered+Engineering+LMS+%26+Career+Acceleration;Built+by+Shaivika+IT+Technologies" alt="KaizenQ Typing Tagline" />
+  <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=800&size=26&duration=2800&pause=900&color=818CF8&center=true&vCenter=true&multiline=true&width=820&height=74&lines=Learn.+Innovate.+Build.+Transform.;AI-Powered+Engineering+LMS+%26+Career+Acceleration+Platform;Continuous+Improvement+by+Shaivika+IT+Technologies" alt="KaizenQ Animated Tagline" />
 </a>
 
 <p align="center">
-  <strong>KaizenQ</strong> is a next-generation, AI-integrated Learning Management &amp; Career Acceleration Platform combining structured computer science curricula, browser-native coding &amp; SQL sandboxes, mentored internships, gamified progression, and verifiable digital credentials.
+  <strong>KaizenQ</strong> (<em>Shaivika LMS AI Foundation</em>) is a next-generation, AI-integrated Learning Management &amp; Career Acceleration Platform uniting structured engineering curricula, browser-native coding &amp; SQL sandboxes, mentored internships, gamified progression, and verifiable digital credentials.
 </p>
 
-<!-- Core Platform Badges -->
+<!-- 🎯 Vibrant 3D-Style Tech Icon Dock -->
 <p align="center">
-  <a href="https://kaizenq.in"><img src="https://img.shields.io/badge/Platform-kaizenq.in-4F46E5?style=for-the-badge&logo=vercel&logoColor=white" alt="KaizenQ Live Platform" /></a>
-  <a href="https://www.shaivikaittechnologies.in"><img src="https://img.shields.io/badge/Brand-Shaivika%20IT%20Technologies-7C3AED?style=for-the-badge&logo=sparkles&logoColor=white" alt="Shaivika IT Technologies" /></a>
-  <img src="https://img.shields.io/badge/React-19.2-06B6D4?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Firebase-Auth%20%26%20Firestore-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
-  <img src="https://img.shields.io/badge/Spring%20Boot-3.4%20(Java%2021)-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot" />
-  <img src="https://img.shields.io/badge/FastAPI-Python%20AI-EC4899?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <a href="https://kaizenq.in">
+    <img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,firebase,java,spring,python,fastapi,git,linux,kubernetes,vercel&perline=13" alt="KaizenQ Technology Dock" />
+  </a>
 </p>
 
-<!-- Quick Navigation Bar -->
+<!-- 🏷️ Status & Ecosystem Badges -->
 <p align="center">
-  <a href="#-about-kaizenq">About</a> &bull;
-  <a href="#-problem-statement--the-real-world-challenges">Problems</a> &bull;
-  <a href="#-how-kaizenq-aims-to-solve-these-problems">Solutions</a> &bull;
-  <a href="#-what-kaizenq-offers">Offerings</a> &bull;
-  <a href="#-kaizenq-ecosystem">Ecosystem</a> &bull;
-  <a href="#-registrations-institutional-engagement--recognition">MSME &amp; AICTE</a> &bull;
-  <a href="#-technology-stack">Tech Stack</a> &bull;
-  <a href="#-how-the-platform-works">How It Works</a> &bull;
-  <a href="#-future-roadmap">Roadmap</a> &bull;
-  <a href="#-contact-and-brand-information">Contact</a>
+  <a href="https://kaizenq.in"><img src="https://img.shields.io/badge/LIVE%20PLATFORM-kaizenq.in-4F46E5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Platform" /></a>
+  <a href="https://www.shaivikaittechnologies.in"><img src="https://img.shields.io/badge/BUILT%20BY-Shaivika%20IT%20Technologies-7C3AED?style=for-the-badge&logo=sparkles&logoColor=white" alt="Shaivika IT Technologies" /></a>
+  <img src="https://img.shields.io/badge/AI%20POWERED-Gemini%20%2B%20FastAPI-EC4899?style=for-the-badge&logo=googlegemini&logoColor=white" alt="AI Powered" />
+  <img src="https://img.shields.io/badge/LABS-Monaco%20IDE%20%2B%20SQL.js-06B6D4?style=for-the-badge&logo=visualstudiocode&logoColor=white" alt="Browser Labs" />
+  <img src="https://img.shields.io/badge/AUTH%20%26%20DB-Firebase%20%2B%20Firestore-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
+</p>
+
+<!-- 🧭 Sleek Quick Navigation Pill Bar -->
+<p align="center">
+  <a href="#-complete-explanation-of-kaizenq"><kbd>🌟 About KaizenQ</kbd></a>&nbsp;
+  <a href="#-problem-statement--the-real-world-challenges"><kbd>🧩 Problem Statement</kbd></a>&nbsp;
+  <a href="#-how-kaizenq-solves-problems-in-society"><kbd>🌍 Societal Impact</kbd></a>&nbsp;
+  <a href="#-uses-and-benefits-of-kaizenq"><kbd>🎯 Uses &amp; Benefits</kbd></a>&nbsp;
+  <a href="#-shaivika-groups--kaizenq--shaivika-labs-ecosystem"><kbd>🌐 Ecosystem</kbd></a>&nbsp;
+  <a href="#-registrations-institutional-engagement--approvals-msme--aicte"><kbd>📜 MSME &amp; AICTE</kbd></a>&nbsp;
+  <a href="#-technology-stack"><kbd>🛠️ Tech Stack</kbd></a>&nbsp;
+  <a href="#-how-the-platform-works"><kbd>⚙️ Architecture</kbd></a>&nbsp;
+  <a href="#-future-roadmap"><kbd>🗺️ Roadmap</kbd></a>
 </p>
 
 </div>
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,50:06B6D4,100:EC4899&height=3&section=header" width="100%" alt="Gradient Divider" />
+> [!TIP]
+> **One-Line Summary:** KaizenQ transforms passive technical study into **active, browser-native engineering practice** — combining structured courses, live code &amp; SQL sandboxes, AI tutoring, gamified streaks, mentored internships, and verifiable certificates in one unified workspace at **[kaizenq.in](https://kaizenq.in)**.
 
-## 🌟 About KaizenQ
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,33:7C3AED,66:EC4899,100:06B6D4&height=4&section=header" width="100%" alt="Neon Gradient Divider" />
+
+## 🌟 Complete Explanation of KaizenQ
+
+<div align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=700&size=18&duration=3500&pause=1200&color=06B6D4&center=true&vCenter=true&width=760&height=34&lines=Kaizen+(%E6%94%B9%E5%96%84)+%3D+Continuous%2C+Incremental+Improvement+Every+Single+Day" alt="Kaizen Philosophy" />
+</div>
 
 ### What is KaizenQ?
-**KaizenQ** (also documented internally as the **Shaivika LMS AI Foundation**) is a full-stack educational technology and career-readiness platform designed around the Japanese philosophy of ***Kaizen*** — *continuous, incremental improvement*. Rather than treating technical learning as passive video consumption, KaizenQ unites structured engineering courses, interactive quizzes, in-browser coding and SQL sandboxes, AI-guided tutoring, mentored internships, and verifiable certificates into a single unified workspace.
+**KaizenQ** is a full-stack, AI-integrated **Learning Management &amp; Career Acceleration Platform** designed specifically for computer science, software engineering, and emerging-technology learners. Named after the Japanese philosophy of ***Kaizen*** (*continuous improvement*), KaizenQ is built on a simple conviction: **real technical mastery comes from daily, measurable, hands-on practice — not passive video watching.**
 
-### Why Was KaizenQ Created?
-Modern engineering students and early-career technologists frequently face a disconnect between theoretical university syllabi and the hands-on workflows expected by software teams. KaizenQ was built to close that gap by giving learners one cohesive environment where they can **learn concepts**, **practice directly in the browser**, **track measurable daily progress**, and **earn verifiable proof of skill**.
+Instead of forcing students to juggle separate websites for tutorials, local IDE setups, SQL databases, AI doubt-solving, internship applications, and certificates, KaizenQ brings the entire engineering journey into **one cohesive, gamified cloud platform**:
+
+1. **Learn Structured Concepts** — Follow curated, module-by-module engineering curricula with rich Markdown lessons, video integration, and concept checks.
+2. **Practice Immediately in Your Browser** — Write and inspect code in an embedded **Monaco Code Editor** (powered by Python Jedi code-assist) and execute real queries in a browser-native **SQLite (`sql.js`) sandbox** with zero local installation.
+3. **Stay Consistent with Gamification** — Earn **XP (Experience Points)**, maintain **daily login streaks**, unlock milestone achievements, and receive real-time **VAPID Web Push &amp; in-app notifications**.
+4. **Prove Your Skills &amp; Launch Your Career** — Apply to domain-specific **mentored internship tracks** (`/careers`, `/internships`) and earn digital certificates backed by a **public verification registry** (`/verify-certificate`).
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🔭 Vision</h3>
-      <p>To make structured, practical, and industry-aligned technology education accessible to aspiring engineers and innovators everywhere — empowering learners to progress from foundational concepts to verifiable real-world capability.</p>
+      <h3>🔭 Our Vision</h3>
+      <p>To make structured, practical, and industry-aligned technology education accessible to aspiring engineers and innovators everywhere — enabling learners to progress from foundational syntax to verifiable, real-world engineering capability regardless of geography or hardware constraints.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>🎯 Mission</h3>
-      <p>To deliver interactive curricula, browser-native practice environments, AI-assisted guidance, and mentored project pathways that cultivate continuous improvement, technical confidence, and career readiness.</p>
+      <h3>🎯 Our Mission</h3>
+      <p>To deliver interactive curricula, zero-setup browser labs, AI-assisted guidance, and mentored project pathways that cultivate continuous daily improvement, technical confidence, and measurable career readiness.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>⚡ What Makes KaizenQ Unique?</h3>
+      <ul>
+        <li><strong>Zero-Setup Practice:</strong> Browser-native Monaco IDE &amp; SQL.js labs work on standard laptops.</li>
+        <li><strong>AI-Guided Assistance:</strong> FastAPI + Google Gemini microservice for context-aware tutoring &amp; curriculum support.</li>
+        <li><strong>End-to-End Career Loop:</strong> Courses &rarr; Labs &rarr; Streaks &rarr; Internships &rarr; Verifiable Certificates.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧠 Why KaizenQ Was Created</h3>
+      <p>Countless students graduate with theoretical notes but struggle in technical interviews because they lack hands-on debugging, Git workflow experience, SQL fluency, and structured project portfolios. KaizenQ was engineered to bridge that exact gap.</p>
     </td>
   </tr>
 </table>
 
-### What Makes KaizenQ Different?
-- **Practice Without Setup Friction**: Learners write code in an integrated **Monaco Editor** and execute database queries in a client-side **SQLite (`sql.js`) sandbox** directly inside the browser.
-- **Gamified Momentum**: Daily streaks, Experience Points (XP), completion tracking, and milestone achievements encourage consistent learning habits.
-- **AI-Assisted Learning**: Context-aware tutoring and course-generation capabilities powered by a dedicated **Python FastAPI + Gemini API** service (`ai-python`).
-- **Verifiable Credentials**: Completed tracks issue certificates backed by a public verification registry (`/verify-certificate`).
-- **Career-Connected Pathways**: Integrated internship discovery and application workflows (`/careers` & `/internships`) plus a 2-step onboarding flow that captures academic, GitHub, LinkedIn, and skill data for upcoming Resume & Portfolio Builders.
-
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:7C3AED,50:EC4899,100:06B6D4&height=2&section=header" width="100%" alt="Section Divider" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:06B6D4,50:7C3AED,100:EC4899&height=3&section=header" width="100%" alt="Section Divider" />
 
 ## 🧩 Problem Statement – The Real-World Challenges
 
-Students, beginners, and self-taught developers often encounter recurring structural barriers when preparing for modern software and AI careers:
+Across colleges, bootcamps, and self-taught communities, aspiring technologists face **seven persistent structural barriers** that slow down their transition from learner to industry-ready engineer:
 
-1. **Difficulty Accessing Structured Technical Learning**
-   Beginners frequently jump between fragmented tutorials without a clear progression from fundamentals (C, Python, Git, Linux) to production engineering topics (React, Spring Boot, Kubernetes).
-2. **Gap Between Academic Knowledge and Practical Skills**
-   Traditional coursework emphasizes memorization over hands-on debugging, version control, relational database querying, and system administration.
-3. **Limited Exposure to Real-World Projects**
-   Many learners finish courses without building portfolio-ready artifacts or experiencing team-style workflows.
-4. **Difficulty Understanding Emerging Technologies**
-   Rapidly evolving areas such as Generative AI, cloud-native orchestration, and full-stack microservices can feel intimidating without guided explanations and interactive examples.
-5. **Lack of Guided Learning Pathways**
-   Without structured milestones, feedback loops, or progress tracking, learners struggle to know what to study next or how close they are to job readiness.
-6. **Challenges Preparing for Technical Careers**
-   Transitioning from learning syntax to applying for internships requires organized skills, verifiable proof of work, and clear technical profiles.
-7. **Difficulty Finding Opportunities to Demonstrate Skills**
-   Employers and mentors often look for verifiable credentials and live portfolios rather than unverified self-claims.
+| # | Real-World Challenge | How It Impacts Learners &amp; Society |
+|---|---|---|
+| **01** | **Fragmented Technical Learning** | Learners bounce between disconnected videos and blogs without a structured progression from fundamentals (C, Python, Git, Linux) to production stacks (React, Spring Boot, Kubernetes). |
+| **02** | **Theory-vs-Practice Divide** | Academic syllabi often prioritize memorization over hands-on coding, database querying, debugging, and command-line fluency. |
+| **03** | **High Setup Friction on Entry-Level Devices** | Installing compilers, database servers, Docker, or Linux VMs can overwhelm beginners and stall momentum before they write their first line of code. |
+| **04** | **Limited Real-World Project Exposure** | Many students complete courses without ever experiencing version control, team workflows, or domain-aligned internship environments. |
+| **05** | **Emerging Technology Overwhelm** | Fast-moving fields like Generative AI, Cloud-Native DevOps, and Full-Stack Microservices feel intimidating without guided pathways and instant doubt resolution. |
+| **06** | **Lack of Consistency &amp; Guided Roadmaps** | Without daily feedback loops, milestones, or progress persistence, self-paced learners frequently lose motivation mid-way. |
+| **07** | **Difficulty Proving Skills to Recruiters** | Static PDFs or unverified course claims make it hard for employers and mentors to trust what a candidate can actually build. |
 
----
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:EC4899,50:4F46E5,100:06B6D4&height=3&section=header" width="100%" alt="Section Divider" />
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:06B6D4,50:4F46E5,100:7C3AED&height=2&section=header" width="100%" alt="Section Divider" />
+## 🌍 How KaizenQ Solves Problems in Society
 
-## 💡 How KaizenQ Aims to Solve These Problems
+KaizenQ addresses both **individual learning friction** and **broader educational accessibility challenges** in society — especially for students in Tier-2/Tier-3 regions, first-generation tech learners, and self-taught developers:
 
-> **Transparency Note**: The table below clearly distinguishes between **currently implemented platform capabilities** and **upcoming / in-development initiatives**.
+### 1. Democratizing Practical Engineering Education
+By embedding a **Monaco Code Editor** and **client-side SQLite (`sql.js`) lab** directly in the browser, KaizenQ removes hardware and environment-setup barriers. Any learner with a browser can practice real coding and database queries immediately.
 
-| Real-World Challenge | KaizenQ Approach | Current Status | Expected Benefit |
+### 2. Turning Passive Study into Measurable Societal Skill-Building
+Through **XP points, daily streaks, interactive quizzes, and real-time progress tracking**, KaizenQ builds disciplined daily study habits that translate into long-term technical confidence.
+
+### 3. Replacing Unverified Claims with Trustworthy Credentials
+With a public **Certificate Verification Registry (`/verify-certificate`)**, employers, colleges, and mentors can independently verify a learner's earned credentials in seconds.
+
+### 4. Connecting Learning Directly to Career Pathways
+Instead of stopping at course completion, KaizenQ integrates **domain internship tracks** (`/careers`, `/internships`) and captures academic, GitHub, LinkedIn, and skill metadata during onboarding to power upcoming **Resume &amp; Portfolio Builders**.
+
+> [!NOTE]
+> **Status Clarity:** The matrix below strictly separates **live, implemented features (`✅ Available`)** from **upcoming initiatives (`🚧 In Development`)**.
+
+| Societal / Learning Problem | KaizenQ Solution | Status | Societal &amp; Career Benefit |
 |---|---|---|---|
-| **Fragmented learning resources** | Curated, module-based engineering courses with lessons, quizzes, and progress persistence | ✅ **Available** | Clear step-by-step progression from basics to advanced topics |
-| **Theory-to-practice skill gap** | Browser-native **Monaco Code Editor**, **SQL.js** database lab, and Python Jedi code-assist microservice | ✅ **Available** | Immediate hands-on execution without complex local setup |
-| **Inconsistent study habits** | Gamified **XP system**, **daily streaks**, achievement badges, and web push notifications | ✅ **Available** | Stronger daily consistency and measurable momentum |
-| **Difficulty grasping complex topics** | Context-aware AI tutoring & curriculum assistance via **FastAPI + Gemini API** | ✅ **Available** | Faster doubt resolution and guided conceptual understanding |
-| **Limited career & project exposure** | Dedicated **Internships Portal** (`/careers`, `/internships`) with domain tracks & applications | ✅ **Available** | Structured pathway from coursework to mentored experience |
-| **Lack of verifiable proof of learning** | Public **Certificate Verification Registry** (`/verify-certificate`) | ✅ **Available** | Instant, trustworthy validation of learner completions |
-| **Presenting skills to recruiters** | **Resume Builder & Public Portfolio Builder** (`/portfolio/:handleOrId` route + profile fields captured at signup) | 🚧 **In Development** | Unified, auto-populated developer portfolio and resume |
+| **Unstructured, scattered learning** | Curated, module-based engineering courses with saved progress &amp; quizzes | ✅ **Available** | Clear step-by-step mastery from basics to production tech |
+| **No hands-on lab access** | Browser-native **Monaco IDE**, **SQL.js** sandbox &amp; Python Jedi code assist | ✅ **Available** | Equal access to practical coding on standard devices |
+| **High dropout &amp; low consistency** | **XP system**, **daily streaks**, achievements &amp; VAPID Web Push alerts | ✅ **Available** | Sustained daily learning momentum |
+| **Slow doubt resolution** | AI guidance &amp; curriculum support via **FastAPI + Google Gemini** | ✅ **Available** | Immediate conceptual clarity for self-paced learners |
+| **Lack of industry exposure** | **Mentored Internship Portal** across Frontend, Backend, AI/ML, DevOps, Data &amp; Git | ✅ **Available** | Guided transition from classroom to real engineering tracks |
+| **Unverifiable skill claims** | Public **Certificate Verification Registry** (`/verify-certificate`) | ✅ **Available** | Instant, tamper-evident credential validation |
+| **Weak recruiter presentation** | **Resume Builder &amp; Public Portfolio Builder** (`/portfolio/:handleOrId` + 2-step profile capture) | 🚧 **In Development** | Auto-populated developer portfolio &amp; job-ready resume |
 
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:EC4899,50:7C3AED,100:4F46E5&height=2&section=header" width="100%" alt="Section Divider" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:7C3AED,50:06B6D4,100:4F46E5&height=3&section=header" width="100%" alt="Section Divider" />
 
 ## 📦 What KaizenQ Offers
-
-### ✅ Currently Available in the Platform
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4>📚 Core Engineering &amp; Programming Tracks</h4>
+      <h3>✅ Currently Available Offerings</h3>
       <ul>
-        <li><strong>Python through OOPs</strong> &amp; <strong>Java through OOPs</strong></li>
-        <li><strong>C Programming</strong> &amp; <strong>Data Structures &amp; Algorithms (DSA)</strong></li>
-        <li><strong>Database Management Systems (DBMS)</strong> with interactive SQL practice</li>
-        <li><strong>Full-Stack Web</strong>: JavaScript, React.js, Node.js, Web Development</li>
-        <li><strong>DevOps &amp; Systems</strong>: Git &amp; GitHub Mastery, Linux Systems Administration, Kubernetes</li>
+        <li><strong>12+ Structured Engineering Courses (<code>data/courses/</code>):</strong>
+          <ul>
+            <li><strong>Languages &amp; Core CS:</strong> C Programming, Python through OOPs, Java through OOPs, Data Structures &amp; Algorithms (DSA)</li>
+            <li><strong>Databases:</strong> Database Management Systems (DBMS) with interactive SQL</li>
+            <li><strong>Full-Stack Web:</strong> HTML/CSS/Web Development, JavaScript, React.js, Node.js</li>
+            <li><strong>Systems &amp; DevOps:</strong> Git &amp; GitHub Mastery, Linux Systems Administration, Kubernetes (Beginner to Advanced)</li>
+          </ul>
+        </li>
+        <li><strong>Browser Practice Sandboxes:</strong> Embedded Monaco Editor + <code>sql.js</code> SQLite Lab + Python Jedi Code Assist.</li>
+        <li><strong>6 Mentored Internship Tracks (<code>data/internships.json</code>):</strong> Frontend &amp; React, Java Backend, Python AI/ML, Linux &amp; DevOps Cloud, Database &amp; Data, and Git &amp; Open Source Workflow.</li>
+        <li><strong>Gamification &amp; Alerts:</strong> XP logs, daily streaks, achievement badges, in-app notifications, and VAPID Web Push.</li>
+        <li><strong>Verifiable Certificates:</strong> Unique verification IDs checkable at <code>/verify-certificate</code>.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h4>🧪 Interactive Labs, AI &amp; Career Features</h4>
+      <h3>🚧 Upcoming &amp; In-Development Initiatives</h3>
       <ul>
-        <li><strong>Practice IDE &amp; SQL Sandbox</strong>: In-browser coding &amp; SQLite execution</li>
-        <li><strong>AI Learning Microservice</strong>: Gemini-powered AI assistance &amp; Python code-assist</li>
-        <li><strong>Mentored Internship Tracks</strong>: Frontend/React, Java Backend, Python AI/ML, Linux &amp; DevOps, Data, and Git/Open Source</li>
-        <li><strong>Certificates &amp; Gamification</strong>: XP logs, streaks, and verifiable certificate IDs</li>
-        <li><strong>Web Push &amp; In-App Notifications</strong>: Real-time alerts via VAPID Web Push</li>
+        <li><strong>Public Developer Portfolio Builder:</strong> Dedicated <code>/portfolio/:handleOrId</code> route scaffolded; 2-step signup already collects headline, bio, college, branch, semester, skills, GitHub, LinkedIn, and portfolio URLs.</li>
+        <li><strong>Integrated Resume Builder:</strong> Structured resume generation connected to verified KaizenQ course completions, XP milestones, and internship records.</li>
+        <li><strong>Expanded AI &amp; Data Science Curricula:</strong> Deeper Generative AI workflows, Applied Data Science tracks, and Cloud Architecture modules.</li>
+        <li><strong>Automated Sandbox Grading:</strong> Enhanced automated evaluation of coding and terminal assignments via AI-assisted assertions.</li>
       </ul>
     </td>
   </tr>
 </table>
 
-### 🚧 Upcoming & In-Development Initiatives
-- **Public Portfolio Builder** (`/portfolio/:handleOrId` — route scaffolded, profile data including headline, bio, college, branch, skills, GitHub, LinkedIn, and portfolio URL already collected during onboarding).
-- **Integrated Resume Builder** (designed to leverage verified course completions, XP milestones, and internship records).
-- **Expanded AI & Data Science Tracks** (Generative AI workflows, Applied Data Science, and Cloud Architecture curricula).
-
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,50:06B6D4,100:EC4899&height=2&section=header" width="100%" alt="Section Divider" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,50:EC4899,100:7C3AED&height=3&section=header" width="100%" alt="Section Divider" />
 
 ## 🎯 Uses and Benefits of KaizenQ
 
-| Audience | Practical Use Cases on KaizenQ | Key Benefits |
+| Audience | How They Use KaizenQ | Key Outcomes &amp; Benefits |
 |---|---|---|
-| **Students** | Supplement college coursework with interactive DBMS, DSA, C, Java, and Python modules | Bridges theory and practical coding before campus placements |
-| **Beginners** | Start with structured fundamentals, bite-sized lessons, and instant quizzes | Reduces overwhelm with a clear, guided learning sequence |
-| **Graduates** | Build full-stack, Linux, Git, and Kubernetes skills and apply to domain internship tracks | Improves interview readiness and hands-on project fluency |
-| **Developers** | Practice SQL queries, review system concepts, and explore new stacks in browser sandboxes | Zero-setup revision and structured skill validation |
-| **Aspiring AI Engineers** | Strengthen Python OOP foundations and explore Python AI/ML internship pathways | Prepares core programming & backend skills required for AI engineering |
-| **Technology Enthusiasts** | Experiment with Git workflows, Linux commands, and container orchestration concepts | Self-paced, continuous learning aligned with *Kaizen* |
-| **Academic Institutions** | Adopt structured digital curricula, progress tracking, and verifiable certificates for cohorts | Consistent technical upskilling and measurable student engagement |
-| **Learning Communities** | Share verified certificates, collaborate via Git/GitHub tracks, and organize study sprints | Encourages peer accountability through streaks and shared milestones |
+| **🎓 College Students** | Reinforce semester subjects (C, Java, Python, DSA, DBMS) with interactive lessons &amp; SQL labs | Strong practical fundamentals before campus placements |
+| **🌱 Beginners** | Follow guided, bite-sized modules without fighting complex local setups | Confidence and clarity from day one |
+| **💼 Fresh Graduates** | Master Git, Linux, React, Spring Boot, or Kubernetes and apply to internship tracks | Bridge the gap between degree and first engineering role |
+| **💻 Working Developers** | Brush up on SQL queries, system administration, or new frameworks in browser sandboxes | Fast, zero-friction skill expansion |
+| **🤖 Aspiring AI Engineers** | Build Python OOP &amp; backend foundations and explore the Python AI/ML internship track | Solid software engineering base for AI/ML systems |
+| **⚡ Tech Enthusiasts** | Experiment with open-source Git workflows, Linux administration, and containers | Self-paced continuous improvement (*Kaizen*) |
+| **🏫 Academic Institutions** | Use structured curricula, progress tracking, and verifiable certificates for student cohorts | Measurable upskilling and standardized assessment |
+| **🤝 Learning Communities** | Run study sprints around daily streaks, XP goals, and shared verifiable credentials | Higher peer accountability and completion rates |
 
----
+<details>
+<summary><b>🔍 Click to Expand: Example End-to-End Learner Workflow on KaizenQ</b></summary>
+<br />
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:7C3AED,50:4F46E5,100:06B6D4&height=2&section=header" width="100%" alt="Section Divider" />
+1. **Onboard in 2 Steps:** Sign up via **GitHub OAuth** or **Email/Password**, then complete your academic &amp; developer profile (college, branch, skills, GitHub, LinkedIn) for future Resume &amp; Portfolio generation.
+2. **Pick a Track:** Enroll in *Python through OOPs* or *Database Management Systems* from `/courses`.
+3. **Practice Live:** Read interactive Markdown lessons, test queries in the in-browser `sql.js` lab or write code in Monaco IDE, and complete module quizzes.
+4. **Earn XP &amp; Streaks:** Watch your daily streak and XP grow on your `/dashboard` while receiving real-time notifications.
+5. **Apply &amp; Verify:** Apply for a domain internship in `/careers` and share your verified certificate URL from `/verify-certificate`.
 
-## 🌐 KaizenQ Ecosystem
+</details>
 
-> **Legal & Structural Accuracy Notice**: Based on the documentation and source files currently present in this repository, **Shaivika Groups**, **Shaivika IT Technologies**, and **Shaivika Labs** are referenced as ecosystem brand/initiative names (`aiLmsService.ts` references *"Powered by SHAIVIKA GROUPS"*, while `LandingPage.tsx` and `PublicLayout.tsx` attribute KaizenQ to **Shaivika IT Technologies**). **No corporate incorporation filings, parent-subsidiary deeds, or separate legal entity registration documents are stored in this repository.** The diagram below represents the *conceptual brand and operational relationship* as reflected in the codebase, not a verified legal holding structure.
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:06B6D4,50:4F46E5,100:EC4899&height=3&section=header" width="100%" alt="Section Divider" />
+
+## 🌐 Shaivika Groups × KaizenQ × Shaivika Labs Ecosystem
+
+> [!IMPORTANT]
+> **Legal &amp; Structural Accuracy Notice:** In the current repository, **Shaivika Groups**, **Shaivika IT Technologies**, and **Shaivika Labs** appear as ecosystem brand and initiative designations (`aiLmsService.ts` credits *"Powered by SHAIVIKA GROUPS"*, while `LandingPage.tsx` and `PublicLayout.tsx` credit **Shaivika IT Technologies**). **No corporate incorporation deeds, parent-subsidiary legal filings, or separate entity registrations are stored in this repository.** The diagram below illustrates the *conceptual brand and operational relationship* reflected in the codebase, not a verified legal holding structure.
 
 ```mermaid
 flowchart TB
-    SG["<b>Shaivika Groups</b><br/><i>Ecosystem Umbrella Brand / Vision</i><br/>(Referenced in platform service attribution)"]
-    SIT["<b>Shaivika IT Technologies</b><br/><i>Technology &amp; Software Initiative</i><br/>(shaivikaittechnologies.in — Platform Builder)"]
-    SL["<b>Shaivika Labs</b><br/><i>Innovation &amp; R&amp;D Initiative Concept</i><br/>(Verification / formal documentation pending)"]
-    KQ["<b>KaizenQ LMS</b><br/><i>Flagship EdTech &amp; Career Platform</i><br/>(kaizenq.in — Courses, Labs, Internships, Certificates)"]
+    subgraph BrandLayer["🏛️ Ecosystem Brand & Vision"]
+        SG["<b>Shaivika Groups</b><br/><i>Overarching Brand / Ecosystem Identity</i><br/>(Referenced in platform service attribution)"]
+    end
 
-    SG --> SIT
-    SG -.->|"Conceptual R&D Wing"| SL
-    SIT -->|"Builds &amp; Operates"| KQ
-    SL -.->|"Research &amp; Experimentation"| KQ
+    subgraph ExecutionLayer["⚙️ Technology & Innovation Initiatives"]
+        SIT["<b>Shaivika IT Technologies</b><br/><i>Software &amp; EdTech Initiative</i><br/>(shaivikaittechnologies.in — Builds &amp; Operates Platform)"]
+        SL["<b>Shaivika Labs</b><br/><i>R&amp;D &amp; Experimentation Concept</i><br/>(Formal charter / entity docs pending verification)"]
+    end
 
+    subgraph ProductLayer["🚀 Flagship Platform"]
+        KQ["<b>KaizenQ LMS</b><br/><i>AI-Powered Engineering LMS &amp; Career Platform</i><br/>(kaizenq.in — Courses • Labs • Internships • Certificates)"]
+    end
+
+    SG -->|"Ecosystem Umbrella"| SIT
+    SG -.->|"Conceptual Innovation Wing"| SL
+    SIT -->|"Architects, Develops &amp; Operates"| KQ
+    SL -.->|"AI &amp; Tooling Exploration"| KQ
+
+    style BrandLayer fill:#1E1B4B,stroke:#6366F1,color:#ffffff
+    style ExecutionLayer fill:#1E293B,stroke:#06B6D4,color:#ffffff
+    style ProductLayer fill:#3B0764,stroke:#EC4899,color:#ffffff
     style SG fill:#4F46E5,stroke:#312E81,color:#ffffff,stroke-width:2px
     style SIT fill:#7C3AED,stroke:#4C1D95,color:#ffffff,stroke-width:2px
     style SL fill:#06B6D4,stroke:#155E75,color:#ffffff,stroke-width:2px,stroke-dasharray: 5 5
     style KQ fill:#EC4899,stroke:#831843,color:#ffffff,stroke-width:2px
 ```
 
----
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <div align="center">
+        <img src="public/brand/shaivika-logo.png" alt="Shaivika Logo" width="68" />
+        <h4>🏛️ Shaivika Groups</h4>
+      </div>
+      <p>Referenced in the KaizenQ codebase (<code>aiLmsService.ts</code>) as the overarching brand identity behind the <em>Shaivika LMS AI Foundation</em>. Focuses on uniting software technology with accessible, practical engineering education. Formal corporate charter documents are <em>not present in this repository</em>.</p>
+    </td>
+    <td width="33%" valign="top">
+      <div align="center">
+        <img src="frontend/public/brand/kaizenq-logo.png" alt="KaizenQ Logo" width="68" />
+        <h4>💻 Shaivika IT Technologies</h4>
+      </div>
+      <p>Credited across the live KaizenQ web app (<code>LandingPage.tsx</code>, <code>PublicLayout.tsx</code>) and <a href="https://www.shaivikaittechnologies.in">shaivikaittechnologies.in</a> as the technology builder and operator of <strong>KaizenQ LMS</strong> (<code>kaizenq.in</code>) — spanning the React/Firebase frontend, Spring Boot backend, and Python AI services.</p>
+    </td>
+    <td width="33%" valign="top">
+      <div align="center">
+        <h4>🔬 Shaivika Labs</h4>
+        <img src="https://img.shields.io/badge/STATUS-CONCEPT%20%2F%20VERIFICATION%20PENDING-06B6D4?style=flat-square" alt="Shaivika Labs Status" />
+      </div>
+      <p>Represents the applied R&amp;D and experimentation wing concept within the ecosystem (exploring AI tutoring, automated sandbox evaluation, and developer tooling). <strong>No separate legal registration or standalone R&amp;D charter exists in this repository</strong>; treated as an initiative label pending documentation.</p>
+    </td>
+  </tr>
+</table>
 
-## 🏢 About Shaivika Groups
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:EC4899,50:7C3AED,100:4F46E5&height=3&section=header" width="100%" alt="Section Divider" />
 
-<p align="left">
-  <img src="public/brand/shaivika-logo.png" alt="Shaivika Brand Logo" width="84" align="left" hspace="14" />
-  <strong>Shaivika Groups</strong> is referenced in the KaizenQ codebase as the overarching brand identity behind the <em>Shaivika LMS AI Foundation</em> initiative. Its stated focus centers on combining technology development with accessible engineering education and practical skill-building.
-</p>
-<br clear="left" />
+## 📜 Registrations, Institutional Engagement &amp; Approvals (MSME &amp; AICTE)
 
-- **Focus Areas**: Technology-driven education, software engineering foundations, and career-readiness initiatives.
-- **Documentation Status**: Formal corporate charter, entity registration details, and group-level governance documents are **not stored in this repository** and require external verification if needed for institutional due diligence.
+KaizenQ maintains **strict factual accuracy** regarding government registrations, institutional engagement, and academic approvals. **No unverified registrations or approvals are claimed.**
 
----
-
-## 💻 About Shaivika IT Technologies
-
-**Shaivika IT Technologies** ([shaivikaittechnologies.in](https://www.shaivikaittechnologies.in)) is the technology and software initiative credited across the KaizenQ web application (`LandingPage.tsx`, `PublicLayout.tsx`) as the creator and operator of **KaizenQ LMS** (`kaizenq.in`).
-
-- **Verified Platform Activities**:
-  - Full-stack architecture and development of the **KaizenQ** Learning Management System (React, TypeScript, Firebase, Spring Boot, Python FastAPI).
-  - Design of browser-native coding and database practice environments.
-  - Operation of structured engineering courses, mentored internship listings, and certificate verification services.
-
----
-
-## 🔬 About Shaivika Labs
-
-**Shaivika Labs** represents the innovation, experimentation, and applied R&D initiative concept within the Shaivika ecosystem (focused on exploring AI-assisted learning, automated evaluation, and developer tooling).
-
-- **Transparency Note**: There is currently **no separate legal entity registration, standalone charter, or dedicated technical documentation for Shaivika Labs inside this repository**. It should be understood as an R&D initiative label rather than a separately verified corporate entity unless supporting documentation is provided.
-
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,50:EC4899,100:06B6D4&height=2&section=header" width="100%" alt="Section Divider" />
-
-## 📜 Registrations, Institutional Engagement & Recognition
-
-KaizenQ is committed to **100% transparency** regarding regulatory registrations, institutional applications, and formal recognitions. **No unverified claims are made below.**
-
-| Registration / Body | Current Verification Status in Repository | Transparent Explanation |
+| Body / Registration | Repository Verification Status | Transparent Facts &amp; Explanation |
 |---|---|---|
-| **MSME (Udyam Registration)** | ⚠️ **Verification Required / Certificate Not in Repository** | In India, MSME (Udyam) registration formally classifies an enterprise as a Micro, Small, or Medium Enterprise under the Ministry of MSME. **No Udyam Registration Number or official MSME certificate is currently stored in this repository.** `[Placeholder: Insert verified Udyam Registration Number & certificate link once uploaded]` |
-| **AICTE (All India Council for Technical Education)** | ⚠️ **Not Verified / No Documentary Evidence in Repository** | There is a strict distinction between *Application Submitted*, *Under Review*, and *Approved / Recognised / Accredited*. **No AICTE application reference, approval letter, or accreditation document exists in this repository.** KaizenQ does **not** claim AICTE approval or recognition without official documentary evidence. `[Placeholder: Insert verified AICTE application/portal status only with official documentation]` |
+| **MSME (Udyam Registration)** | ![Verification Required](https://img.shields.io/badge/STATUS-VERIFICATION%20REQUIRED-F59E0B?style=for-the-badge) | In India, **MSME (Udyam) registration** formally classifies an enterprise as a Micro, Small, or Medium Enterprise under the Ministry of Micro, Small &amp; Medium Enterprises. **No Udyam Registration Number or official MSME certificate is currently stored in this repository.**<br/>`[Placeholder: Add verified Udyam Registration Number & official certificate link once uploaded]` |
+| **AICTE (All India Council for Technical Education)** | ![Not Verified](https://img.shields.io/badge/STATUS-NOT%20VERIFIED%20IN%20REPO-EF4444?style=for-the-badge) | We strictly distinguish between **Application Submitted**, **Under Review**, and **Approved / Recognised / Accredited**. **No AICTE approval letter, portal application reference, or accreditation document exists in this repository.** KaizenQ does **not** claim AICTE approval, recognition, or accreditation without official documentary evidence.<br/>`[Placeholder: Update only with verified AICTE portal status and official documentary reference]` |
 
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:06B6D4,50:7C3AED,100:EC4899&height=2&section=header" width="100%" alt="Section Divider" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,50:06B6D4,100:EC4899&height=3&section=header" width="100%" alt="Section Divider" />
 
 ## 🛠️ Technology Stack
 
-Every technology listed below is directly verified from the repository's `package.json`, `frontend/package.json`, `backend-java/pom.xml`, `ai-python/main.py`, `backend-python-assist/main.py`, `firebase.json`, and `vercel.json`.
+Every technology below is verified directly from `package.json`, `frontend/package.json`, `backend-java/pom.xml`, `ai-python/main.py`, `backend-python-assist/main.py`, `firebase.json`, and `vercel.json`.
 
-### Frontend & Interactive UI
+### 🎨 Frontend &amp; Interactive Learning Experience
 <p>
-  <img src="https://img.shields.io/badge/React-19.2.7-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-6.0.2-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-8.1.1-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/Tailwind%20CSS-4.3.3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Framer%20Motion-12.42-EC4899?style=flat-square&logo=framer&logoColor=white" alt="Framer Motion" />
-  <img src="https://img.shields.io/badge/Monaco%20Editor-4.7-007ACC?style=flat-square&logo=visualstudiocode&logoColor=white" alt="Monaco Editor" />
-  <img src="https://img.shields.io/badge/SQL.js-1.14-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQL.js" />
-  <img src="https://img.shields.io/badge/Mermaid-11.13-FF3670?style=flat-square&logo=mermaid&logoColor=white" alt="Mermaid" />
-  <img src="https://img.shields.io/badge/Zod-4.3-3E67B1?style=flat-square" alt="Zod" />
+  <img src="https://img.shields.io/badge/React-19.2.7-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-6.0.2-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-8.1.1-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/Tailwind%20CSS-4.3.3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind v4" />
+  <img src="https://img.shields.io/badge/Framer%20Motion-12.42-EC4899?style=for-the-badge&logo=framer&logoColor=white" alt="Framer Motion" />
+  <img src="https://img.shields.io/badge/Monaco%20Editor-4.7-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white" alt="Monaco Editor" />
+  <img src="https://img.shields.io/badge/SQL.js-1.14-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQL.js" />
+  <img src="https://img.shields.io/badge/Mermaid-11.13-FF3670?style=for-the-badge&logo=mermaid&logoColor=white" alt="Mermaid" />
+  <img src="https://img.shields.io/badge/Zod-4.3-3E67B1?style=for-the-badge" alt="Zod" />
 </p>
 
-### Backend, AI & Microservices
+### ⚡ Backend, AI &amp; Code-Assist Microservices
 <p>
-  <img src="https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 21" />
-  <img src="https://img.shields.io/badge/Spring%20Boot-3.4.0-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot" />
-  <img src="https://img.shields.io/badge/Python-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/Google%20Gemini-AI%20Service-4285F4?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini AI" />
-  <img src="https://img.shields.io/badge/Jedi-Python%20Code%20Assist-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python Jedi" />
-  <img src="https://img.shields.io/badge/Razorpay-Payments-0C2451?style=flat-square&logo=razorpay&logoColor=white" alt="Razorpay" />
+  <img src="https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" />
+  <img src="https://img.shields.io/badge/Spring%20Boot-3.4.0-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot" />
+  <img src="https://img.shields.io/badge/Python-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Google%20Gemini-AI%20Service-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini" />
+  <img src="https://img.shields.io/badge/Jedi-Python%20Code%20Assist-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Jedi" />
+  <img src="https://img.shields.io/badge/Razorpay-Live%20Checkout-0C2451?style=for-the-badge&logo=razorpay&logoColor=white" alt="Razorpay" />
 </p>
 
-### Cloud, Auth, Database & Deployment
+### ☁️ Cloud, Auth, Database &amp; Edge Deployment
 <p>
-  <img src="https://img.shields.io/badge/Firebase-Authentication-FFCA28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase Auth" />
-  <img src="https://img.shields.io/badge/Cloud%20Firestore-Database-FFA000?style=flat-square&logo=firebase&logoColor=white" alt="Cloud Firestore" />
-  <img src="https://img.shields.io/badge/Firebase-Storage%20%26%20Analytics-F57C00?style=flat-square&logo=firebase&logoColor=white" alt="Firebase Storage" />
-  <img src="https://img.shields.io/badge/Web%20Push-VAPID%20Service%20Worker-4F46E5?style=flat-square" alt="Web Push" />
-  <img src="https://img.shields.io/badge/Vercel-Edge%20Hosting-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel" />
+  <img src="https://img.shields.io/badge/Firebase-Auth%20(Email%20%2B%20GitHub)-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase Auth" />
+  <img src="https://img.shields.io/badge/Cloud%20Firestore-NoSQL%20Database-FFA000?style=for-the-badge&logo=firebase&logoColor=white" alt="Firestore" />
+  <img src="https://img.shields.io/badge/Firebase-Storage%20%26%20Analytics-F57C00?style=for-the-badge&logo=firebase&logoColor=white" alt="Firebase Storage" />
+  <img src="https://img.shields.io/badge/Web%20Push-VAPID%20Service%20Worker-4F46E5?style=for-the-badge" alt="Web Push" />
+  <img src="https://img.shields.io/badge/Vercel-Edge%20Hosting-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
 </p>
 
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,50:7C3AED,100:EC4899&height=2&section=header" width="100%" alt="Section Divider" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:7C3AED,50:EC4899,100:06B6D4&height=3&section=header" width="100%" alt="Section Divider" />
 
 ## ⚙️ How the Platform Works
 
 ```mermaid
 flowchart LR
-    A["🌐 Visit kaizenq.in<br/>Landing &amp; Catalog"] --> B{"🔐 Authentication<br/>Firebase Auth"}
-    B -->|"GitHub OAuth"| C["👤 Learner Profile<br/>Cloud Firestore"]
-    B -->|"2-Step Email Signup<br/>+ Academic &amp; Social Fields"| C
+    A["🌐 Visit kaizenq.in<br/>Landing &amp; Catalog"] --> B{"🔐 Firebase Auth<br/>Email / GitHub OAuth"}
+    B -->|"GitHub OAuth"| C["👤 Firestore Profile<br/>Academic &amp; Dev Metadata"]
+    B -->|"2-Step Email Signup"| C
 
     C --> D["📚 Course Discovery<br/>/courses &amp; /course/:slug"]
-    C --> E["💼 Internships<br/>/careers &amp; /internships"]
+    C --> E["💼 Internships Portal<br/>/careers &amp; /internships"]
 
-    D --> F["🖥️ Interactive Learning<br/>Markdown Lessons &amp; Videos"]
-    F --> G["🧪 Practice Labs<br/>Monaco IDE &amp; SQL.js"]
-    F --> H["🤖 AI Guidance<br/>FastAPI + Gemini Service"]
-    F --> I["📝 Quizzes &amp; Progress<br/>XP, Streaks &amp; Completion"]
+    D --> F["📖 Structured Lessons<br/>Markdown &amp; Video Sync"]
+    F --> G["🧪 Browser Sandboxes<br/>Monaco IDE &amp; SQL.js"]
+    F --> H["🤖 AI Assistance<br/>FastAPI + Gemini API"]
+    F --> I["🎮 Gamification<br/>Quizzes, XP &amp; Streaks"]
 
     I --> J["🏆 Verified Certificate<br/>/verify-certificate"]
-    E --> K["📄 Internship Application<br/>&amp; Cohort Enrollment"]
+    E --> K["📄 Cohort Application<br/>&amp; Enrollment"]
 
-    style A fill:#4F46E5,stroke:#312E81,color:#ffffff
-    style B fill:#7C3AED,stroke:#4C1D95,color:#ffffff
-    style C fill:#06B6D4,stroke:#155E75,color:#ffffff
-    style J fill:#EC4899,stroke:#831843,color:#ffffff
+    style A fill:#4F46E5,stroke:#312E81,color:#ffffff,stroke-width:2px
+    style B fill:#7C3AED,stroke:#4C1D95,color:#ffffff,stroke-width:2px
+    style C fill:#06B6D4,stroke:#155E75,color:#ffffff,stroke-width:2px
+    style G fill:#0EA5E9,stroke:#0369A1,color:#ffffff,stroke-width:2px
+    style H fill:#8B5CF6,stroke:#5B21B6,color:#ffffff,stroke-width:2px
+    style J fill:#EC4899,stroke:#831843,color:#ffffff,stroke-width:2px
 ```
 
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:EC4899,50:06B6D4,100:4F46E5&height=2&section=header" width="100%" alt="Section Divider" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:06B6D4,50:7C3AED,100:4F46E5&height=3&section=header" width="100%" alt="Section Divider" />
 
 ## 📁 Project Structure
 
@@ -327,13 +360,13 @@ KaizenQ/
 ├── frontend/                     # React 19 + TypeScript + Vite 8 + Tailwind v4 SPA
 │   ├── public/brand/             # KaizenQ & Shaivika brand logos and SVG assets
 │   └── src/
-│       ├── components/           # Reusable UI, layout, course, and lab components
+│       ├── components/           # Reusable UI, layout, course, and sandbox components
 │       ├── contexts/             # AuthContext, ThemeContext, NotificationContext, etc.
 │       ├── data/                 # Structured module/lesson datasets (DBMS, Linux, etc.)
 │       ├── hooks/                # Custom React hooks
 │       ├── layouts/              # PublicLayout, AuthLayout, DashboardLayout
 │       ├── pages/                # Landing, Courses, CourseViewer, Careers, Admin, Auth
-│       ├── routes/               # Application routing (/courses, /lms, /verify-certificate, etc.)
+│       ├── routes/               # App routing (/courses, /lms, /verify-certificate, etc.)
 │       └── services/             # Firebase Auth/Firestore, AI, notifications, & API clients
 ├── shared/                       # Shared monorepo TypeScript types, adapters & Zod validators
 │   ├── adapters/                 # Lesson block adapters
@@ -356,35 +389,18 @@ KaizenQ/
 └── package.json                  # npm workspaces root configuration
 ```
 
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:7C3AED,50:EC4899,100:4F46E5&height=2&section=header" width="100%" alt="Section Divider" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:EC4899,50:4F46E5,100:06B6D4&height=3&section=header" width="100%" alt="Section Divider" />
 
 ## 🗺️ Future Roadmap
 
 | Stage | Initiatives |
 |---|---|
-| **✅ Currently Available** | • Firebase Authentication (Email/Password + GitHub OAuth) & 2-step learner onboarding<br>• Cloud Firestore data persistence, XP & daily streak gamification<br>• 12+ structured engineering courses (`data/courses/`) & interactive quizzes<br>• Browser-native Monaco Code Editor & `sql.js` SQLite practice sandbox<br>• Internships portal (`/careers`, `/internships`) & Certificate Verification (`/verify-certificate`)<br>• VAPID Web Push & in-app notification system<br>• Java Spring Boot backend + Python FastAPI AI & Jedi Code Assist microservices |
-| **🚧 In Development** | • Public Developer Portfolio Builder (`/portfolio/:handleOrId`) powered by learner profile & verified completions<br>• Integrated Resume Builder using captured academic, project, and skill metadata<br>• Expanded automated sandbox assessment & AI-guided feedback loops |
-| **📅 Planned** | • Expanded Generative AI, Applied Data Science, and Cloud Architecture course tracks<br>• Advanced instructor & institutional cohort analytics dashboards<br>• Redis caching & scalable container orchestration for backend microservices |
-| **💭 Under Consideration** | • Institutional campus partner portals & placement readiness cohorts<br>• Peer code-review challenges and live mentored hackathon tracks |
+| **✅ Currently Available** | • Firebase Authentication (Email/Password + GitHub OAuth) &amp; 2-step learner onboarding<br>• Cloud Firestore persistence, XP logs &amp; daily streak gamification<br>• 12+ structured engineering courses (`data/courses/`) &amp; interactive quizzes<br>• Browser-native Monaco Code Editor &amp; `sql.js` SQLite practice sandbox<br>• Internships portal (`/careers`, `/internships`) &amp; Certificate Verification (`/verify-certificate`)<br>• VAPID Web Push &amp; in-app notification system<br>• Java Spring Boot backend + Python FastAPI AI &amp; Jedi Code Assist microservices |
+| **🚧 In Development** | • Public Developer Portfolio Builder (`/portfolio/:handleOrId`) powered by learner profile &amp; verified completions<br>• Integrated Resume Builder using captured academic, project, and skill metadata<br>• Enhanced automated sandbox assessment &amp; AI-guided feedback loops |
+| **📅 Planned** | • Expanded Generative AI, Applied Data Science, and Cloud Architecture course tracks<br>• Advanced instructor &amp; institutional cohort analytics dashboards<br>• Redis caching &amp; scalable container orchestration for backend microservices |
+| **💭 Under Consideration** | • Institutional campus partner portals &amp; placement readiness cohorts<br>• Peer code-review challenges and live mentored hackathon tracks |
 
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:06B6D4,50:4F46E5,100:7C3AED&height=2&section=header" width="100%" alt="Section Divider" />
-
-## 🌍 Social Impact and Future Vision
-
-KaizenQ aims to create practical, measurable educational impact by lowering the barrier between curiosity and industry readiness:
-
-- **Technology Awareness**: Making foundational and emerging topics — from Linux and Git to AI and Kubernetes — approachable for learners outside major metro tech hubs.
-- **Digital Skill Development**: Shifting focus from passive memorization to active coding, querying, and problem-solving in zero-setup browser sandboxes.
-- **Career Readiness**: Helping students and graduates organize their skills, complete mentored internship tracks, and present verifiable credentials.
-- **Educational Accessibility**: Combining lightweight web delivery, mobile-responsive interfaces, and structured self-paced modules so learners can progress on standard hardware.
-
----
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,35:7C3AED,70:06B6D4,100:EC4899&height=3&section=header" width="100%" alt="Gradient Divider" />
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,33:7C3AED,66:EC4899,100:06B6D4&height=4&section=header" width="100%" alt="Gradient Divider" />
 
 ## 📬 Contact and Brand Information
 
@@ -392,16 +408,16 @@ KaizenQ aims to create practical, measurable educational impact by lowering the 
 
 | Channel | Verified Details |
 |---|---|
-| **🌐 Platform** | [https://kaizenq.in](https://kaizenq.in) |
-| **🏢 Organization** | [Shaivika IT Technologies](https://www.shaivikaittechnologies.in) |
+| **🌐 Live Platform** | [https://kaizenq.in](https://kaizenq.in) |
+| **🏢 Technology Initiative** | [Shaivika IT Technologies](https://www.shaivikaittechnologies.in) |
 | **💻 GitHub Repository** | [SHARABUMANOJKUMAR/KaizenQ](https://github.com/SHARABUMANOJKUMAR/KaizenQ) |
 | **📧 Official Business Email** | `[Placeholder: Add verified official contact email]` |
 | **🔗 Official Social Media** | `[Placeholder: Add verified LinkedIn / X / YouTube / Instagram URLs]` |
 
 <br />
 
-<h3>✨ Empowering Learners. Encouraging Innovation. Building Tomorrow. ✨</h3>
+<img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=22&duration=3200&pause=1200&color=EC4899&center=true&vCenter=true&width=760&height=44&lines=Empowering+Learners.+Encouraging+Innovation.+Building+Tomorrow." alt="Closing Brand Statement" />
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4F46E5,35:7C3AED,70:06B6D4,100:EC4899&height=110&section=footer" width="100%" alt="KaizenQ Footer Wave" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,20:4F46E5,45:7C3AED,70:EC4899,100:06B6D4&height=120&section=footer" width="100%" alt="KaizenQ Animated Footer Wave" />
 
 </div>
