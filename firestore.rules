@@ -146,6 +146,13 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Real-time Site Visitor Analytics (daily aggregated counters, no PII)
+    match /site_analytics_daily/{dateKey} {
+      allow read: if isAdmin();
+      allow create, update: if true;
+      allow delete: if isAdmin();
+    }
+
     // Default deny
     match /{document=**} {
       allow read, write: if false;

@@ -1,32 +1,25 @@
-import React, { useMemo, useState } from 'react';
-import { Activity, Eye, Globe, TrendingUp, Users, X, Clock, ArrowUpRight } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Activity, ArrowUpRight, Eye, Globe, TrendingUp, Users, X } from 'lucide-react';
 import type { CourseItem } from '@/contexts/CourseContext';
 import type { InternshipApplication } from '@/services/internshipService';
+import { analyticsService, type SiteVisitorStats } from '@/services/analyticsService';
 
-interface VisitorDay {
-  day: string;
-  visitors: number;
-  pageViews: number;
-  activeLearners: number;
-}
-
-const BASE_VISITOR_TREND: VisitorDay[] = [
-  { day: 'Mon', visitors: 142, pageViews: 418, activeLearners: 64 },
-  { day: 'Tue', visitors: 178, pageViews: 512, activeLearners: 81 },
-  { day: 'Wed', visitors: 165, pageViews: 489, activeLearners: 76 },
-  { day: 'Thu', visitors: 214, pageViews: 640, activeLearners: 98 },
-  { day: 'Fri', visitors: 248, pageViews: 735, activeLearners: 112 },
-  { day: 'Sat', visitors: 296, pageViews: 864, activeLearners: 134 },
-  { day: 'Sun', visitors: 318, pageViews: 920, activeLearners: 146 },
-];
-
-const TOP_PAGES = [
-  { path: '/courses', label: 'Courses Catalog', views: 1420, share: 34 },
-  { path: '/dashboard/practice-lab', label: 'Practice IDE', views: 1085, share: 26 },
-  { path: '/careers', label: 'Internships & Careers', views: 790, share: 19 },
-  { path: '/dashboard', label: 'Student Dashboard', views: 540, share: 13 },
-  { path: '/', label: 'Landing Portal', views: 345, share: 8 },
-];
+const EMPTY_STATS: SiteVisitorStats = {
+  dailyTrend: [
+    { day: 'Mon', date: '', visitors: 0, pageViews: 0 },
+    { day: 'Tue', date: '', visitors: 0, pageViews: 0 },
+    { day: 'Wed', date: '', visitors: 0, pageViews: 0 },
+    { day: 'Thu', date: '', visitors: 0, pageViews: 0 },
+    { day: 'Fri', date: '', visitors: 0, pageViews: 0 },
+    { day: 'Sat', date: '', visitors: 0, pageViews: 0 },
+    { day: 'Sun', date: '', visitors: 0, pageViews: 0 },
+  ],
+  topPages: [],
+  total7dVisitors: 0,
+  total7dViews: 0,
+  todayVisitors: 0,
+  todayViews: 0,
+};
 
 const DONUT_COLORS = ['#0284c7', '#6366f1', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
 
@@ -45,6 +38,17 @@ export const AdminDashboardCharts: React.FC<AdminDashboardChartsProps> = ({
 }) => {
   const [chartView, setChartView] = useState<'visitors' | 'enrollments'>('visitors');
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
+  const [visitorStats, setVisitorStats] = useState<SiteVisitorStats>(EMPTY_STATS);
+
+  useEffect(() => {
+    let active = true;
+    analyticsService.getLast7DaysStats().then((stats) => {
+      if (active) setVisitorStats(stats);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const topCoursesByStudents = useMemo(() => {
     return [...courses]
@@ -87,14 +91,15 @@ export const AdminDashboardCharts: React.FC<AdminDashboardChartsProps> = ({
     });
   }, [courses]);
 
-  const maxVisitors = Math.max(...BASE_VISITOR_TREND.map((d) => d.visitors));
+  const trend = visitorStats.dailyTrend;
+  const maxVisitors = Math.max(1, ...trend.map((d) => d.visitors));
   const chartW = 520;
   const chartH = 170;
   const padX = 24;
   const padY = 18;
 
-  const points = BASE_VISITOR_TREND.map((d, idx) => {
-    const x = padX + (idx / (BASE_VISITOR_TREND.length - 1)) * (chartW - padX * 2);
+  const points = trend.map((d, idx) => {
+    const x = padX + (idx / Math.max(1, trend.length - 1)) * (chartW - padX * 2);
     const y = chartH - padY - (d.visitors / maxVisitors) * (chartH - padY * 2);
     return { x, y, ...d };
   });
@@ -114,7 +119,7 @@ export const AdminDashboardCharts: React.FC<AdminDashboardChartsProps> = ({
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {chartView === 'visitors'
-                ? `${BASE_VISITOR_TREND[BASE_VISITOR_TREND.length - 1].visitors} visitors today • ${studentsCount} registered learners`
+                ? `${visitorStats.todayVisitors} visitors today • ${studentsCount} registered learners`
                 : `${courses.length} active courses • ${applications.length} internship applications`}
             </p>
           </div>
@@ -218,7 +223,7 @@ export const AdminDashboardCharts: React.FC<AdminDashboardChartsProps> = ({
                   {points[hoveredDayIdx].day}: {points[hoveredDayIdx].visitors} visitors
                 </span>
                 <span className="text-slate-500 dark:text-slate-400">
-                  {points[hoveredDayIdx].pageViews} page views • {points[hoveredDayIdx].activeLearners} active learners
+                  {points[hoveredDayIdx].pageViews} page views
                 </span>
               </div>
             )}
@@ -307,11 +312,29 @@ export const SiteVisitorsModal: React.FC<SiteVisitorsModalProps> = ({
   onClose,
   studentsCount,
 }) => {
+  const [stats, setStats] = useState<SiteVisitorStats>(EMPTY_STATS);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setLoading(true);
+    analyticsService
+      .getLast7DaysStats()
+      .then((res) => {
+        if (active) setStats(res);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const total7dVisitors = BASE_VISITOR_TREND.reduce((s, d) => s + d.visitors, 0);
-  const total7dViews = BASE_VISITOR_TREND.reduce((s, d) => s + d.pageViews, 0);
-  const maxDayViews = Math.max(...BASE_VISITOR_TREND.map((d) => d.pageViews));
+  const maxDayViews = Math.max(1, ...stats.dailyTrend.map((d) => d.pageViews));
 
   return (
     <div
@@ -359,10 +382,10 @@ export const SiteVisitorsModal: React.FC<SiteVisitorsModalProps> = ({
           {/* 4 Quick Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: '7-Day Visitors', value: total7dVisitors.toLocaleString(), icon: Users, accent: 'text-[#0284c7]' },
-              { label: 'Page Views', value: total7dViews.toLocaleString(), icon: Eye, accent: 'text-indigo-500' },
+              { label: '7-Day Visitors', value: loading ? '...' : stats.total7dVisitors.toLocaleString(), icon: Users, accent: 'text-[#0284c7]' },
+              { label: '7-Day Page Views', value: loading ? '...' : stats.total7dViews.toLocaleString(), icon: Eye, accent: 'text-indigo-500' },
               { label: 'Registered Learners', value: studentsCount.toLocaleString(), icon: Activity, accent: 'text-emerald-500' },
-              { label: 'Avg. Session', value: '6m 42s', icon: Clock, accent: 'text-amber-500' },
+              { label: "Today's Views", value: loading ? '...' : stats.todayViews.toLocaleString(), icon: Globe, accent: 'text-amber-500' },
             ].map((m) => {
               const Icon = m.icon;
               return (
@@ -389,11 +412,11 @@ export const SiteVisitorsModal: React.FC<SiteVisitorsModalProps> = ({
               <span className="text-[11px] text-slate-400">Last 7 Days</span>
             </div>
             <div className="grid grid-cols-7 gap-2 items-end h-32 pt-2">
-              {BASE_VISITOR_TREND.map((d) => {
-                const viewH = Math.max(14, Math.round((d.pageViews / maxDayViews) * 100));
-                const visH = Math.max(10, Math.round((d.visitors / maxDayViews) * 100));
+              {stats.dailyTrend.map((d) => {
+                const viewH = d.pageViews > 0 ? Math.max(12, Math.round((d.pageViews / maxDayViews) * 100)) : 4;
+                const visH = d.visitors > 0 ? Math.max(8, Math.round((d.visitors / maxDayViews) * 100)) : 4;
                 return (
-                  <div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                  <div key={d.date || d.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
                     <div className="w-full flex items-end justify-center gap-1 h-24">
                       <div
                         className="w-2.5 sm:w-3 rounded-t bg-sky-500/30 dark:bg-sky-500/25"
@@ -428,22 +451,28 @@ export const SiteVisitorsModal: React.FC<SiteVisitorsModalProps> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Top Visited Pages
             </span>
-            {TOP_PAGES.map((page) => (
-              <div key={page.path} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {page.label}{' '}
-                    <span className="font-mono text-[11px] text-slate-400 font-normal">{page.path}</span>
-                  </span>
-                  <span className="font-mono text-slate-600 dark:text-slate-300">
-                    {page.views.toLocaleString()} ({page.share}%)
-                  </span>
+            {stats.topPages.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
+                No page views recorded yet. Student and public visits will appear here automatically.
+              </p>
+            ) : (
+              stats.topPages.map((page) => (
+                <div key={page.key} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      {page.label}{' '}
+                      <span className="font-mono text-[11px] text-slate-400 font-normal">{page.path}</span>
+                    </span>
+                    <span className="font-mono text-slate-600 dark:text-slate-300">
+                      {page.views.toLocaleString()} ({page.share}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div className="h-full rounded-full bg-[#0284c7]" style={{ width: `${page.share}%` }} />
+                  </div>
                 </div>
-                <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                  <div className="h-full rounded-full bg-[#0284c7]" style={{ width: `${page.share}%` }} />
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
