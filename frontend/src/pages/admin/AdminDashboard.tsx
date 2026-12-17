@@ -14,9 +14,11 @@ import {
   GraduationCap,
   ChevronRight,
   FileText,
+  Globe,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCourses } from '@/contexts/CourseContext';
+import { AdminDashboardCharts, SiteVisitorsModal } from '@/components/admin/AdminAnalyticsCharts';
 import { studentService, type StudentUser } from '@/services/studentService';
 import {
   internshipService,
@@ -33,6 +35,7 @@ export const AdminDashboard: React.FC = () => {
   const [applications, setApplications] = useState<InternshipApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyAppId, setBusyAppId] = useState<string | null>(null);
+  const [visitorsModalOpen, setVisitorsModalOpen] = useState(false);
 
   const loadWorkspaceData = async () => {
     setLoading(true);
@@ -150,6 +153,15 @@ export const AdminDashboard: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
+            type="button"
+            onClick={() => setVisitorsModalOpen(true)}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-sky-200 dark:border-sky-800/80 bg-sky-50/80 dark:bg-sky-950/50 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors cursor-pointer"
+          >
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <Globe className="w-3.5 h-3.5" />
+            <span>Site Visitors</span>
+          </button>
+          <button
             onClick={handleRefreshAll}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
           >
@@ -231,6 +243,14 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </Link>
       </div>
+
+      {/* Analytics Graphs: Visitors Trend, Course Enrollments & Category Distribution */}
+      <AdminDashboardCharts
+        courses={courses}
+        studentsCount={students.length}
+        applications={applications}
+        onOpenVisitors={() => setVisitorsModalOpen(true)}
+      />
 
       {/* Main Two-Column Management Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -456,6 +476,11 @@ export const AdminDashboard: React.FC = () => {
           )}
         </div>
       </div>
+      <SiteVisitorsModal
+        isOpen={visitorsModalOpen}
+        onClose={() => setVisitorsModalOpen(false)}
+        studentsCount={students.length}
+      />
     </div>
   );
 };

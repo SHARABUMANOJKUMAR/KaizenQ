@@ -40,7 +40,20 @@ export const AdminIsometricMenu: React.FC<AdminIsometricMenuProps> = ({
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [isDimmed, setIsDimmed] = useState(false);
+  const dockRef = useRef<HTMLDivElement>(null);
   const idleTimerRef = useRef<number | null>(null);
+  const autoCloseTimerRef = useRef<number | null>(null);
+
+  const resetAutoCloseTimer = React.useCallback(() => {
+    if (autoCloseTimerRef.current !== null) {
+      window.clearTimeout(autoCloseTimerRef.current);
+      autoCloseTimerRef.current = null;
+    }
+    if (!isOpen) return;
+    autoCloseTimerRef.current = window.setTimeout(() => {
+      setIsOpen(false);
+    }, 4000);
+  }, [isOpen]);
 
   const resetIdleTimer = React.useCallback(() => {
     setIsDimmed(false);
@@ -49,7 +62,7 @@ export const AdminIsometricMenu: React.FC<AdminIsometricMenuProps> = ({
     }
     idleTimerRef.current = window.setTimeout(() => {
       setIsDimmed(true);
-    }, 10000);
+    }, 3000);
   }, []);
 
   useEffect(() => {
@@ -59,7 +72,17 @@ export const AdminIsometricMenu: React.FC<AdminIsometricMenuProps> = ({
         window.clearTimeout(idleTimerRef.current);
         idleTimerRef.current = null;
       }
-      return;
+      resetAutoCloseTimer();
+      return () => {
+        if (autoCloseTimerRef.current !== null) {
+          window.clearTimeout(autoCloseTimerRef.current);
+          autoCloseTimerRef.current = null;
+        }
+      };
+    }
+    if (autoCloseTimerRef.current !== null) {
+      window.clearTimeout(autoCloseTimerRef.current);
+      autoCloseTimerRef.current = null;
     }
     resetIdleTimer();
     return () => {
@@ -67,7 +90,22 @@ export const AdminIsometricMenu: React.FC<AdminIsometricMenuProps> = ({
         window.clearTimeout(idleTimerRef.current);
       }
     };
-  }, [isOpen, resetIdleTimer]);
+  }, [isOpen, resetIdleTimer, resetAutoCloseTimer]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (dockRef.current && !dockRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [isOpen]);
 
   const activeIdx = Math.max(
     0,
@@ -87,12 +125,21 @@ export const AdminIsometricMenu: React.FC<AdminIsometricMenuProps> = ({
     setIsOpen(false);
   };
 
+  const handleInteraction = () => {
+    resetIdleTimer();
+    if (isOpen) {
+      resetAutoCloseTimer();
+    }
+  };
+
   return (
     <div
+      ref={dockRef}
       className={`kq-rotary-dock ${isDimmed && !isOpen ? 'is-dimmed' : ''}`}
-      onMouseEnter={resetIdleTimer}
-      onFocus={resetIdleTimer}
-      onTouchStart={resetIdleTimer}
+      onMouseEnter={handleInteraction}
+      onMouseMove={handleInteraction}
+      onFocus={handleInteraction}
+      onTouchStart={handleInteraction}
       aria-label="Admin Rotary Navigation"
     >
       <div
@@ -111,6 +158,14 @@ export const AdminIsometricMenu: React.FC<AdminIsometricMenuProps> = ({
           aria-label={isOpen ? 'Close admin menu' : 'Open admin menu'}
           title={isOpen ? 'Close Admin Menu' : `Admin Menu (${currentItem?.name || 'Dashboard'})`}
         >
+          {currentItem && (
+            <span
+              className="kq-rotary-center-icon"
+              style={{ transform: `rotate(${-(isOpen ? activeAngleDeg : -90) - 90}deg)` }}
+            >
+              <currentItem.icon className="w-5 h-5" />
+            </span>
+          )}
           <span className="sr-only">Toggle Admin Menu</span>
         </button>
 
@@ -143,7 +198,7 @@ export const AdminIsometricMenu: React.FC<AdminIsometricMenuProps> = ({
                     className="kq-rotary-icon-wrap"
                     style={{ transform: `rotate(${-itemDeg}deg)` }}
                   >
-                    <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                    <Icon className="w-5 h-5" />
                   </span>
                 </button>
                 <span

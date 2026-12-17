@@ -3827,28 +3827,7 @@ html.dark .kq-ide-root:not(.is-dark) .border-slate-100 { border-color: #f1f5f9; 
   color: #ffffff !important;
 }
 
-/* Admin Rotary Knob Selector Menu */
-@property --kq-selector-w {
-  syntax: "<number>";
-  initial-value: 90;
-  inherits: true;
-}
-@property --kq-border-w {
-  syntax: "<number>";
-  initial-value: 0;
-  inherits: true;
-}
-@property --kq-icon-offset {
-  syntax: "<number>";
-  initial-value: 100;
-  inherits: true;
-}
-@property --kq-item-opacity {
-  syntax: "<number>";
-  initial-value: 0;
-  inherits: true;
-}
-
+/* Admin Rotary Knob Selector Menu (GPU-accelerated, lag-free) */
 .kq-rotary-dock {
   position: fixed;
   bottom: 1.5rem;
@@ -3859,10 +3838,10 @@ html.dark .kq-ide-root:not(.is-dark) .border-slate-100 { border-color: #f1f5f9; 
   align-items: center;
   justify-content: center;
   opacity: 1;
+  will-change: transform, opacity;
   transition:
-    bottom 0.35s cubic-bezier(0.44, -0.9, 0.31, 1.55),
-    right 0.35s cubic-bezier(0.44, -0.9, 0.31, 1.55),
-    opacity 0.5s ease;
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.4s ease;
 }
 
 .kq-rotary-dock.is-dimmed {
@@ -3874,55 +3853,53 @@ html.dark .kq-ide-root:not(.is-dark) .border-slate-100 { border-color: #f1f5f9; 
 }
 
 .kq-rotary-dock:has(.kq-rotary-selector.active) {
-  bottom: 5.5rem;
-  right: 5.5rem;
+  transform: translate3d(-4rem, -4rem, 0);
   opacity: 1;
 }
 
 .kq-rotary-selector {
-  --radius: clamp(72px, 11vw, 96px);
+  --radius: clamp(72px, 10vw, 90px);
   --angle: -90deg;
   --angle-offset: 90deg;
   --is-active: 0;
-  --color-accent-off: hsl(267 16% 43%);
-  --color-accent-off-darker: hsl(258 29% 39%);
-  --color-accent-on-code: var(--angle) 100% 65%;
-  --color-accent-on-darker-code: var(--angle) 98% 55%;
+  --color-accent-off: #64748b;
+  --color-accent-off-darker: #475569;
+  --color-accent-on-code: var(--angle) 100% 60%;
+  --color-accent-on-darker-code: var(--angle) 95% 48%;
   --color-accent-on: hsl(var(--color-accent-on-code) / 1);
   --color-accent-on-darker: hsl(var(--color-accent-on-darker-code) / 1);
-  --scene-bg: hsl(307deg 4% 94%);
-  --color-grey: hsl(0 0% 87%);
-  --color-dark-grey: hsl(0 0% 96%);
-  --inner-bg: hsl(0deg 0% 92%);
-  --outer-bg: hsl(223deg 0% 95%);
-  --border-bg: hsl(0deg 0% 85%);
-  --item-color: #334155;
-  --cubic-bezier: cubic-bezier(0.44, -0.9, 0.31, 1.55);
-  --shadow:
-    rgba(0, 0, 0, 0.14) 0px 2px 6px -1px,
-    rgba(0, 0, 0, 0.14) 0px 8px 24px -2px,
-    rgba(0, 0, 0, 0.14) 0px 20px 50px -4px;
+  --cap-surface:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92), transparent 55%),
+    conic-gradient(from 135deg, #d8dee6, #f8fafc, #cbd5e1, #f1f5f9, #d8dee6);
+  --cap-rim: rgba(255, 255, 255, 0.9);
+  --inner-bg: radial-gradient(circle at 50% 45%, #e2e8f0 0%, #cbd5e1 100%);
+  --outer-bg: #f1f5f9;
+  --border-bg: #cbd5e1;
+  --item-color: #0f172a;
+  --item-pill: rgba(255, 255, 255, 0.72);
+  --cubic-bezier: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   pointer-events: auto;
   width: var(--radius);
-  aspect-ratio: 1 / 1;
+  height: var(--radius);
   position: relative;
   border-radius: 9999px;
-  background: var(--color-dark-grey);
-  box-shadow:
-    inset rgba(0, 0, 0, 0.13) 0px 0px 2px -1px,
-    inset rgba(0, 0, 0, 0.13) 0px 2px 8px -2px,
-    inset rgba(0, 0, 0, 0.13) 0px 8px 34px -2px;
+  background: var(--outer-bg);
+  box-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.28);
 }
 
 html.dark .kq-rotary-selector {
-  --scene-bg: hsl(207deg 20% 14%);
-  --color-grey: hsl(0 0% 10%);
-  --color-dark-grey: hsl(215 24% 12%);
-  --inner-bg: hsl(215deg 25% 11%);
-  --outer-bg: hsl(215deg 28% 7%);
-  --border-bg: hsl(215deg 18% 14%);
-  --item-color: #e2e8f0;
+  --color-accent-off: #94a3b8;
+  --color-accent-off-darker: #64748b;
+  --cap-surface:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.14), transparent 52%),
+    conic-gradient(from 135deg, #1e293b, #334155, #0f172a, #273449, #1e293b);
+  --cap-rim: rgba(255, 255, 255, 0.2);
+  --inner-bg: radial-gradient(circle at 50% 45%, #111827 0%, #090d16 100%);
+  --outer-bg: #0b1120;
+  --border-bg: #1e293b;
+  --item-color: #f8fafc;
+  --item-pill: rgba(30, 41, 59, 0.85);
 }
 
 .kq-rotary-selector::after {
@@ -3931,9 +3908,12 @@ html.dark .kq-rotary-selector {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background-image: linear-gradient(to bottom, var(--scene-bg), var(--color-grey));
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
-  transition: transform 0.15s ease;
+  background: var(--cap-surface);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.28),
+    inset 0 1.5px 1.5px var(--cap-rim),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.26);
+  transition: transform 0.12s ease;
   pointer-events: none;
 }
 
@@ -3951,28 +3931,47 @@ html.dark .kq-rotary-selector {
   display: grid;
   place-items: center;
   transform: rotate(calc(var(--angle) + var(--angle-offset)));
-  transition: transform 0.4s var(--cubic-bezier);
+  transition: transform 0.32s var(--cubic-bezier);
+  will-change: transform;
   z-index: 3;
   cursor: pointer;
   border-radius: 9999px;
+  color: var(--item-color);
+}
+
+.kq-rotary-center-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.85;
+  transition: transform 0.32s var(--cubic-bezier), color 0.2s ease;
+}
+
+.kq-rotary-selector.active .kq-rotary-center-icon {
+  color: var(--color-accent-on);
+  opacity: 1;
+}
+
+.kq-rotary-knob::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
 }
 
 .kq-rotary-knob::after {
   content: '';
   display: block;
   position: absolute;
-  width: 5%;
-  height: 16%;
-  top: 12px;
+  width: 4.5px;
+  height: 15%;
+  top: 9px;
   border-radius: 9999px;
   background: linear-gradient(to bottom, var(--color-accent-off), var(--color-accent-off-darker));
-  box-shadow:
-    0 0 1px rgb(0 0 0 / 40%),
-    0 0 2px 1px rgb(0 0 0 / 20%),
-    inset 0 1px 2px var(--color-accent-on),
-    inset 0 -1px 2px var(--color-accent-on-darker),
-    0 0 calc(var(--is-active) * 4px) var(--color-accent-on),
-    0 0 calc(var(--is-active) * 16px) hsl(var(--color-accent-on-code) / 0.55);
+  box-shadow: 0 0 calc(var(--is-active) * 8px) var(--color-accent-on);
 }
 
 .kq-rotary-selector.active {
@@ -3985,10 +3984,6 @@ html.dark .kq-rotary-selector {
 }
 
 .kq-rotary-selector ul {
-  --kq-selector-w: 90;
-  --kq-border-w: 0;
-  --kq-icon-offset: 100;
-  --kq-item-opacity: 0;
   position: absolute;
   inset: 0;
   padding: 0;
@@ -4001,10 +3996,6 @@ html.dark .kq-rotary-selector {
 }
 
 .kq-rotary-selector.active ul {
-  --kq-selector-w: 255;
-  --kq-border-w: 12;
-  --kq-icon-offset: 7;
-  --kq-item-opacity: 1;
   pointer-events: auto;
 }
 
@@ -4014,37 +4005,46 @@ html.dark .kq-rotary-selector {
   display: block;
   position: absolute;
   border-radius: 9999px;
+  will-change: transform, opacity;
+  transition: transform 0.28s var(--cubic-bezier), opacity 0.22s ease;
 }
 
+/* GPU-scaled dial track (no width/height layout thrash) */
 .kq-rotary-selector ul::before {
-  transition: --kq-selector-w 0.3s ease;
-  width: calc(var(--kq-selector-w) * 1%);
-  height: calc(var(--kq-selector-w) * 1%);
-  box-shadow: var(--shadow);
+  width: 248%;
+  height: 248%;
+  transform: scale(0.36);
+  opacity: 0;
   background: var(--inner-bg);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.35),
+    inset 0 3px 12px rgba(0, 0, 0, 0.25);
 }
 
+.kq-rotary-selector.active ul::before {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* GPU-scaled outer bezel ring */
 .kq-rotary-selector ul::after {
-  --color-shadow: hsl(var(--color-accent-on-code) / 0.55);
-  --color-shadow-darker: hsl(var(--color-accent-on-darker-code) / 0.55);
-  --shadow-width: calc(var(--is-active) * calc(var(--radius) / 12));
-  transition:
-    --kq-border-w 0.35s var(--cubic-bezier) 0.15s,
-    box-shadow 0.35s var(--cubic-bezier) 0.15s;
-  width: calc(100% + calc(var(--radius) / 9) + calc(var(--kq-border-w) * 2px));
-  height: calc(100% + calc(var(--radius) / 9) + calc(var(--kq-border-w) * 2px));
-  box-shadow:
-    0 0 calc(var(--is-active) * 2px) var(--color-shadow-darker),
-    0 0 calc(var(--is-active) * 8px) var(--color-shadow),
-    0 0 0 var(--shadow-width) var(--outer-bg),
-    var(--shadow);
+  width: 264%;
+  height: 264%;
+  transform: scale(0.36);
+  opacity: 0;
   background: var(--border-bg);
+  box-shadow: 0 0 12px hsl(var(--color-accent-on-code) / 0.45);
   z-index: -1;
+}
+
+.kq-rotary-selector.active ul::after {
+  transform: scale(1);
+  opacity: 1;
 }
 
 .kq-rotary-selector ul li {
   position: absolute;
-  width: 30%;
+  width: 34%;
   height: 118%;
   left: 0;
   right: 0;
@@ -4054,41 +4054,44 @@ html.dark .kq-rotary-selector {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  opacity: var(--kq-item-opacity);
-  transform: rotate(0deg);
+  opacity: 0;
+  transform: rotate(0deg) scale(0.7);
+  will-change: transform, opacity;
   transition:
-    transform 0.45s ease var(--item-delay, 0s),
-    --kq-icon-offset 0.45s ease,
-    --kq-item-opacity 0.35s ease;
+    transform 0.28s var(--cubic-bezier) var(--item-delay, 0s),
+    opacity 0.2s ease;
   pointer-events: none;
 }
 
 .kq-rotary-selector.active ul li {
-  transform: rotate(var(--item-deg, 0deg));
+  opacity: 1;
+  transform: rotate(var(--item-deg, 0deg)) scale(1);
   pointer-events: auto;
 }
 
 .kq-rotary-item-btn {
   position: relative;
-  top: calc(var(--kq-icon-offset) * 1%);
-  width: 36px;
-  height: 36px;
+  top: 4%;
+  width: 40px;
+  height: 40px;
   border-radius: 9999px;
-  border: 0;
-  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: var(--item-pill);
   color: var(--item-color);
-  opacity: 0.5;
+  opacity: 0.92;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  transition: transform 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .kq-rotary-selector ul li:hover .kq-rotary-item-btn,
 .kq-rotary-selector ul li.is-selected .kq-rotary-item-btn {
   opacity: 1;
   color: var(--color-accent-on);
+  border-color: var(--color-accent-on);
   transform: scale(1.12);
 }
 
