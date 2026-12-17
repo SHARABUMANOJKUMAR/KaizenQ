@@ -230,7 +230,7 @@ export const LandingPage: React.FC = () => {
                   return (
                     <span
                       key={pill.label}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/75 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300 backdrop-blur-sm"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300"
                     >
                       <Icon className={`w-3.5 h-3.5 ${pill.color}`} />
                       <span>{pill.label}</span>
@@ -251,7 +251,7 @@ export const LandingPage: React.FC = () => {
                 {/* Multi-layer Aurora Glow Aura */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full blur-3xl opacity-75 dark:opacity-90"
+                  className="pointer-events-none absolute inset-0 rounded-full blur-2xl opacity-75 dark:opacity-90 transform-gpu"
                   style={{
                     background:
                       'radial-gradient(circle at 35% 35%, rgba(59,130,246,0.34), rgba(124,58,237,0.24) 45%, rgba(236,72,153,0.18) 70%, transparent 82%)',
