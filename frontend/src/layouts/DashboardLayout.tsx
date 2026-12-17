@@ -30,6 +30,7 @@ import { SEOHead } from '@/components/seo/SEOHead';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { LogoutConfirmModal } from '@/components/common/LogoutConfirmModal';
 import { StudentDockMenu } from '@/components/dashboard/StudentDockMenu';
+import { AdminIsometricMenu } from '@/components/admin/AdminIsometricMenu';
 import { useAuth } from '@/contexts/AuthContext';
 import { notificationService, type NotificationItem } from '@/services/notificationService';
 import { webNotificationService } from '@/services/webNotificationService';
@@ -236,7 +237,7 @@ export const DashboardLayout: React.FC = () => {
   };
 
   const activeNavSections = isAdmin ? adminNavSections : (isInstructor ? instructorNavSections : studentNavSections);
-  const showSidebar = isAdmin || isInstructor;
+  const showSidebar = isInstructor;
   const isPracticeLabRoute = location.pathname.startsWith('/dashboard/practice-lab');
 
   return (
@@ -670,6 +671,12 @@ export const DashboardLayout: React.FC = () => {
         </main>
       </div>
 
+      {isAdmin && !isInstructor && (
+        <AdminIsometricMenu
+          items={adminNavSections[0]?.items}
+          isItemActive={isNavItemActive}
+        />
+      )}
       {!isAdmin && !isInstructor && !isPracticeLabRoute && <StudentDockMenu />}
 
       <LogoutConfirmModal

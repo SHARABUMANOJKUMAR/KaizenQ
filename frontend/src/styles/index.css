@@ -3826,3 +3826,307 @@ html.dark .kq-ide-root:not(.is-dark) .border-slate-100 { border-color: #f1f5f9; 
 .kq-ide-root .monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused .suggest-details-label {
   color: #ffffff !important;
 }
+
+/* Admin Rotary Knob Selector Menu */
+@property --kq-selector-w {
+  syntax: "<number>";
+  initial-value: 90;
+  inherits: true;
+}
+@property --kq-border-w {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: true;
+}
+@property --kq-icon-offset {
+  syntax: "<number>";
+  initial-value: 100;
+  inherits: true;
+}
+@property --kq-item-opacity {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: true;
+}
+
+.kq-rotary-dock {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 60;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transition:
+    bottom 0.35s cubic-bezier(0.44, -0.9, 0.31, 1.55),
+    right 0.35s cubic-bezier(0.44, -0.9, 0.31, 1.55),
+    opacity 0.5s ease;
+}
+
+.kq-rotary-dock.is-dimmed {
+  opacity: 0.22;
+}
+
+.kq-rotary-dock.is-dimmed:hover {
+  opacity: 1;
+}
+
+.kq-rotary-dock:has(.kq-rotary-selector.active) {
+  bottom: 5.5rem;
+  right: 5.5rem;
+  opacity: 1;
+}
+
+.kq-rotary-selector {
+  --radius: clamp(72px, 11vw, 96px);
+  --angle: -90deg;
+  --angle-offset: 90deg;
+  --is-active: 0;
+  --color-accent-off: hsl(267 16% 43%);
+  --color-accent-off-darker: hsl(258 29% 39%);
+  --color-accent-on-code: var(--angle) 100% 65%;
+  --color-accent-on-darker-code: var(--angle) 98% 55%;
+  --color-accent-on: hsl(var(--color-accent-on-code) / 1);
+  --color-accent-on-darker: hsl(var(--color-accent-on-darker-code) / 1);
+  --scene-bg: hsl(307deg 4% 94%);
+  --color-grey: hsl(0 0% 87%);
+  --color-dark-grey: hsl(0 0% 96%);
+  --inner-bg: hsl(0deg 0% 92%);
+  --outer-bg: hsl(223deg 0% 95%);
+  --border-bg: hsl(0deg 0% 85%);
+  --item-color: #334155;
+  --cubic-bezier: cubic-bezier(0.44, -0.9, 0.31, 1.55);
+  --shadow:
+    rgba(0, 0, 0, 0.14) 0px 2px 6px -1px,
+    rgba(0, 0, 0, 0.14) 0px 8px 24px -2px,
+    rgba(0, 0, 0, 0.14) 0px 20px 50px -4px;
+
+  pointer-events: auto;
+  width: var(--radius);
+  aspect-ratio: 1 / 1;
+  position: relative;
+  border-radius: 9999px;
+  background: var(--color-dark-grey);
+  box-shadow:
+    inset rgba(0, 0, 0, 0.13) 0px 0px 2px -1px,
+    inset rgba(0, 0, 0, 0.13) 0px 2px 8px -2px,
+    inset rgba(0, 0, 0, 0.13) 0px 8px 34px -2px;
+}
+
+html.dark .kq-rotary-selector {
+  --scene-bg: hsl(207deg 20% 14%);
+  --color-grey: hsl(0 0% 10%);
+  --color-dark-grey: hsl(215 24% 12%);
+  --inner-bg: hsl(215deg 25% 11%);
+  --outer-bg: hsl(215deg 28% 7%);
+  --border-bg: hsl(215deg 18% 14%);
+  --item-color: #e2e8f0;
+}
+
+.kq-rotary-selector::after {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-image: linear-gradient(to bottom, var(--scene-bg), var(--color-grey));
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
+  transition: transform 0.15s ease;
+  pointer-events: none;
+}
+
+.kq-rotary-selector:has(.kq-rotary-knob:active)::after {
+  transform: scale(0.95);
+}
+
+.kq-rotary-knob {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  transform: rotate(calc(var(--angle) + var(--angle-offset)));
+  transition: transform 0.4s var(--cubic-bezier);
+  z-index: 3;
+  cursor: pointer;
+  border-radius: 9999px;
+}
+
+.kq-rotary-knob::after {
+  content: '';
+  display: block;
+  position: absolute;
+  width: 5%;
+  height: 16%;
+  top: 12px;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, var(--color-accent-off), var(--color-accent-off-darker));
+  box-shadow:
+    0 0 1px rgb(0 0 0 / 40%),
+    0 0 2px 1px rgb(0 0 0 / 20%),
+    inset 0 1px 2px var(--color-accent-on),
+    inset 0 -1px 2px var(--color-accent-on-darker),
+    0 0 calc(var(--is-active) * 4px) var(--color-accent-on),
+    0 0 calc(var(--is-active) * 16px) hsl(var(--color-accent-on-code) / 0.55);
+}
+
+.kq-rotary-selector.active {
+  --is-active: 1;
+}
+
+.kq-rotary-selector.active .kq-rotary-knob::after,
+.kq-rotary-knob:hover::after {
+  background: linear-gradient(to top, var(--color-accent-on), var(--color-accent-on-darker));
+}
+
+.kq-rotary-selector ul {
+  --kq-selector-w: 90;
+  --kq-border-w: 0;
+  --kq-icon-offset: 100;
+  --kq-item-opacity: 0;
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.kq-rotary-selector.active ul {
+  --kq-selector-w: 255;
+  --kq-border-w: 12;
+  --kq-icon-offset: 7;
+  --kq-item-opacity: 1;
+  pointer-events: auto;
+}
+
+.kq-rotary-selector ul::before,
+.kq-rotary-selector ul::after {
+  content: '';
+  display: block;
+  position: absolute;
+  border-radius: 9999px;
+}
+
+.kq-rotary-selector ul::before {
+  transition: --kq-selector-w 0.3s ease;
+  width: calc(var(--kq-selector-w) * 1%);
+  height: calc(var(--kq-selector-w) * 1%);
+  box-shadow: var(--shadow);
+  background: var(--inner-bg);
+}
+
+.kq-rotary-selector ul::after {
+  --color-shadow: hsl(var(--color-accent-on-code) / 0.55);
+  --color-shadow-darker: hsl(var(--color-accent-on-darker-code) / 0.55);
+  --shadow-width: calc(var(--is-active) * calc(var(--radius) / 12));
+  transition:
+    --kq-border-w 0.35s var(--cubic-bezier) 0.15s,
+    box-shadow 0.35s var(--cubic-bezier) 0.15s;
+  width: calc(100% + calc(var(--radius) / 9) + calc(var(--kq-border-w) * 2px));
+  height: calc(100% + calc(var(--radius) / 9) + calc(var(--kq-border-w) * 2px));
+  box-shadow:
+    0 0 calc(var(--is-active) * 2px) var(--color-shadow-darker),
+    0 0 calc(var(--is-active) * 8px) var(--color-shadow),
+    0 0 0 var(--shadow-width) var(--outer-bg),
+    var(--shadow);
+  background: var(--border-bg);
+  z-index: -1;
+}
+
+.kq-rotary-selector ul li {
+  position: absolute;
+  width: 30%;
+  height: 118%;
+  left: 0;
+  right: 0;
+  top: -68%;
+  margin: auto;
+  transform-origin: bottom center;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  opacity: var(--kq-item-opacity);
+  transform: rotate(0deg);
+  transition:
+    transform 0.45s ease var(--item-delay, 0s),
+    --kq-icon-offset 0.45s ease,
+    --kq-item-opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.kq-rotary-selector.active ul li {
+  transform: rotate(var(--item-deg, 0deg));
+  pointer-events: auto;
+}
+
+.kq-rotary-item-btn {
+  position: relative;
+  top: calc(var(--kq-icon-offset) * 1%);
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: var(--item-color);
+  opacity: 0.5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+
+.kq-rotary-selector ul li:hover .kq-rotary-item-btn,
+.kq-rotary-selector ul li.is-selected .kq-rotary-item-btn {
+  opacity: 1;
+  color: var(--color-accent-on);
+  transform: scale(1.12);
+}
+
+.kq-rotary-selector ul li.is-selected .kq-rotary-item-btn::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: var(--color-accent-on);
+  opacity: 0.24;
+  filter: blur(8px);
+  z-index: -1;
+}
+
+.kq-rotary-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kq-rotary-tooltip {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #0f172a;
+  color: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.kq-rotary-selector.active ul li:hover .kq-rotary-tooltip {
+  opacity: 1;
+}
