@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
   type User as FirebaseUser,
@@ -157,17 +159,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const providerId =
       fbUser.providerData?.find((p) => p.providerId === 'github.com')?.providerId ||
       (githubUsername ? 'github.com' : 'password');
-    const token = await fbUser.getIdToken().catch(() => `fb_session_${fbUser.uid}`);
-
-    let firestoreProfile: Partial<UserProfile> = {};
-    if (db) {
-      try {
-        const snap = await getDoc(doc(db, 'profiles', fbUser.uid));
-        if (snap.exists()) {
-          firestoreProfile = snap.data() as Partial<UserProfile>;
-        }
-      } catch {}
-    }
 
     let extraFields: Partial<UserProfile> = {};
     try {
@@ -175,65 +166,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (extraRaw) extraFields = JSON.parse(extraRaw);
     } catch {}
 
-    const mergedExtra = { ...firestoreProfile, ...extraFields, ...(extraProfile || {}) };
+    const immediateExtra = { ...extraFields, ...(extraProfile || {}) };
     const role: UserRole = email.includes('admin')
       ? 'admin'
-      : (mergedExtra.role as UserRole) || roleHint;
+      : (immediateExtra.role as UserRole) || roleHint;
     const displayName =
-      mergedExtra.fullName ||
-      mergedExtra.name ||
+      immediateExtra.fullName ||
+      immediateExtra.name ||
       fbUser.displayName ||
       githubUsername ||
       email.split('@')[0] ||
       'Learner';
 
-    const baseProfile = buildProfile({
-      uid: fbUser.uid,
-      email,
-      name: displayName,
-      role,
-      photoURL: mergedExtra.photoURL || fbUser.photoURL,
-      provider: providerId,
-      githubUsername: githubUsername || mergedExtra.githubUsername,
-      isVerified: Boolean(fbUser.emailVerified ?? true),
-    });
+    const buildMergedProfile = (extra: Partial<UserProfile>): UserProfile => {
+      const resolvedRole: UserRole = email.includes('admin')
+        ? 'admin'
+        : (extra.role as UserRole) || roleHint;
+      const resolvedName =
+        extra.fullName ||
+        extra.name ||
+        fbUser.displayName ||
+        githubUsername ||
+        email.split('@')[0] ||
+        'Learner';
 
-    const profile: UserProfile = {
-      ...baseProfile,
-      ...mergedExtra,
-      uid: fbUser.uid,
-      email,
-      fullName: displayName,
-      name: displayName,
-      role,
-      provider: providerId,
-      providerId,
-      updatedAt: new Date().toISOString(),
+      const base = buildProfile({
+        uid: fbUser.uid,
+        email,
+        name: resolvedName,
+        role: resolvedRole,
+        photoURL: extra.photoURL || fbUser.photoURL,
+        provider: providerId,
+        githubUsername: githubUsername || extra.githubUsername,
+        isVerified: Boolean(fbUser.emailVerified ?? true),
+      });
+
+      return {
+        ...base,
+        ...extra,
+        uid: fbUser.uid,
+        email,
+        fullName: resolvedName,
+        name: resolvedName,
+        role: resolvedRole,
+        provider: providerId,
+        providerId,
+        updatedAt: new Date().toISOString(),
+      };
     };
 
-    if (db) {
-      try {
-        await setDoc(
-          doc(db, 'profiles', profile.uid),
-          {
-            ...profile,
-            id: profile.uid,
-            full_name: profile.fullName,
-            avatar_url: profile.photoURL || null,
-            github_url: profile.githubUrl || '',
-            linkedin_url: profile.linkedin || '',
-            portfolio_url: profile.portfolio || '',
-          },
-          { merge: true }
-        );
-      } catch {}
-    }
-
+    const immediateProfile = buildMergedProfile(immediateExtra);
     const authUser: AuthUser = {
       uid: fbUser.uid,
       email: fbUser.email || email,
       displayName,
-      photoURL: profile.photoURL || fbUser.photoURL || null,
+      photoURL: immediateProfile.photoURL || fbUser.photoURL || null,
       emailVerified: Boolean(fbUser.emailVerified ?? true),
       providerData: [{ providerId }],
       metadata: {
@@ -243,8 +230,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       getIdToken: () => fbUser.getIdToken(),
     };
 
-    persistSession(profile, authUser, token);
-    return profile;
+    const cachedToken = localStorage.getItem('shaivika_auth_token') || `fb_session_${fbUser.uid}`;
+    persistSession(immediateProfile, authUser, cachedToken);
+
+    // Sync token & Firestore profile in the background so authentication never blocks UI navigation
+    void (async () => {
+      try {
+        const freshToken = await fbUser.getIdToken().catch(() => cachedToken);
+        let firestoreProfile: Partial<UserProfile> = {};
+        if (db) {
+          try {
+            const snap = await getDoc(doc(db, 'profiles', fbUser.uid));
+            if (snap.exists()) {
+              firestoreProfile = snap.data() as Partial<UserProfile>;
+            }
+          } catch {}
+        }
+
+        const syncedProfile = buildMergedProfile({
+          ...firestoreProfile,
+          ...extraFields,
+          ...(extraProfile || {}),
+        });
+
+        if (db) {
+          try {
+            await setDoc(
+              doc(db, 'profiles', syncedProfile.uid),
+              {
+                ...syncedProfile,
+                id: syncedProfile.uid,
+                full_name: syncedProfile.fullName,
+                avatar_url: syncedProfile.photoURL || null,
+                github_url: syncedProfile.githubUrl || '',
+                linkedin_url: syncedProfile.linkedin || '',
+                portfolio_url: syncedProfile.portfolio || '',
+              },
+              { merge: true }
+            );
+          } catch {}
+        }
+
+        persistSession(syncedProfile, authUser, freshToken);
+      } catch {}
+    })();
+
+    return immediateProfile;
   };
 
   useEffect(() => {
@@ -253,6 +284,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     async function initAuth() {
       if (firebaseAuth) {
+        getRedirectResult(firebaseAuth)
+          .then(async (res) => {
+            if (!isMounted || !res?.user) return;
+            const screenName = (res as any)?._tokenResponse?.screenName as string | undefined;
+            await resolveFirebaseUser(res.user, 'student', screenName || res.user.displayName || undefined);
+          })
+          .catch(() => {});
+
         const unsubFb = onAuthStateChanged(firebaseAuth, async (fbUser) => {
           if (!isMounted || !fbUser) return;
           const githubUsername =
@@ -388,9 +427,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
     }
 
-    const result = await signInWithPopup(firebaseAuth, githubAuthProvider);
-    const screenName = (result as any)?._tokenResponse?.screenName as string | undefined;
-    return resolveFirebaseUser(result.user, role, screenName || result.user.displayName || undefined);
+    try {
+      const result = await signInWithPopup(firebaseAuth, githubAuthProvider);
+      const screenName = (result as any)?._tokenResponse?.screenName as string | undefined;
+      return resolveFirebaseUser(result.user, role, screenName || result.user.displayName || undefined);
+    } catch (err: any) {
+      const code = String(err?.code || '').toLowerCase();
+      if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) {
+        return null;
+      }
+      if (code.includes('popup-blocked')) {
+        await signInWithRedirect(firebaseAuth, githubAuthProvider);
+        return null;
+      }
+      throw err;
+    }
   };
 
   const logout = async (): Promise<void> => {

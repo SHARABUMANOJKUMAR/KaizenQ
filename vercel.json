@@ -7,6 +7,10 @@
       "destination": "https://shaivika-lms-ai.firebaseapp.com/__/auth/:path*"
     },
     {
+      "source": "/__/firebase/:path*",
+      "destination": "https://shaivika-lms-ai.firebaseapp.com/__/firebase/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

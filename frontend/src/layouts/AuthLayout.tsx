@@ -6,10 +6,10 @@ import { SEOHead } from '@/components/seo/SEOHead';
 
 export const AuthLayout: React.FC = () => {
   return (
-    <div className="min-h-screen w-full bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-['Sora']">
+    <div className="min-h-screen w-full bg-[#f8fafc] dark:bg-[#070b14] kq-mesh-aurora text-slate-900 dark:text-slate-100 flex flex-col font-['Sora']">
       <SEOHead title="Account Access" description="Sign in or create a KaizenQ account" noindex={true} />
 
-      <header className="h-16 px-4 sm:px-8 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-950 flex items-center justify-between">
+      <header className="h-16 px-4 sm:px-8 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl flex items-center justify-between sticky top-0 z-30">
         <Link to="/" className="shrink-0">
           <BrandLogo size="sm" showSubtitle={false} />
         </Link>
