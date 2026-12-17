@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
+import { analyticsService } from '@/services/analyticsService';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { StudentRoute } from '@/components/auth/StudentRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
@@ -282,3 +283,10 @@ const router = createBrowserRouter([
 ]);
 
 export const AppRouter = () => <RouterProvider router={router} />;
+
+if (typeof window !== 'undefined') {
+  void analyticsService.trackPageView(window.location.pathname);
+  router.subscribe((state) => {
+    void analyticsService.trackPageView(state.location.pathname);
+  });
+}
