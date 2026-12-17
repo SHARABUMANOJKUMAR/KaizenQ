@@ -135,19 +135,19 @@ export const CourseTable: React.FC<CourseTableProps> = ({
 
   return (
     <div ref={containerRef}>
-      {/* Desktop Table */}
-      <div className="hidden md:block rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-visible shadow-xs">
+      {/* Desktop Table (borderless, no outer container) */}
+      <div className="hidden md:block overflow-visible">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              <th className="py-3.5 px-5">Name</th>
-              <th className="py-3.5 px-4">Lessons</th>
-              <th className="py-3.5 px-4">Status</th>
-              <th className="py-3.5 px-4">Last Updated</th>
-              <th className="py-3.5 px-5 text-right">Actions</th>
+            <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th className="py-3 pr-4">Name</th>
+              <th className="py-3 px-4">Lessons</th>
+              <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4">Last Updated</th>
+              <th className="py-3 pl-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-sm">
             {courses.map((course) => {
               const rowKey = `${course.source}_${course.id}`;
               const isPublished = course.status === 'Published';
