@@ -77,6 +77,8 @@ interface TerminalEntry {
 
 interface ProfessionalIDEProps {
   initialProblemId?: string;
+  initialCode?: string;
+  initialLanguage?: string;
   onBack?: () => void;
   isAssessment?: boolean;
 }
@@ -249,6 +251,8 @@ const extractInputPrompts = (code: string): string[] => {
 
 export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({
   initialProblemId,
+  initialCode,
+  initialLanguage,
   onBack,
   isAssessment = false,
 }) => {
@@ -256,6 +260,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({
   const challenges = useMemo<Challenge[]>(() => challengeProvider.getChallenges(), []);
 
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(() => {
+    if (initialCode !== undefined) return 'free';
     if (initialProblemId) return 'problem';
     try {
       const saved = localStorage.getItem(WORKSPACE_MODE_KEY);
@@ -324,7 +329,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({
     return DEFAULT_FILES;
   });
 
-  const [activeFileId, setActiveFileId] = useState<string>(() => files[0]?.id || '');
+  const [activeFileId, setActiveFileId] = useState<string>(() =>
+    initialCode !== undefined ? '' : files[0]?.id || ''
+  );
   const [openTabIds, setOpenTabIds] = useState<string[]>(() =>
     files.slice(0, 4).map((f) => f.id)
   );
@@ -390,6 +397,7 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({
   const [langSearch, setLangSearch] = useState<string>('');
 
   const [scratchCode, setScratchCode] = useState<string>(() => {
+    if (initialCode !== undefined) return initialCode;
     try {
       return localStorage.getItem(SCRATCH_CODE_KEY) || '';
     } catch {
@@ -397,6 +405,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({
     }
   });
   const [scratchLanguage, setScratchLanguage] = useState<string>(() => {
+    if (initialLanguage && SUPPORTED_LANGUAGES[initialLanguage]) {
+      return initialLanguage;
+    }
     try {
       return localStorage.getItem(SCRATCH_LANG_KEY) || 'python';
     } catch {
@@ -406,7 +417,9 @@ export const ProfessionalIDE: React.FC<ProfessionalIDEProps> = ({
   const [saveAsModalOpen, setSaveAsModalOpen] = useState<boolean>(false);
   const [saveAsName, setSaveAsName] = useState<string>('');
 
-  const [autoDetect, setAutoDetect] = useState<boolean>(true);
+  const [autoDetect, setAutoDetect] = useState<boolean>(() =>
+    !(initialCode !== undefined && initialLanguage && SUPPORTED_LANGUAGES[initialLanguage])
+  );
   const [detectionUncertain, setDetectionUncertain] = useState<boolean>(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState<boolean>(false);
   const [problemLanguage, setProblemLanguage] = useState<string>('python');

@@ -16,6 +16,15 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin';
     }
 
+    function isAdminOrInstructor() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && (
+          get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin' ||
+          get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'instructor'
+        );
+    }
+
     // User & Academic Profiles (Resume & Portfolio Builder fields)
     match /profiles/{userId} {
       allow read: if isOwner(userId) || isAdmin();
@@ -119,6 +128,22 @@ service cloud.firestore {
     match /inquiries/{inquiryId} {
       allow create: if true;
       allow read, update, delete: if isAdmin();
+    }
+
+    // Text-Based (.txt Markdown) Courses
+    match /text_courses/{courseId} {
+      allow read: if resource.data.status == 'Published' || isAdminOrInstructor();
+      allow write: if isAdminOrInstructor();
+    }
+
+    match /text_course_progress/{progressId} {
+      allow read: if isAdminOrInstructor() || (isSignedIn() && (
+        resource == null ||
+        resource.data.userId == request.auth.uid ||
+        progressId.matches('^' + request.auth.uid + '_.*')
+      ));
+      allow create, update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     // Default deny

@@ -84,6 +84,8 @@ const AdminCoupons = lazyLoad(() => import('@/pages/admin/AdminCoupons'), 'Admin
 const CareersPage = lazyLoad(() => import('@/pages/careers/CareersPage'), 'CareersPage');
 const AdminInternships = lazyLoad(() => import('@/pages/admin/AdminInternships'), 'AdminInternships');
 const AdminInternshipStudio = lazyLoad(() => import('@/pages/admin/AdminInternshipStudio'), 'AdminInternshipStudio');
+const AdminTextCourses = lazyLoad(() => import('@/pages/admin/AdminTextCourses'), 'AdminTextCourses');
+const TextCourseViewerPage = lazyLoad(() => import('@/pages/textCourses/TextCourseViewerPage'), 'TextCourseViewerPage');
 const NotFound = lazyLoad(() => import('@/pages/NotFound'), 'NotFound');
 
 // ─── Simple placeholder pages for coming-soon admin sections ─────────────────
@@ -123,6 +125,7 @@ const router = createBrowserRouter([
       { path: 'internship/:slug', element: <CareersPage /> },
       { path: 'jobs', element: <Navigate to="/careers" replace /> },
       { path: 'lms', element: <LmsHub /> },
+      { path: 'text-courses/demo', element: <TextCourseViewerPage /> },
       { path: 'unauthorized', element: <Unauthorized /> },
     ],
   },
@@ -204,6 +207,7 @@ const router = createBrowserRouter([
       { path: 'dashboard/practice-lab', element: <PracticeLabPage /> },
       { path: 'dashboard/courses', element: <CoursesList /> },
       { path: 'dashboard/course/:slug', element: <CourseView /> },
+      { path: 'dashboard/text-courses/:courseId?', element: <TextCourseViewerPage /> },
     ],
   },
   // Dedicated Administrative & Instructor Management Routes
@@ -229,6 +233,7 @@ const router = createBrowserRouter([
       { path: 'coupons', element: <AdminCoupons /> },
       { path: 'coupon', element: <Navigate to="/admin/coupons" replace /> },
       { path: 'courses', element: <Courses /> },
+      { path: 'text-courses', element: <AdminTextCourses /> },
       { path: 'courses/create', element: <AdminCourseCreate /> },
       { path: 'courses/bulk-import', element: <AdminBulkImport /> },
       { path: 'bulk-import', element: <AdminBulkImport /> },
