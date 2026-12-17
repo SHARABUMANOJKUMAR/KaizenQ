@@ -6,9 +6,14 @@ import { getAnalytics, isSupported as isAnalyticsSupported, type Analytics } fro
 
 const env = import.meta.env as Record<string, string | undefined>;
 
+const resolvedAuthDomain =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('kaizenq.in')
+    ? 'kaizenq.in'
+    : (env.VITE_FIREBASE_AUTH_DOMAIN || 'kaizenq.in').trim();
+
 const firebaseConfig = {
   apiKey: (env.VITE_FIREBASE_API_KEY || '').trim(),
-  authDomain: (env.VITE_FIREBASE_AUTH_DOMAIN || '').trim(),
+  authDomain: resolvedAuthDomain,
   projectId: (env.VITE_FIREBASE_PROJECT_ID || '').trim(),
   storageBucket: (env.VITE_FIREBASE_STORAGE_BUCKET || '').trim(),
   messagingSenderId: (env.VITE_FIREBASE_MESSAGING_SENDER_ID || '').trim(),
