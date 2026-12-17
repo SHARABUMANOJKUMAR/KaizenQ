@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogOut, ShieldAlert, X, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
+import { LogOut, X, Loader2, CheckCircle2 } from 'lucide-react';
 
 export interface LogoutConfirmModalProps {
   isOpen: boolean;
@@ -57,16 +57,16 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
 
   const roleBadgeColor =
     userRole === 'admin'
-      ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-500/30'
       : userRole === 'instructor'
-      ? 'bg-purple-500/15 text-purple-400 border-purple-500/30'
-      : 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30';
+      ? 'bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-200 dark:border-purple-500/30'
+      : 'bg-sky-50 dark:bg-sky-500/15 text-[#0284c7] dark:text-sky-400 border-sky-200 dark:border-sky-500/30';
 
   const modalContent = (
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md font-sans pointer-events-auto select-none"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/45 dark:bg-slate-950/75 backdrop-blur-sm font-sans pointer-events-auto select-none"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isProcessing) {
               onCancel();
@@ -77,34 +77,29 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
           aria-labelledby="logout-modal-title"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 15 }}
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.92, y: 15 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md bg-slate-900/95 dark:bg-slate-900/95 border border-slate-750/70 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-black/80 text-slate-100 overflow-hidden space-y-5 backdrop-blur-xl pointer-events-auto"
+            className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl text-slate-900 dark:text-slate-100 space-y-5 pointer-events-auto"
           >
-            {/* Ambient Glow Effects */}
-            <div className="absolute -top-16 -right-16 w-52 h-52 bg-rose-500/15 blur-3xl rounded-full pointer-events-none" />
-            <div className="absolute -bottom-16 -left-16 w-52 h-52 bg-blue-500/10 blur-3xl rounded-full pointer-events-none" />
-
             {/* Header */}
-            <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-rose-950/80 border border-rose-500/40 text-rose-400 flex items-center justify-center shadow-lg shadow-rose-950/50 shrink-0">
-                  <LogOut className="w-6 h-6 text-rose-400 animate-pulse" />
+                <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/25 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <LogOut className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold uppercase tracking-wider mb-1 bg-rose-500/15 text-rose-400 border-rose-500/30">
-                    <ShieldAlert className="w-3 h-3" />
-                    Account Security
-                  </span>
                   <h3
                     id="logout-modal-title"
-                    className="text-lg sm:text-xl font-heading font-black text-white tracking-tight"
+                    className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight"
                   >
-                    Confirm Sign Out?
+                    Sign out of KaizenQ?
                   </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    You can sign back in anytime to continue learning.
+                  </p>
                 </div>
               </div>
 
@@ -116,56 +111,52 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
                 }}
                 aria-label="Close modal"
                 disabled={isProcessing}
-                className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-400 hover:text-white transition-all cursor-pointer border border-slate-700/40 hover:border-slate-600 disabled:opacity-50 active:scale-95"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* User Profile Card */}
-            <div className="relative z-10 p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex items-center gap-3.5 shadow-inner">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 flex items-center gap-3">
               {userAvatar ? (
                 <img
                   src={userAvatar}
                   alt={userName}
-                  className="w-11 h-11 rounded-full object-cover border-2 border-slate-700 shadow-sm shrink-0"
+                  className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                 />
               ) : (
-                <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-sky-500 via-indigo-500 to-purple-600 text-white font-black text-sm flex items-center justify-center border-2 border-slate-700 shadow-sm shrink-0">
+                <div className="w-10 h-10 rounded-full bg-[#0284c7] text-white font-bold text-sm flex items-center justify-center shrink-0">
                   {userName.charAt(0).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="text-sm font-bold text-white truncate max-w-[160px] sm:max-w-[200px]">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-[165px] sm:max-w-[200px]">
                     {userName}
                   </h4>
                   <span
-                    className={`px-2 py-0.5 rounded-md border text-[9px] font-extrabold uppercase ${roleBadgeColor}`}
+                    className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase ${roleBadgeColor}`}
                   >
                     {roleFormatted}
                   </span>
                 </div>
                 {userEmail && (
-                  <p className="text-xs text-slate-400 truncate mt-0.5">{userEmail}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    {userEmail}
+                  </p>
                 )}
               </div>
             </div>
 
-            {/* Information Notice */}
-            <div className="relative z-10 rounded-2xl p-3.5 bg-slate-800/40 border border-slate-800 text-xs sm:text-sm text-slate-300 font-normal leading-relaxed space-y-1.5">
-              <p>
-                Are you sure you want to log out from{' '}
-                <strong className="text-white font-semibold">Kaizen Q LMS</strong>?
-              </p>
-              <div className="flex items-center gap-2 text-[11px] sm:text-xs text-emerald-400 font-medium pt-0.5">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-                <span>Your learning progress & sandbox data are auto-saved in cloud.</span>
-              </div>
+            {/* Auto-save reassurance */}
+            <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium px-1">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Your course progress and sandbox work are saved automatically.</span>
             </div>
 
             {/* Action Buttons */}
-            <div className="relative z-10 flex flex-col-reverse sm:flex-row items-center gap-3 pt-1">
+            <div className="flex flex-col-reverse sm:flex-row items-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={(e) => {
@@ -173,9 +164,9 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
                   if (!isProcessing) onCancel();
                 }}
                 disabled={isProcessing}
-                className="w-full sm:w-1/2 py-3 px-5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer text-center active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none"
+                className="w-full sm:w-1/2 py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-center disabled:opacity-50"
               >
-                Stay Logged In
+                Stay Signed In
               </button>
 
               <button
@@ -185,7 +176,7 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
                   if (!isProcessing) onConfirm();
                 }}
                 disabled={isProcessing}
-                className="w-full sm:w-1/2 py-3 px-6 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-500 hover:to-rose-500 text-white text-xs sm:text-sm font-bold transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-red-600/30 hover:shadow-red-600/45 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none group"
+                className="w-full sm:w-1/2 py-2.5 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-60"
               >
                 {isProcessing ? (
                   <>
@@ -194,8 +185,8 @@ export const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
                   </>
                 ) : (
                   <>
+                    <LogOut className="w-4 h-4" />
                     <span>Sign Out</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </>
                 )}
               </button>
