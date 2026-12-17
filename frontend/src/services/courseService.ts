@@ -798,7 +798,9 @@ function normalizeCourseToICourse(c: any): ICourse {
       };
 
   let normalizedStatus: CourseStatus = 'published';
-  if (c.status) {
+  if (c.published === false) {
+    normalizedStatus = 'draft';
+  } else if (c.status) {
     const s = String(c.status).toLowerCase();
     if (s === 'published') normalizedStatus = 'published';
     else if (s === 'draft') normalizedStatus = 'draft';
@@ -1573,6 +1575,7 @@ class CourseService {
                 ? course.syllabus
                 : [],
               published: isPublished,
+              status: isPublished ? 'published' : 'draft',
               is_featured: Boolean(course.featured),
               is_deleted: false,
               enrolled_count: Number(course.enrollmentCount ?? 0),

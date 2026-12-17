@@ -1,53 +1,299 @@
-import React from 'react';
-import type { CourseItem } from '@/contexts/CourseContext';
-import CourseRow from './CourseRow';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Copy,
+  Edit,
+  Eye,
+  FileText,
+  Globe,
+  MoreVertical,
+  Trash2,
+} from 'lucide-react';
+import type { UnifiedCourseRow } from './CourseWizardModal';
 
 interface CourseTableProps {
-  courses: CourseItem[];
-  onView: (course: CourseItem) => void;
-  onEdit: (course: CourseItem) => void;
-  onTogglePublish: (course: CourseItem) => void;
-  onDelete: (course: CourseItem) => void;
+  courses: UnifiedCourseRow[];
+  onEdit: (course: UnifiedCourseRow) => void;
+  onPreview: (course: UnifiedCourseRow) => void;
+  onTogglePublish: (course: UnifiedCourseRow) => void;
+  onDuplicate: (course: UnifiedCourseRow) => void;
+  onDelete: (course: UnifiedCourseRow) => void;
+}
+
+function formatDate(raw: string): string {
+  if (!raw) return '—';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
 export const CourseTable: React.FC<CourseTableProps> = ({
   courses,
-  onView,
   onEdit,
+  onPreview,
   onTogglePublish,
+  onDuplicate,
   onDelete,
 }) => {
+  const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpenMenuKey(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuKey(null);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
+
+  const renderMenu = (course: UnifiedCourseRow, keyId: string) => {
+    const isPublished = course.status === 'Published';
+    if (openMenuKey !== keyId) return null;
+
+    return (
+      <div
+        role="menu"
+        className="absolute right-0 top-full mt-1.5 z-30 w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1.5 text-xs"
+      >
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setOpenMenuKey(null);
+            onPreview(course);
+          }}
+          className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-2 cursor-pointer"
+        >
+          <Eye className="w-3.5 h-3.5 text-[#0284c7]" />
+          <span>Preview</span>
+        </button>
+
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setOpenMenuKey(null);
+            onTogglePublish(course);
+          }}
+          className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-2 cursor-pointer"
+        >
+          {isPublished ? (
+            <>
+              <FileText className="w-3.5 h-3.5 text-amber-500" />
+              <span>Unpublish</span>
+            </>
+          ) : (
+            <>
+              <Globe className="w-3.5 h-3.5 text-emerald-500" />
+              <span>Publish</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setOpenMenuKey(null);
+            onDuplicate(course);
+          }}
+          className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-2 cursor-pointer"
+        >
+          <Copy className="w-3.5 h-3.5 text-slate-500" />
+          <span>Duplicate</span>
+        </button>
+
+        <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setOpenMenuKey(null);
+            onDelete(course);
+          }}
+          className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center gap-2 cursor-pointer"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>Delete</span>
+        </button>
+      </div>
+    );
+  };
+
   return (
-    <div className="w-full overflow-x-auto rounded-3xl border border-sky-100 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm">
-      <table className="w-full border-collapse text-left min-w-[950px]">
-        <thead>
-          <tr className="sticky top-0 z-10 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-sky-100 dark:border-slate-800 text-[11px] font-heading font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider select-none">
-            <th className="py-4 px-4 font-bold">Thumbnail</th>
-            <th className="py-4 px-4 font-bold">Course Title</th>
-            <th className="py-4 px-4 font-bold">Category</th>
-            <th className="py-4 px-4 font-bold">Level</th>
-            <th className="py-4 px-4 font-bold">Price (₹)</th>
-            <th className="py-4 px-4 font-bold">Instructor</th>
-            <th className="py-4 px-4 font-bold">Duration</th>
-            <th className="py-4 px-4 font-bold">Status</th>
-            <th className="py-4 px-4 font-bold">Students</th>
-            <th className="py-4 px-4 font-bold">Created Date</th>
-            <th className="py-4 px-4 font-bold text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-          {courses.map((course) => (
-            <CourseRow
-              key={course.id}
-              course={course}
-              onView={onView}
-              onEdit={onEdit}
-              onTogglePublish={onTogglePublish}
-              onDelete={onDelete}
-            />
-          ))}
-        </tbody>
-      </table>
+    <div ref={containerRef}>
+      {/* Desktop Table (borderless, no outer container) */}
+      <div className="hidden md:block overflow-visible">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th className="py-3 pr-4">Name</th>
+              <th className="py-3 px-4">Lessons</th>
+              <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4">Last Updated</th>
+              <th className="py-3 pl-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-sm">
+            {courses.map((course) => {
+              const rowKey = `${course.source}_${course.id}`;
+              const isPublished = course.status === 'Published';
+
+              return (
+                <tr
+                  key={rowKey}
+                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                >
+                  <td className="py-3.5 px-5">
+                    <div className="font-bold text-slate-900 dark:text-white line-clamp-1">
+                      {course.title}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
+                      <span>{course.category || 'General'}</span>
+                      {course.source === 'text' && (
+                        <span className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-[#0284c7] text-[10px] font-bold">
+                          .txt
+                        </span>
+                      )}
+                    </div>
+                  </td>
+
+                  <td className="py-3.5 px-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    {course.lessonsCount > 0 ? `${course.lessonsCount} lessons` : '—'}
+                  </td>
+
+                  <td className="py-3.5 px-4">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        isPublished
+                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
+                      {course.status}
+                    </span>
+                  </td>
+
+                  <td className="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400">
+                    {formatDate(course.updatedAt)}
+                  </td>
+
+                  <td className="py-3.5 px-5 text-right">
+                    <div className="inline-flex items-center justify-end gap-1.5 relative">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(course)}
+                        className="h-8 px-3 rounded-lg bg-[#0284c7]/10 hover:bg-[#0284c7]/20 text-[#0284c7] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-label={`More actions for ${course.title}`}
+                        aria-expanded={openMenuKey === `d_${rowKey}`}
+                        onClick={() =>
+                          setOpenMenuKey((prev) =>
+                            prev === `d_${rowKey}` ? null : `d_${rowKey}`
+                          )
+                        }
+                        className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+
+                      {renderMenu(course, `d_${rowKey}`)}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile Cards */}
+      <div className="grid grid-cols-1 gap-3 md:hidden">
+        {courses.map((course) => {
+          const rowKey = `${course.source}_${course.id}`;
+          const isPublished = course.status === 'Published';
+
+          return (
+            <article
+              key={rowKey}
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 shadow-xs"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">
+                    {course.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {course.category || 'General'}
+                    {course.source === 'text' ? ' · .txt' : ''}
+                  </p>
+                </div>
+
+                <span
+                  className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    isPublished
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  {course.status}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <span>{course.lessonsCount > 0 ? `${course.lessonsCount} lessons` : '— lessons'}</span>
+                <span>Updated {formatDate(course.updatedAt)}</span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 relative pt-1">
+                <button
+                  type="button"
+                  onClick={() => onEdit(course)}
+                  className="flex-1 h-9 px-3 rounded-xl bg-[#0284c7]/10 hover:bg-[#0284c7]/20 text-[#0284c7] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label={`More actions for ${course.title}`}
+                  aria-expanded={openMenuKey === `m_${rowKey}`}
+                  onClick={() =>
+                    setOpenMenuKey((prev) =>
+                      prev === `m_${rowKey}` ? null : `m_${rowKey}`
+                    )
+                  }
+                  className="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 inline-flex items-center justify-center cursor-pointer"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </button>
+
+                {renderMenu(course, `m_${rowKey}`)}
+              </div>
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
 };
