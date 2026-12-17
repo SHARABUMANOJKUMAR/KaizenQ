@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
   type User as FirebaseUser,
@@ -282,6 +284,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     async function initAuth() {
       if (firebaseAuth) {
+        getRedirectResult(firebaseAuth)
+          .then(async (res) => {
+            if (!isMounted || !res?.user) return;
+            const screenName = (res as any)?._tokenResponse?.screenName as string | undefined;
+            await resolveFirebaseUser(res.user, 'student', screenName || res.user.displayName || undefined);
+          })
+          .catch(() => {});
+
         const unsubFb = onAuthStateChanged(firebaseAuth, async (fbUser) => {
           if (!isMounted || !fbUser) return;
           const githubUsername =
@@ -417,9 +427,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
     }
 
-    const result = await signInWithPopup(firebaseAuth, githubAuthProvider);
-    const screenName = (result as any)?._tokenResponse?.screenName as string | undefined;
-    return resolveFirebaseUser(result.user, role, screenName || result.user.displayName || undefined);
+    try {
+      const result = await signInWithPopup(firebaseAuth, githubAuthProvider);
+      const screenName = (result as any)?._tokenResponse?.screenName as string | undefined;
+      return resolveFirebaseUser(result.user, role, screenName || result.user.displayName || undefined);
+    } catch (err: any) {
+      const code = String(err?.code || '').toLowerCase();
+      if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) {
+        return null;
+      }
+      if (code.includes('popup-blocked')) {
+        await signInWithRedirect(firebaseAuth, githubAuthProvider);
+        return null;
+      }
+      throw err;
+    }
   };
 
   const logout = async (): Promise<void> => {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Award,
@@ -8,7 +9,10 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Cpu,
+  Layers,
   ShieldCheck,
+  Sparkles,
   Star,
   Terminal,
 } from 'lucide-react';
@@ -135,32 +139,37 @@ export const LandingPage: React.FC = () => {
       <OrganizationSchema />
       <CoFounderSchema />
 
-      {/* 1. Hero Section (Left Title + Right Logo with Text-Only Bubble Smash Effect) */}
-      <section className="relative py-6 sm:py-10 lg:py-14 flex items-center">
+      {/* 1. Hero Section — Next-Gen 3D Orbital Stage & Aurora Mesh */}
+      <section className="relative py-8 sm:py-12 lg:py-16 flex items-center overflow-hidden rounded-3xl">
         {/* Subtle dot grid pattern fading softly at edges */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-65 dark:opacity-45"
           style={{
-            backgroundImage: 'radial-gradient(rgba(99, 102, 241, 0.20) 1.25px, transparent 1.25px)',
+            backgroundImage: 'radial-gradient(rgba(99, 102, 241, 0.24) 1.25px, transparent 1.25px)',
             backgroundSize: '24px 24px',
             maskImage: 'radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 85%)',
             WebkitMaskImage: 'radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 85%)',
           }}
         />
 
-        <div className="relative z-10 w-full px-2 sm:px-4">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-10">
+        <div className="relative z-10 w-full px-3 sm:px-6">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-12">
             {/* Left Side: Title + Bubble & Smash Dynamic Headline */}
-            <div className="flex-1 text-center lg:text-left space-y-4">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold tracking-wide">
-                <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping" />
-                <span>KaizenQ • Shaivika IT Technologies</span>
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 text-center lg:text-left space-y-5"
+            >
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full kq-glass-card text-indigo-700 dark:text-indigo-300 text-xs font-semibold tracking-wide">
+                <span className="w-2 h-2 rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500 animate-ping" />
+                <span>KaizenQ &bull; Shaivika IT Technologies</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.12]">
+              <h1 className="text-3xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.1]">
                 Build Real Skills With{' '}
-                <span className="block mt-1.5 min-h-[1.25em]">
+                <span className="block mt-2 min-h-[1.25em]">
                   <span key={heroTitleIndex} className="inline-flex flex-wrap justify-center lg:justify-start gap-x-[0.26em]">
                     {HERO_SMASH_TITLES[heroTitleIndex].split(' ').map((word, wIdx) => (
                       <span key={wIdx} className="inline-flex whitespace-nowrap">
@@ -178,7 +187,7 @@ export const LandingPage: React.FC = () => {
                                   animationDelay: `${globalIdx * 26}ms`,
                                 } as React.CSSProperties
                               }
-                              className="kq-char-bubble-smash bg-gradient-to-r from-indigo-600 via-sky-500 to-violet-600 dark:from-indigo-400 dark:via-cyan-300 dark:to-violet-400 bg-clip-text text-transparent"
+                              className="kq-char-bubble-smash bg-gradient-to-r from-blue-600 via-violet-600 via-pink-500 to-cyan-500 dark:from-blue-400 dark:via-violet-400 dark:to-cyan-300 bg-clip-text text-transparent"
                             >
                               {char}
                             </span>
@@ -191,82 +200,123 @@ export const LandingPage: React.FC = () => {
               </h1>
 
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                Structured engineering tracks, mentored internship cohorts, in-browser coding labs, and verifiable certificates.
+                Structured engineering tracks, mentored internship cohorts, in-browser coding labs, AI tutoring, and QR-verifiable certificates.
               </p>
 
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
                 <Link
                   to="/courses"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-all hover:-translate-y-0.5"
+                  className="kq-btn-glow inline-flex items-center gap-2 px-6 py-3 rounded-full text-white text-sm font-bold"
                 >
                   <span>Browse Courses</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/careers"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 text-sm font-semibold backdrop-blur-sm transition-all hover:-translate-y-0.5"
+                  className="kq-glass-card inline-flex items-center gap-2 px-6 py-3 rounded-full text-slate-800 dark:text-slate-100 text-sm font-semibold hover:border-indigo-400/50 transition-all hover:-translate-y-0.5"
                 >
                   <span>Explore Internships</span>
                 </Link>
               </div>
-            </div>
 
-            {/* Right Side: Clean KaizenQ Logo */}
-            <div className="shrink-0 flex items-center justify-center lg:pr-4">
-              <div className="relative flex flex-col items-center justify-center select-none group">
-                <div className="relative flex items-center justify-center">
-                  {/* Soft ambient radial glow aura centered directly behind logo */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-56 sm:w-64 sm:h-64 rounded-full"
-                  >
-                    <div
-                      className="absolute inset-0 rounded-full dark:opacity-0 transition-opacity duration-300"
-                      style={{
-                        background:
-                          'radial-gradient(circle, rgba(59,130,246,0.22) 0%, rgba(99,102,241,0.12) 45%, transparent 72%)',
-                        filter: 'blur(28px)',
-                      }}
-                    />
-                    <div
-                      className="absolute inset-0 rounded-full opacity-0 dark:opacity-100 transition-opacity duration-300"
-                      style={{
-                        background:
-                          'radial-gradient(circle, rgba(56,189,248,0.28) 0%, rgba(99,102,241,0.20) 45%, transparent 72%)',
-                        filter: 'blur(32px)',
-                      }}
-                    />
-                  </div>
+              {/* Capability Highlight Strip */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-2">
+                {[
+                  { icon: Terminal, label: 'In-Browser Sandboxes', color: 'text-cyan-500' },
+                  { icon: Sparkles, label: 'AI Studio Mentor', color: 'text-violet-500' },
+                  { icon: ShieldCheck, label: 'QR Credentials', color: 'text-emerald-500' },
+                ].map((pill) => {
+                  const Icon = pill.icon;
+                  return (
+                    <span
+                      key={pill.label}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/75 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300 backdrop-blur-sm"
+                    >
+                      <Icon className={`w-3.5 h-3.5 ${pill.color}`} />
+                      <span>{pill.label}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </motion.div>
 
-                  <div className="relative z-10 transition-transform duration-200 group-hover:scale-[1.03]">
-                    <img
-                      src="/brand/kaizenq-logo.webp"
-                      alt="KaizenQ"
-                      width="224"
-                      height="224"
-                      fetchPriority="high"
-                      decoding="async"
-                      draggable={false}
-                      className="w-44 h-44 sm:w-56 sm:h-56 object-contain select-none"
-                      style={{
-                        filter:
-                          'drop-shadow(0 8px 24px rgba(99,102,241,0.30)) drop-shadow(0 3px 8px rgba(0,0,0,0.12))',
-                      }}
-                    />
-                  </div>
+            {/* Right Side: 3D Orbital Stage + Floating Glass Cards */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="shrink-0 flex items-center justify-center lg:pr-6 py-4"
+            >
+              <div className="relative w-72 h-72 sm:w-84 sm:h-84 flex flex-col items-center justify-center select-none group">
+                {/* Multi-layer Aurora Glow Aura */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full blur-3xl opacity-75 dark:opacity-90"
+                  style={{
+                    background:
+                      'radial-gradient(circle at 35% 35%, rgba(59,130,246,0.34), rgba(124,58,237,0.24) 45%, rgba(236,72,153,0.18) 70%, transparent 82%)',
+                  }}
+                />
+
+                {/* Orbital Dashed Ring */}
+                <div
+                  aria-hidden="true"
+                  className="kq-orbit-ring pointer-events-none absolute inset-3 rounded-full border border-dashed border-indigo-400/40 dark:border-cyan-400/30"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-9 rounded-full border border-violet-400/20 dark:border-violet-400/20"
+                />
+
+                {/* Floating 3D Tech Badges */}
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl kq-glass-card text-[11px] font-bold text-slate-800 dark:text-white absolute -top-1 right-2 z-20 kq-float-3d">
+                  <Cpu className="w-3.5 h-3.5 text-cyan-500" />
+                  <span>AI Tutor</span>
+                </div>
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl kq-glass-card text-[11px] font-bold text-slate-800 dark:text-white absolute bottom-6 -left-4 z-20 kq-float-3d [animation-delay:1.2s]">
+                  <Layers className="w-3.5 h-3.5 text-fuchsia-500" />
+                  <span>Linux &amp; K8s</span>
+                </div>
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl kq-glass-card text-[11px] font-bold text-slate-800 dark:text-white absolute bottom-2 right-0 z-20 kq-float-3d [animation-delay:2.1s]">
+                  <Award className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>QR Verified</span>
                 </div>
 
-                <span className="relative z-10 mt-3 text-[14px] sm:text-[15px] font-semibold tracking-[0.32em] uppercase text-slate-600 dark:text-slate-300">
+                {/* Center 3D Floating Logo */}
+                <div className="relative z-10 kq-float-3d transition-transform duration-300 group-hover:scale-105">
+                  <img
+                    src="/brand/kaizenq-logo.webp"
+                    alt="KaizenQ"
+                    width="224"
+                    height="224"
+                    fetchPriority="high"
+                    decoding="async"
+                    draggable={false}
+                    className="w-44 h-44 sm:w-52 sm:h-52 object-contain select-none"
+                    style={{
+                      filter:
+                        'drop-shadow(0 14px 32px rgba(99,102,241,0.38)) drop-shadow(0 4px 12px rgba(6,182,212,0.20))',
+                    }}
+                  />
+                </div>
+
+                <span className="relative z-10 mt-2 text-[14px] sm:text-[15px] font-bold tracking-[0.34em] uppercase kq-gradient-text">
                   KAIZEN Q
                 </span>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
       {/* 2. What We Provide (4-Panel Vertical Showcase) */}
-      <section className="space-y-4">
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45 }}
+        className="space-y-4"
+      >
         <div>
           <h2 className="text-lg font-bold text-slate-950 dark:text-white tracking-tight">
             What We Provide
@@ -369,10 +419,16 @@ export const LandingPage: React.FC = () => {
             </Link>
           </li>
         </ul>
-      </section>
+      </motion.section>
 
       {/* 3. Featured Courses Preview (Static catalog preview, zero user progress) */}
-      <section className="space-y-4">
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.1 }}
+        transition={{ duration: 0.45 }}
+        className="space-y-4"
+      >
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold text-slate-950 dark:text-white tracking-tight">
@@ -479,14 +535,22 @@ export const LandingPage: React.FC = () => {
             })}
           </div>
         )}
-      </section>
+      </motion.section>
 
       {/* 4. Internships & Certificate Verification Summary */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between gap-4">
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45 }}
+        className="grid grid-cols-1 md:grid-cols-2 gap-5"
+      >
+        <div className="kq-glass-card kq-card-3d rounded-2xl p-6 flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm">
+                <Briefcase className="w-4 h-4" />
+              </div>
               <h3 className="text-base font-bold text-slate-950 dark:text-white">
                 Internship Programs
               </h3>
@@ -515,10 +579,12 @@ export const LandingPage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between gap-4">
+        <div className="kq-glass-card kq-card-3d rounded-2xl p-6 flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white flex items-center justify-center shadow-sm">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
               <h3 className="text-base font-bold text-slate-950 dark:text-white">
                 Certificate Verification Registry
               </h3>
@@ -546,13 +612,19 @@ export const LandingPage: React.FC = () => {
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
-      </section>
+      </motion.section>
 
       {/* 5. About Us Strip */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <motion.section
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.45 }}
+        className="kq-glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
         <div className="flex items-start gap-3 max-w-2xl">
-          <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-            <Building2 className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <Building2 className="w-4 h-4" />
           </div>
           <div className="space-y-1">
             <h3 className="text-sm font-bold text-slate-950 dark:text-white">
@@ -571,7 +643,7 @@ export const LandingPage: React.FC = () => {
         >
           Visit Company Site →
         </a>
-      </section>
+      </motion.section>
 
       {isCheckoutOpen && (
         <React.Suspense fallback={null}>

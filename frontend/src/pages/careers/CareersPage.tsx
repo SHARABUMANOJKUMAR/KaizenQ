@@ -165,12 +165,12 @@ export const CareersPage: React.FC = () => {
       <OrganizationSchema />
       <CoFounderSchema />
 
-      {/* Hero Section with Larger Lottie Animation & Compact Spacing */}
-      <section id="internships-hero" className="flex flex-col-reverse md:flex-row items-center justify-between gap-4 -my-1">
+      {/* Hero Section with Larger Lottie Animation & Glassmorphic Card */}
+      <section id="internships-hero" className="kq-glass-card rounded-2xl p-5 sm:p-7 flex flex-col-reverse md:flex-row items-center justify-between gap-4">
         <div className="space-y-2.5 text-center md:text-left">
           <h1 className="font-heading text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-[1.12] text-slate-950 dark:text-white">
             Internships{' '}
-            <span className="bg-gradient-to-r from-[#0284c7] via-indigo-500 to-violet-600 dark:from-[#38bdf8] dark:via-sky-400 dark:to-indigo-400 bg-clip-text text-transparent">
+            <span className="kq-gradient-text">
               &amp; Careers
             </span>
           </h1>
@@ -181,7 +181,7 @@ export const CareersPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenApply(null)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0284c7] to-indigo-600 hover:from-[#0369a1] hover:to-indigo-700 text-white text-xs font-bold transition-all cursor-pointer shrink-0 shadow-md shadow-sky-500/20"
+              className="kq-btn-glow w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-white text-xs font-bold cursor-pointer shrink-0"
             >
               <Briefcase className="w-3.5 h-3.5" />
               <span>General Application</span>

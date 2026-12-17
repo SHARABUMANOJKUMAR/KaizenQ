@@ -307,8 +307,8 @@ export const DashboardLayout: React.FC = () => {
                         key={item.name}
                         to={item.href}
                         onClick={() => setSidebarOpen(false)}
-                        className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive
-                          ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
+                        className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all ${isActive
+                          ? 'bg-gradient-to-r from-indigo-500/15 via-violet-500/10 to-cyan-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 shadow-2xs'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
                           }`}
                       >
@@ -330,7 +330,7 @@ export const DashboardLayout: React.FC = () => {
 
       <div className={`${showSidebar ? 'lg:pl-64' : ''} flex-1 flex flex-col min-w-0`}>
         {!(isPracticeLabRoute && !showSidebar) && (
-          <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+          <header className="h-16 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
 
           <div className="flex items-center gap-3 flex-1 max-w-xl">
             {showSidebar && (

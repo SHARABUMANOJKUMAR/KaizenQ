@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import {
   BookOpen,
   Briefcase,
@@ -34,6 +35,8 @@ export const PublicLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
   useEffect(() => {
     setMobileOpen(false);
@@ -74,9 +77,16 @@ export const PublicLayout: React.FC = () => {
     (user?.email ? user.email.split('@')[0] : 'Learner');
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-['Sora']">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#070b14] kq-mesh-aurora text-slate-900 dark:text-slate-100 flex flex-col font-['Sora'] relative">
+      {/* Top Scroll Progress Indicator */}
+      <motion.div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 h-[3px] z-50 origin-left bg-gradient-to-r from-blue-500 via-violet-500 via-pink-500 to-cyan-400"
+        style={{ scaleX }}
+      />
+
       {/* Top Navigation Bar */}
-      <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 sticky top-0 z-40">
+      <header className="h-16 bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-40 shadow-xs">
         <div className="w-full h-full px-3 sm:px-5 flex items-center justify-between gap-4">
           {/* Left: Brand */}
           <div className="flex items-center min-w-0">
@@ -234,28 +244,32 @@ export const PublicLayout: React.FC = () => {
         <Outlet />
       </main>
 
-      {/* Minimal Footer */}
-      <footer className="border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-4 text-xs text-slate-500 dark:text-slate-400">
+      {/* Minimal Glass Footer */}
+      <footer className="relative border-t border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-slate-950/75 backdrop-blur-xl px-6 py-5 text-xs text-slate-500 dark:text-slate-400">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/40 to-transparent"
+        />
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <span>
-            &copy; {new Date().getFullYear()} KaizenQ LMS &bull; Powered by{' '}
+            &copy; {new Date().getFullYear()} <span className="font-bold kq-gradient-text">KaizenQ LMS</span> &bull; Powered by{' '}
             <a
               href="https://www.shaivikaittechnologies.in"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-slate-700 dark:text-slate-200 hover:underline"
+              className="font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
             >
               Shaivika IT Technologies
             </a>
           </span>
-          <div className="flex items-center gap-4">
-            <Link to="/courses" className="hover:text-slate-800 dark:hover:text-white">
+          <div className="flex items-center gap-5 font-medium">
+            <Link to="/courses" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
               Courses
             </Link>
-            <Link to="/careers" className="hover:text-slate-800 dark:hover:text-white">
+            <Link to="/careers" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
               Internships
             </Link>
-            <Link to="/verify-certificate" className="hover:text-slate-800 dark:hover:text-white">
+            <Link to="/verify-certificate" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
               Verify Certificate
             </Link>
           </div>

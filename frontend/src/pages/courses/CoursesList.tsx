@@ -187,7 +187,7 @@ export const CoursesList: React.FC = () => {
         description="Explore engineering courses in Systems, Databases, Web Development, Java, Python, React, and Cloud on KaizenQ."
       />
 
-      <div className="flex items-center gap-3 -my-1">
+      <div className="kq-glass-card rounded-2xl p-4 sm:p-6 flex items-center gap-4">
         {coursesLottieData && (
           <div className="w-20 h-20 sm:w-24 sm:h-24 -my-2 shrink-0 flex items-center justify-center">
             <Lottie
@@ -199,12 +199,12 @@ export const CoursesList: React.FC = () => {
             />
           </div>
         )}
-        <div className="space-y-0.5 min-w-0">
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-            Courses
+        <div className="space-y-1 min-w-0">
+          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+            Engineering <span className="kq-gradient-text">Courses</span>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Explore structured engineering courses and full module syllabi
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            Explore structured engineering tracks, interactive coding labs, and full module syllabi
           </p>
         </div>
       </div>
