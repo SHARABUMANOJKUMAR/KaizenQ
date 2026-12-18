@@ -400,24 +400,93 @@ KaizenQ/
 | **📅 Planned** | • Expanded Generative AI, Applied Data Science, and Cloud Architecture course tracks<br>• Advanced instructor &amp; institutional cohort analytics dashboards<br>• Redis caching &amp; scalable container orchestration for backend microservices |
 | **💭 Under Consideration** | • Institutional campus partner portals &amp; placement readiness cohorts<br>• Peer code-review challenges and live mentored hackathon tracks |
 
+<!-- ============================================================ -->
+<!-- 📬 CONTACT & BRAND INFORMATION — Responsive, Animated, 3D   -->
+<!-- Replace the old "## 📬 Contact and Brand Information" block  -->
+<!-- with everything below. All images use width="100%" or wrap   -->
+<!-- naturally, so the section adapts to mobile, tablet & desktop.-->
+<!-- ============================================================ -->
+
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:4F46E5,33:7C3AED,66:EC4899,100:06B6D4&height=4&section=header" width="100%" alt="Gradient Divider" />
 
-## 📬 Contact and Brand Information
+## 📬 Contact & Brand Information
 
 <div align="center">
 
-| Channel | Verified Details |
-|---|---|
-| **🌐 Live Platform** | [https://kaizenq.in](https://kaizenq.in) |
-| **🏢 Technology Initiative** | [Shaivika IT Technologies](https://www.shaivikaittechnologies.in) |
-| **💻 GitHub Repository** | [SHARABUMANOJKUMAR/KaizenQ](https://github.com/SHARABUMANOJKUMAR/KaizenQ) |
-| **📧 Official Business Email** | `[Placeholder: Add verified official contact email]` |
-| **🔗 Official Social Media** | `[Placeholder: Add verified LinkedIn / X / YouTube / Instagram URLs]` |
+<!-- 🌈 Animated Section Banner (fully responsive) -->
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4F46E5,35:7C3AED,65:EC4899,100:06B6D4&height=170&section=header&text=Let's%20Connect&fontSize=52&fontColor=ffffff&fontAlignY=42&desc=Learn.%20Innovate.%20Build.%20Transform.&descSize=18&descAlignY=66&animation=twinkling" width="100%" alt="Let's Connect — KaizenQ" />
 
 <br />
 
-<img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=22&duration=3200&pause=1200&color=EC4899&center=true&vCenter=true&width=760&height=44&lines=Empowering+Learners.+Encouraging+Innovation.+Building+Tomorrow." alt="Closing Brand Statement" />
+<!-- ✨ Animated Typing Lines -->
+<img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=800&size=22&duration=2600&pause=900&color=7C3AED&center=true&vCenter=true&multiline=true&width=900&height=64&lines=Questions+about+courses%2C+internships+or+partnerships%3F;We+usually+reply+within+24+hours.;Empowering+Learners.+Encouraging+Innovation.+Building+Tomorrow." width="100%" alt="Contact KaizenQ" />
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,20:4F46E5,45:7C3AED,70:EC4899,100:06B6D4&height=120&section=footer" width="100%" alt="KaizenQ Animated Footer Wave" />
+<br />
+
+<!-- 🎯 One-Tap Contact Buttons (wrap automatically on small screens) -->
+<p align="center">
+  <a href="https://kaizenq.in"><img src="https://img.shields.io/badge/🌐_Visit_KaizenQ-kaizenq.in-4F46E5?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Visit KaizenQ" /></a>
+  <a href="mailto:shaivikagroups@gmail.com"><img src="https://img.shields.io/badge/📧_Email_Us-shaivikagroups%40gmail.com-EC4899?style=for-the-badge&logo=gmail&logoColor=white" alt="Email Us" /></a>
+  <a href="https://github.com/bhanuprakashachari5092/KaizenQ-LMS-Platform"><img src="https://img.shields.io/badge/💻_GitHub-KaizenQ--LMS--Platform-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository" /></a>
+  <a href="https://www.shaivikaittechnologies.in"><img src="https://img.shields.io/badge/🏢_Shaivika_IT-shaivikaittechnologies.in-7C3AED?style=for-the-badge&logo=sparkles&logoColor=white" alt="Shaivika IT Technologies" /></a>
+</p>
+
+</div>
+
+<br />
+
+<!-- 💎 Contact Cards — table wraps cleanly on every device -->
+<div align="center">
+
+| | Channel | Details | Best For |
+|:---:|---|---|---|
+| 🌐 | **Live Platform** | [kaizenq.in](https://kaizenq.in) | Courses, internships & certificates |
+| 📧 | **Official Email** | [shaivikagroups@gmail.com](mailto:shaivikagroups@gmail.com) | Support, admissions & partnerships |
+| 💻 | **GitHub** | [KaizenQ-LMS-Platform](https://github.com/bhanuprakashachari5092/KaizenQ-LMS-Platform) | Issues, contributions & releases |
+| 🏢 | **Technology Initiative** | [Shaivika IT Technologies](https://www.shaivikaittechnologies.in) | Company & brand information |
+| 📄 | **PR Builder** | [prbuilder.xyz](https://www.prbuilder.xyz) | Resumes, portfolios & custom domains |
+| 🎟️ | **KaizenQ Events** | [KaizenQEvents](https://github.com/SHARABUMANOJKUMAR/KaizenQEvents) | Bootcamps, QR check-in & certificates |
+
+</div>
+
+<br />
+
+<!-- 🌟 Why Reach Out — three responsive info cards -->
+<div align="center">
+
+| 🎓 Students | 🏫 Institutions | 🤝 Partners |
+|:---:|:---:|:---:|
+| Course guidance, internship cohorts & certificate help | Campus programs, bootcamps & cohort onboarding | Collaborations, hiring & technology partnerships |
+| [Start learning →](https://kaizenq.in) | [Partner with us →](mailto:shaivikagroups@gmail.com) | [Work with us →](mailto:shaivikagroups@gmail.com) |
+
+</div>
+
+<br />
+
+<div align="center">
+
+<!-- ⏱️ Response Promise Badges -->
+<p align="center">
+  <img src="https://img.shields.io/badge/⏱️_Response-Within_24_Hours-10B981?style=for-the-badge" alt="Response within 24 hours" />
+  <img src="https://img.shields.io/badge/🗓️_Support-Mon–Sat-06B6D4?style=for-the-badge" alt="Support Monday to Saturday" />
+  <img src="https://img.shields.io/badge/🌍_Based_In-India-F59E0B?style=for-the-badge" alt="Based in India" />
+</p>
+
+<!-- 🔗 Ecosystem Icon Dock -->
+<p align="center">
+  <a href="https://kaizenq.in"><img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,firebase,java,spring,python,fastapi,vercel&perline=10" width="100%" alt="KaizenQ Technology Dock" /></a>
+</p>
+
+<!-- ✨ Closing Animated Statement -->
+<img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=22&duration=3200&pause=1200&color=EC4899&center=true&vCenter=true&width=900&height=44&lines=Empowering+Learners.+Encouraging+Innovation.+Building+Tomorrow." width="100%" alt="Closing Brand Statement" />
+
+<br />
+
+<!-- 🌊 Animated Footer Wave -->
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,20:4F46E5,45:7C3AED,70:EC4899,100:06B6D4&height=150&section=footer&animation=twinkling" width="100%" alt="KaizenQ Animated Footer Wave" />
+
+**KaizenQ** · *Shaivika LMS AI Foundation* · Built with ❤️ by **Shaivika IT Technologies**
+
+[🌐 kaizenq.in](https://kaizenq.in) · [📧 shaivikagroups@gmail.com](mailto:shaivikagroups@gmail.com) · [💻 GitHub](https://github.com/bhanuprakashachari5092/KaizenQ-LMS-Platform) · [🏢 Shaivika IT](https://www.shaivikaittechnologies.in) · [📄 PR Builder](https://www.prbuilder.xyz)
 
 </div>
