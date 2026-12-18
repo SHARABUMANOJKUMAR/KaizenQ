@@ -441,13 +441,13 @@ KaizenQ/
 | | Channel | Details | Best For |
 |:---:|---|---|---|
 | 🌐 | **Live Platform** | [kaizenq.in](https://kaizenq.in) | Courses, internships & certificates |
-| 📧 | **Official Email** | [shaivikagroups@gmail.com](mailto:shaivikagroups@gmail.com) | Support, admissions & partnerships |
+| 📧 | **Official Email** | [kaizenqlms@gmail.com](mailto:shaivikagroups@gmail.com) | Support, admissions & partnerships |
 | 💻 | **GitHub** | [KaizenQ-LMS-Platform](https://github.com/bhanuprakashachari5092/KaizenQ-LMS-Platform) | Issues, contributions & releases |
-| 🏢 | **Technology Initiative** | [Shaivika IT Technologies](https://www.shaivikaittechnologies.in) | Company & brand information |
+| 🏢 | **Software Technology Initiative** | [Shaivika IT Technologies](https://www.shaivikaittechnologies.in) | Company & brand information |
 | 📄 | **PR Builder** | [prbuilder.xyz](https://www.prbuilder.xyz) | Resumes, portfolios & custom domains |
-| 🎟️ | **KaizenQ Events** | [KaizenQEvents](https://github.com/SHARABUMANOJKUMAR/KaizenQEvents) | Bootcamps, QR check-in & certificates |
+| 🎟️ | **KaizenQ Events** | [KaizenQEvents](https://kaizenqevents.click/) | Bootcamps, QR check-in & certificates |
 
-</div>
+</div
 
 <br />
 
