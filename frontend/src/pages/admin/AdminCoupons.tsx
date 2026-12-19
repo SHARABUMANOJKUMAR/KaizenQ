@@ -340,19 +340,19 @@ export const AdminCoupons: React.FC = () => {
   }, [coupons]);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 animate-in fade-in duration-300 text-slate-900 dark:text-slate-100">
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+            <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/30 flex items-center justify-center text-[#0284c7]">
               <Tag className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-2xl font-heading font-extrabold text-white tracking-tight">
+              <h1 className="text-2xl font-heading font-extrabold text-slate-900 dark:text-white tracking-tight">
                 Coupons & Discounts
               </h1>
-              <p className="text-xs text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 Create and manage promotional discount vouchers, redemption limits, and course offers.
               </p>
             </div>
@@ -363,7 +363,7 @@ export const AdminCoupons: React.FC = () => {
           <button
             onClick={fetchCoupons}
             disabled={loading}
-            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition-all flex items-center gap-1.5 text-xs font-semibold"
+            className="p-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
             title="Refresh"
           >
             <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -372,7 +372,7 @@ export const AdminCoupons: React.FC = () => {
 
           <button
             onClick={handleOpenCreateModal}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-extrabold text-xs tracking-wide shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all flex items-center gap-2"
+            className="px-4 py-2.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Create New Coupon</span>
@@ -382,42 +382,42 @@ export const AdminCoupons: React.FC = () => {
 
       {/* KPI Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-2xs">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Coupons</span>
-            <h3 className="text-2xl font-heading font-black text-white mt-1">{stats.total}</h3>
-            <span className="text-[11px] text-slate-500">Created vouchers</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Coupons</span>
+            <h3 className="text-2xl font-heading font-black text-slate-900 dark:text-white mt-1">{stats.total}</h3>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Created vouchers</span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+          <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/20 flex items-center justify-center text-[#0284c7]">
             <Tag className="w-6 h-6" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-2xs">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Active Codes</span>
-            <h3 className="text-2xl font-heading font-black text-emerald-400 mt-1">{stats.active}</h3>
-            <span className="text-[11px] text-slate-500">Available for checkout</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Active Codes</span>
+            <h3 className="text-2xl font-heading font-black text-emerald-600 dark:text-emerald-400 mt-1">{stats.active}</h3>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Available for checkout</span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="w-6 h-6" />
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-2xs">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">Total Redemptions</span>
-            <h3 className="text-2xl font-heading font-black text-cyan-400 mt-1">{stats.totalRedeemed}</h3>
-            <span className="text-[11px] text-slate-500">Student purchases</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0284c7]">Total Redemptions</span>
+            <h3 className="text-2xl font-heading font-black text-[#0284c7] mt-1">{stats.totalRedeemed}</h3>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Student purchases</span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+          <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/20 flex items-center justify-center text-[#0284c7]">
             <TrendingUp className="w-6 h-6" />
           </div>
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3">
+      {/* Filter and Search Bar (out of container) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -425,20 +425,20 @@ export const AdminCoupons: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by code or description..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#0284c7] transition-colors"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs text-slate-400 font-medium shrink-0">Filter:</span>
-          <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium shrink-0">Filter:</span>
+          <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
             <button
               type="button"
               onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1 rounded-lg font-bold transition-colors ${
+              className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
                 statusFilter === 'all'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#0284c7] text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               All
@@ -446,10 +446,10 @@ export const AdminCoupons: React.FC = () => {
             <button
               type="button"
               onClick={() => setStatusFilter('active')}
-              className={`px-3 py-1 rounded-lg font-bold transition-colors ${
+              className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
                 statusFilter === 'active'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-emerald-600 text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Active
@@ -457,10 +457,10 @@ export const AdminCoupons: React.FC = () => {
             <button
               type="button"
               onClick={() => setStatusFilter('inactive')}
-              className={`px-3 py-1 rounded-lg font-bold transition-colors ${
+              className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
                 statusFilter === 'inactive'
-                  ? 'bg-slate-700 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-slate-700 text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Inactive
@@ -469,20 +469,20 @@ export const AdminCoupons: React.FC = () => {
         </div>
       </div>
 
-      {/* Coupons Table */}
-      <div className="rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md overflow-hidden shadow-xl">
+      {/* Coupons Table (out of container, light-mode friendly) */}
+      <div>
         {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center text-center space-y-3">
-            <Loader2 className="w-8 h-8 text-indigo-400 animate-spin" />
-            <p className="text-xs text-slate-400 font-medium">Loading coupon promotions...</p>
+          <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
+            <Loader2 className="w-8 h-8 text-[#0284c7] animate-spin" />
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Loading coupon promotions...</p>
           </div>
         ) : filteredCoupons.length === 0 ? (
-          <div className="py-20 flex flex-col items-center justify-center text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-500">
+          <div className="py-16 flex flex-col items-center justify-center text-center space-y-3 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400">
               <Tag className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-bold text-white">No coupons found</h4>
-            <p className="text-xs text-slate-400 max-w-sm">
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">No coupons found</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
               {searchQuery || statusFilter !== 'all'
                 ? 'No coupon codes match your active filters. Try clearing your search.'
                 : 'Create your first discount coupon code to incentivize student enrollments.'}
@@ -490,7 +490,7 @@ export const AdminCoupons: React.FC = () => {
             {(!searchQuery && statusFilter === 'all') && (
               <button
                 onClick={handleOpenCreateModal}
-                className="mt-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all flex items-center gap-1.5"
+                className="mt-2 px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> Create Coupon
               </button>
@@ -500,17 +500,17 @@ export const AdminCoupons: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-800/80 bg-slate-950/40 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  <th className="py-3.5 px-4">Coupon Code</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <th className="py-3.5 pr-4">Coupon Code</th>
                   <th className="py-3.5 px-4">Discount</th>
                   <th className="py-3.5 px-4">Course Scope</th>
                   <th className="py-3.5 px-4">Redemptions</th>
                   <th className="py-3.5 px-4">Validity</th>
                   <th className="py-3.5 px-4">Active</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
+                  <th className="py-3.5 pl-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/50 text-xs">
+              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-xs">
                 {filteredCoupons.map((coupon) => {
                   const isPercentage = coupon.discountType === 'percentage';
                   const isExpired = coupon.endDate && new Date(coupon.endDate) < new Date();
@@ -519,28 +519,28 @@ export const AdminCoupons: React.FC = () => {
                   return (
                     <tr
                       key={coupon.id}
-                      className="hover:bg-slate-800/30 transition-colors group"
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors group"
                     >
                       {/* Code */}
-                      <td className="py-4 px-4 font-mono">
+                      <td className="py-4 pr-4 font-mono">
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 font-extrabold text-xs tracking-wider">
+                          <span className="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/30 text-[#0284c7] font-extrabold text-xs tracking-wider">
                             {coupon.code}
                           </span>
                           <button
                             onClick={() => handleCopyCode(coupon.code)}
-                            className="p-1 rounded text-slate-500 hover:text-white transition-colors"
+                            className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
                             title="Copy code"
                           >
                             {copiedCode === coupon.code ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-emerald-500" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
                           </button>
                         </div>
                         {coupon.description && (
-                          <p className="text-[11px] text-slate-400 font-sans truncate max-w-xs mt-1">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-sans truncate max-w-xs mt-1">
                             {coupon.description}
                           </p>
                         )}
@@ -548,10 +548,10 @@ export const AdminCoupons: React.FC = () => {
 
                       {/* Discount Value */}
                       <td className="py-4 px-4">
-                        <div className="font-extrabold text-white text-sm">
+                        <div className="font-extrabold text-slate-900 dark:text-white text-sm">
                           {isPercentage ? `${coupon.discountValue}% OFF` : `₹${coupon.discountValue} OFF`}
                         </div>
-                        <div className="text-[11px] text-slate-400 space-y-0.5">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
                           {isPercentage && coupon.maxDiscountAmount && (
                             <span>Cap: ₹{coupon.maxDiscountAmount}</span>
                           )}
@@ -564,12 +564,12 @@ export const AdminCoupons: React.FC = () => {
                       {/* Course Scope */}
                       <td className="py-4 px-4">
                         {!coupon.applicableCourses || coupon.applicableCourses.length === 0 ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-300">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                             <Layers className="w-3 h-3 text-slate-400" /> All Courses
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-[11px] font-semibold text-blue-300">
-                            <BookOpen className="w-3 h-3 text-blue-400" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/30 text-[11px] font-semibold text-[#0284c7]">
+                            <BookOpen className="w-3 h-3" />
                             {coupon.applicableCourses.length} Specific Course{coupon.applicableCourses.length > 1 ? 's' : ''}
                           </span>
                         )}
@@ -577,14 +577,14 @@ export const AdminCoupons: React.FC = () => {
 
                       {/* Usage Limits & Count */}
                       <td className="py-4 px-4">
-                        <div className="font-extrabold text-white">
+                        <div className="font-extrabold text-slate-900 dark:text-white">
                           {coupon.totalUsed || 0}
-                          <span className="text-slate-500 font-normal">
+                          <span className="text-slate-400 font-normal">
                             {' / '}
                             {coupon.totalUsageLimit ? coupon.totalUsageLimit : '∞'}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                           Per user: {coupon.perUserLimit || '∞'}
                         </div>
                       </td>
@@ -592,20 +592,20 @@ export const AdminCoupons: React.FC = () => {
                       {/* Validity Dates */}
                       <td className="py-4 px-4">
                         {isExpired ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-[10px] font-bold text-rose-400">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-[10px] font-bold text-rose-600 dark:text-rose-400">
                             <XCircle className="w-3 h-3" /> Expired
                           </span>
                         ) : isScheduled ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-bold text-amber-400">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-[10px] font-bold text-amber-600 dark:text-amber-400">
                             <Calendar className="w-3 h-3" /> Scheduled
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-bold text-emerald-400">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                             <CheckCircle2 className="w-3 h-3" /> Active
                           </span>
                         )}
 
-                        <div className="text-[10px] text-slate-400 mt-1 font-mono">
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
                           {coupon.endDate ? `Ends: ${new Date(coupon.endDate).toLocaleDateString()}` : 'No expiry'}
                         </div>
                       </td>
@@ -619,35 +619,35 @@ export const AdminCoupons: React.FC = () => {
                             onChange={() => handleToggleStatus(coupon)}
                             className="sr-only peer"
                           />
-                          <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                          <div className="w-9 h-5 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                         </label>
                       </td>
 
                       {/* Action Buttons */}
-                      <td className="py-4 px-4 text-right">
+                      <td className="py-4 pl-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleOpenUsageDrawer(coupon)}
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                             title="View Redemptions"
                           >
-                            <History className="w-4 h-4 text-cyan-400" />
+                            <History className="w-4 h-4 text-[#0284c7]" />
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(coupon)}
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                             title="Edit Coupon"
                           >
-                            <Edit2 className="w-4 h-4 text-indigo-400" />
+                            <Edit2 className="w-4 h-4 text-[#0284c7]" />
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleArchiveCoupon(coupon)}
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/60 text-slate-400 hover:text-rose-400 transition-colors"
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
                             title="Archive Coupon"
                           >
                             <Trash2 className="w-4 h-4" />

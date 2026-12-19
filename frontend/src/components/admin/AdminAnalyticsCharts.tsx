@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Activity, ArrowUpRight, Eye, Globe, TrendingUp, Users, X } from 'lucide-react';
 import type { CourseItem } from '@/contexts/CourseContext';
 import type { InternshipApplication } from '@/services/internshipService';
@@ -192,11 +193,12 @@ export const AdminDashboardCharts: React.FC<AdminDashboardChartsProps> = ({
 
               {points.map((p, idx) => (
                 <g
-                  key={p.day}
+                  key={p.date || idx}
                   onMouseEnter={() => setHoveredDayIdx(idx)}
                   onMouseLeave={() => setHoveredDayIdx(null)}
                   className="cursor-pointer"
                 >
+                  <circle cx={p.x} cy={p.y} r={16} fill="transparent" />
                   <circle
                     cx={p.x}
                     cy={p.y}
@@ -217,16 +219,27 @@ export const AdminDashboardCharts: React.FC<AdminDashboardChartsProps> = ({
               ))}
             </svg>
 
-            {hoveredDayIdx !== null && points[hoveredDayIdx] && (
-              <div className="mt-1 flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
-                <span className="font-bold text-slate-900 dark:text-white">
-                  {points[hoveredDayIdx].day}: {points[hoveredDayIdx].visitors} visitors
-                </span>
-                <span className="text-slate-500 dark:text-slate-400">
-                  {points[hoveredDayIdx].pageViews} page views
-                </span>
-              </div>
-            )}
+            <div className="mt-2 h-8 flex items-center justify-between px-3 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
+              {hoveredDayIdx !== null && points[hoveredDayIdx] ? (
+                <>
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {points[hoveredDayIdx].day}: {points[hoveredDayIdx].visitors} visitors
+                  </span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {points[hoveredDayIdx].pageViews} page views
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    7-day total: {visitorStats.total7dVisitors} visitors
+                  </span>
+                  <span className="text-slate-400">
+                    {visitorStats.total7dViews} page views
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-2.5 pt-1">
@@ -332,16 +345,25 @@ export const SiteVisitorsModal: React.FC<SiteVisitorsModalProps> = ({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const maxDayViews = Math.max(1, ...stats.dailyTrend.map((d) => d.pageViews));
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="site-visitors-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <div
@@ -358,7 +380,7 @@ export const SiteVisitorsModal: React.FC<SiteVisitorsModalProps> = ({
               <h3 id="site-visitors-title" className="text-base font-bold flex items-center gap-2">
                 <span>Site Visitors &amp; Traffic Analytics</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   Live
                 </span>
               </h3>
@@ -476,6 +498,7 @@ export const SiteVisitorsModal: React.FC<SiteVisitorsModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

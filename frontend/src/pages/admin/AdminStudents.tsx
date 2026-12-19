@@ -627,8 +627,8 @@ export const AdminStudents: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Table Container & Filters */}
-      <div className="bg-white/90 dark:bg-slate-900 border border-sky-200/80 dark:border-slate-800 rounded-3xl p-6 space-y-6 shadow-sm">
+      {/* Main Table & Filters (borderless, no outer container) */}
+      <div className="space-y-6">
         
         {/* Search Bar & Multi-Filter Bar */}
         <div className="space-y-4">
