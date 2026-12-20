@@ -7,7 +7,9 @@ import {
   Palette,
 
 } from 'lucide-react';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { API_BASE_URL } from '@/config/api';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
 import { toast } from 'sonner';
 import { LottieLoader } from '@/components/common/LottieLoader';
 import {
@@ -36,6 +38,53 @@ export const PublicPortfolio: React.FC = () => {
     const fetchPortfolio = async () => {
       setLoading(true);
       setError(null);
+      // 1. Query Cloud Firestore `public_portfolios` first (fast & public)
+      if (isFirebaseConfigured && db) {
+        try {
+          const cleanParam = handleOrId.trim().toLowerCase();
+          let fsData: any = null;
+
+          const directSnap = await getDoc(doc(db, 'public_portfolios', cleanParam));
+          if (directSnap.exists() && directSnap.data()?.isPublished) {
+            fsData = directSnap.data();
+          } else {
+            const qSnap = await getDocs(
+              query(
+                collection(db, 'public_portfolios'),
+                where('studentId', '==', handleOrId),
+                where('isPublished', '==', true)
+              )
+            );
+            if (!qSnap.empty) {
+              fsData = qSnap.docs[0].data();
+            }
+          }
+
+          if (fsData) {
+            const ghLink = fsData.githubUrl || fsData.githubLink || '';
+            const ghMatch = ghLink.match(/github\.com\/([^/?#]+)/i);
+            const ghAvatar = ghMatch?.[1] ? `https://github.com/${ghMatch[1]}.png?size=240` : '';
+            const resolvedPortfolio: PortfolioData = {
+              ...fsData,
+              avatarUrl: fsData.avatarUrl || fsData.photoURL || ghAvatar || '',
+              githubUrl: ghLink,
+              linkedinUrl: fsData.linkedinUrl || fsData.linkedinLink,
+              websiteUrl: fsData.websiteUrl || fsData.websiteLink,
+              template: fsData.template || 'modern_tech',
+            };
+            setPortfolio(resolvedPortfolio);
+            if (resolvedPortfolio.template) {
+              setCurrentTemplate(resolvedPortfolio.template as PortfolioTemplateId);
+            }
+            setLoading(false);
+            return;
+          }
+        } catch (err) {
+          console.warn('Firestore public portfolio fetch notice:', err);
+        }
+      }
+
+      // 2. Backend REST API fallback
       try {
         const res = await fetch(`${API_BASE_URL}/portfolio/public/${encodeURIComponent(handleOrId)}`);
         const json = await res.json();
@@ -78,6 +127,53 @@ export const PublicPortfolio: React.FC = () => {
       }
 
       // Local fallback for author preview
+      // 1. Query Cloud Firestore `public_portfolios` first (fast & public)
+      if (isFirebaseConfigured && db) {
+        try {
+          const cleanParam = handleOrId.trim().toLowerCase();
+          let fsData: any = null;
+
+          const directSnap = await getDoc(doc(db, 'public_portfolios', cleanParam));
+          if (directSnap.exists() && directSnap.data()?.isPublished) {
+            fsData = directSnap.data();
+          } else {
+            const qSnap = await getDocs(
+              query(
+                collection(db, 'public_portfolios'),
+                where('studentId', '==', handleOrId),
+                where('isPublished', '==', true)
+              )
+            );
+            if (!qSnap.empty) {
+              fsData = qSnap.docs[0].data();
+            }
+          }
+
+          if (fsData) {
+            const ghLink = fsData.githubUrl || fsData.githubLink || '';
+            const ghMatch = ghLink.match(/github\.com\/([^/?#]+)/i);
+            const ghAvatar = ghMatch?.[1] ? `https://github.com/${ghMatch[1]}.png?size=240` : '';
+            const resolvedPortfolio: PortfolioData = {
+              ...fsData,
+              avatarUrl: fsData.avatarUrl || fsData.photoURL || ghAvatar || '',
+              githubUrl: ghLink,
+              linkedinUrl: fsData.linkedinUrl || fsData.linkedinLink,
+              websiteUrl: fsData.websiteUrl || fsData.websiteLink,
+              template: fsData.template || 'modern_tech',
+            };
+            setPortfolio(resolvedPortfolio);
+            if (resolvedPortfolio.template) {
+              setCurrentTemplate(resolvedPortfolio.template as PortfolioTemplateId);
+            }
+            setLoading(false);
+            return;
+          }
+        } catch (err) {
+          console.warn('Firestore public portfolio fetch notice:', err);
+        }
+      }
+
+      // 2. Backend REST API fallback
       try {
         const localHandle = localStorage.getItem('shaivika_portfolio_handle');
         const localUserRaw = localStorage.getItem('shaivika_user');

@@ -153,6 +153,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Public Student Portfolios (publishable & readable by anyone when isPublished == true)
+    match /public_portfolios/{handle} {
+      allow read: if (resource != null && resource.data.isPublished == true)
+                  || (isSignedIn() && (resource == null || resource.data.studentId == request.auth.uid))
+                  || isAdmin();
+      allow create, update: if isSignedIn() && request.resource.data.studentId == request.auth.uid;
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.studentId == request.auth.uid);
+    }
+
     // Default deny
     match /{document=**} {
       allow read, write: if false;

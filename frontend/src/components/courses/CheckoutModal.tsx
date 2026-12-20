@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config/api';
 import { courseService } from '@/services/courseService';
 import { couponService } from '@/services/couponService';
+import { paymentService } from '@/services/paymentService';
 import { toast } from 'sonner';
 
 interface CheckoutModalProps {
@@ -354,6 +355,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   courseTitle: c.title,
                 });
               }
+
+              void paymentService.recordCompletedPayment({
+                user_id: studentId,
+                studentName: studentName || 'Student',
+                studentEmail: studentEmail || '',
+                courseId: courseIds.join(','),
+                courseTitle,
+                amount: Number(data.amount ?? totalPrice ?? 0),
+                currency: 'INR',
+                paymentMethod: 'Razorpay',
+                orderId: paymentResponse.razorpay_order_id || data.orderId || '',
+                paymentId: paymentResponse.razorpay_payment_id || `pay_${Date.now()}`,
+                couponCode: appliedCoupon?.code,
+              });
 
               setIsSuccess(true);
               setSuccessMessage(`Enrolled successfully in "${courseTitle}"!`);
