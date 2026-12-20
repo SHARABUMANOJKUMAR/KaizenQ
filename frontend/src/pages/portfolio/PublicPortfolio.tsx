@@ -98,8 +98,18 @@ export const PublicPortfolio: React.FC = () => {
           const localLocation = localStorage.getItem('shaivika_portfolio_location');
 
           const data = json.data;
+          const resolvedGithub = localGithub || data.githubUrl || data.githubLink || '';
+          const ghMatch = resolvedGithub.match(/github\.com\/([^/?#]+)/i);
+          const ghAvatar = ghMatch?.[1] ? `https://github.com/${ghMatch[1]}.png?size=240` : '';
           const mergedData: PortfolioData = {
             ...data,
+            avatarUrl:
+              data.avatarUrl ||
+              data.photoURL ||
+              data.avatar ||
+              localStorage.getItem('shaivika_portfolio_avatar') ||
+              ghAvatar ||
+              '',
             fullName: (data.fullName === 'Scholar Student' || data.fullName === 'Student Developer' || !data.fullName) 
               ? (localFullName || data.fullName || 'Student Developer') 
               : data.fullName,
@@ -109,7 +119,7 @@ export const PublicPortfolio: React.FC = () => {
             bio: (localBio && (!data.bio || data.bio.includes('Passionate technologist'))) 
               ? localBio 
               : (data.bio || localBio),
-            githubUrl: localGithub || data.githubUrl || data.githubLink,
+            githubUrl: resolvedGithub,
             linkedinUrl: localLinkedin || data.linkedinUrl || data.linkedinLink,
             websiteUrl: localWebsite || data.websiteUrl || data.websiteLink,
             location: localLocation || data.location,
@@ -126,54 +136,7 @@ export const PublicPortfolio: React.FC = () => {
         console.warn('Backend portfolio fetch notice:', err);
       }
 
-      // Local fallback for author preview
-      // 1. Query Cloud Firestore `public_portfolios` first (fast & public)
-      if (isFirebaseConfigured && db) {
-        try {
-          const cleanParam = handleOrId.trim().toLowerCase();
-          let fsData: any = null;
-
-          const directSnap = await getDoc(doc(db, 'public_portfolios', cleanParam));
-          if (directSnap.exists() && directSnap.data()?.isPublished) {
-            fsData = directSnap.data();
-          } else {
-            const qSnap = await getDocs(
-              query(
-                collection(db, 'public_portfolios'),
-                where('studentId', '==', handleOrId),
-                where('isPublished', '==', true)
-              )
-            );
-            if (!qSnap.empty) {
-              fsData = qSnap.docs[0].data();
-            }
-          }
-
-          if (fsData) {
-            const ghLink = fsData.githubUrl || fsData.githubLink || '';
-            const ghMatch = ghLink.match(/github\.com\/([^/?#]+)/i);
-            const ghAvatar = ghMatch?.[1] ? `https://github.com/${ghMatch[1]}.png?size=240` : '';
-            const resolvedPortfolio: PortfolioData = {
-              ...fsData,
-              avatarUrl: fsData.avatarUrl || fsData.photoURL || ghAvatar || '',
-              githubUrl: ghLink,
-              linkedinUrl: fsData.linkedinUrl || fsData.linkedinLink,
-              websiteUrl: fsData.websiteUrl || fsData.websiteLink,
-              template: fsData.template || 'modern_tech',
-            };
-            setPortfolio(resolvedPortfolio);
-            if (resolvedPortfolio.template) {
-              setCurrentTemplate(resolvedPortfolio.template as PortfolioTemplateId);
-            }
-            setLoading(false);
-            return;
-          }
-        } catch (err) {
-          console.warn('Firestore public portfolio fetch notice:', err);
-        }
-      }
-
-      // 2. Backend REST API fallback
+      // 3. Local fallback for author preview
       try {
         const localHandle = localStorage.getItem('shaivika_portfolio_handle');
         const localUserRaw = localStorage.getItem('shaivika_user');
@@ -194,11 +157,15 @@ export const PublicPortfolio: React.FC = () => {
           handleOrId === 'preview' ||
           (localUser && (localUser.uid === handleOrId || localUser.email?.split('@')[0] === handleOrId))
         ) {
+          const localGh = localStorage.getItem('shaivika_portfolio_github') || (localUser?.githubUsername ? `https://github.com/${localUser.githubUsername}` : 'https://github.com');
+          const localGhMatch = localGh.match(/github\.com\/([^/?#]+)/i);
+          const localGhAvatar = localGhMatch?.[1] ? `https://github.com/${localGhMatch[1]}.png?size=240` : '';
           const fallbackData: PortfolioData = {
             fullName: localFullName || 'Developer Scholar',
+            avatarUrl: localStorage.getItem('shaivika_portfolio_avatar') || localGhAvatar || localUser?.photoURL || '',
             headline: localHeadline,
             bio: localStorage.getItem('shaivika_portfolio_bio') || 'Passionate technologist mastering cloud systems, distributed platforms, and full-stack software architecture.',
-            githubUrl: localStorage.getItem('shaivika_portfolio_github') || 'https://github.com',
+            githubUrl: localGh,
             linkedinUrl: localStorage.getItem('shaivika_portfolio_linkedin') || 'https://linkedin.com',
             websiteUrl: localStorage.getItem('shaivika_portfolio_website') || '',
             location: localLocation,

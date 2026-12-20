@@ -140,7 +140,9 @@ export const ModernTechPortfolio: React.FC<{ data: PortfolioData }> = ({ data })
   const name = data.fullName || data.name || 'Software Developer';
   const headline = data.headline || 'Full Stack Software Engineer';
   const bio = data.bio || data.aboutBio || 'I build and ship robust production software systems, REST APIs, and scalable user interfaces.';
-  const avatarUrl = data.avatarUrl || data.photoURL || data.avatar;
+  const ghMatch = (data.githubUrl || data.githubLink || '').match(/github\.com\/([^/?#]+)/i);
+  const ghAvatar = ghMatch?.[1] ? `https://github.com/${ghMatch[1]}.png?size=240` : '';
+  const avatarUrl = data.avatarUrl || data.photoURL || data.avatar || ghAvatar;
   const skills = data.skills || [];
   const projects = data.projects || [];
   const experiences = data.experiences || [];
@@ -428,7 +430,9 @@ export const CanvaCreativePortfolio: React.FC<{ data: PortfolioData }> = ({ data
   const name = data.fullName || data.name || 'Creative Developer';
   const headline = data.headline || 'Full Stack Engineer & Creative Technologist';
   const bio = data.bio || data.aboutBio || 'Building aesthetic and high-performance digital experiences with cutting-edge web stacks.';
-  const avatarUrl = data.avatarUrl || data.photoURL || data.avatar;
+  const ghMatch = (data.githubUrl || data.githubLink || '').match(/github\.com\/([^/?#]+)/i);
+  const ghAvatar = ghMatch?.[1] ? `https://github.com/${ghMatch[1]}.png?size=240` : '';
+  const avatarUrl = data.avatarUrl || data.photoURL || data.avatar || ghAvatar;
   const skills = data.skills || [];
   const projects = data.projects || [];
   const experiences = data.experiences || [];
@@ -768,7 +772,9 @@ export const CyberpunkTerminalPortfolio: React.FC<{ data: PortfolioData }> = ({ 
   const name = data.fullName || data.name || 'root@developer';
   const headline = data.headline || 'Cloud Architect & Systems Hacker';
   const bio = data.bio || data.aboutBio || 'Executing kernel-level integrations, AI model inference, and distributed cloud deployments.';
-  const avatarUrl = data.avatarUrl || data.photoURL || data.avatar;
+  const ghMatch = (data.githubUrl || data.githubLink || '').match(/github\.com\/([^/?#]+)/i);
+  const ghAvatar = ghMatch?.[1] ? `https://github.com/${ghMatch[1]}.png?size=240` : '';
+  const avatarUrl = data.avatarUrl || data.photoURL || data.avatar || ghAvatar;
   const skills = data.skills || [];
   const projects = data.projects || [];
   const experiences = data.experiences || [];
