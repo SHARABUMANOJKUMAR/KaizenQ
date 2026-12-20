@@ -8,7 +8,9 @@ const env = import.meta.env as Record<string, string | undefined>;
 
 const resolvedAuthDomain =
   typeof window !== 'undefined' && window.location.hostname.endsWith('kaizenq.in')
-    ? 'kaizenq.in'
+    ? window.location.hostname === 'www.kaizenq.in'
+      ? 'www.kaizenq.in'
+      : 'kaizenq.in'
     : (env.VITE_FIREBASE_AUTH_DOMAIN || 'kaizenq.in').trim();
 
 const firebaseConfig = {
