@@ -421,16 +421,6 @@ export const AdminDashboard: React.FC = () => {
             </span>
             <ChevronRight className="w-4 h-4 text-slate-400" />
           </Link>
-          <Link
-            to="/admin/instructors"
-            className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
-          >
-            <span className="flex items-center gap-2.5 text-sm font-medium">
-              <GraduationCap className="w-4 h-4 text-blue-600" />
-              Instructors Directory
-            </span>
-            <ChevronRight className="w-4 h-4 text-slate-400" />
-          </Link>
         </div>
 
         <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">

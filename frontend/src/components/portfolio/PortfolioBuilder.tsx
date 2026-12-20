@@ -29,8 +29,10 @@ import {
   LayoutTemplate
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { doc, setDoc } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config/api';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
 import { CertificateService } from '@/services/achievementService';
 import { CheckoutModal } from '../courses/CheckoutModal';
 import {
@@ -112,11 +114,9 @@ export const PortfolioBuilder: React.FC<PortfolioBuilderProps> = ({ mode = 'edit
     'Passionate technologist mastering modern cloud systems, distributed platforms, and full-stack software architectures.'
   );
   const [avatarUrl, setAvatarUrl] = useState(() => {
-    return (
-      userProfile?.photoURL ||
-      user?.photoURL ||
-      ''
-    );
+    const ghUser = userProfile?.githubUsername?.trim();
+    if (ghUser) return `https://github.com/${ghUser}.png?size=240`;
+    return userProfile?.photoURL || user?.photoURL || '';
   });
 
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -259,11 +259,21 @@ export const PortfolioBuilder: React.FC<PortfolioBuilderProps> = ({ mode = 'edit
     const scopedBio = localStorage.getItem(getStorageKey('bio'));
     if (scopedBio) setAboutBio(scopedBio);
 
-    const scopedAvatar = localStorage.getItem(getStorageKey('avatar'));
-    setAvatarUrl(scopedAvatar || userProfile?.photoURL || user?.photoURL || '');
-
     const scopedGithub = localStorage.getItem(getStorageKey('github'));
-    setGithubUrl(scopedGithub || (userProfile?.githubUsername ? `https://github.com/${userProfile.githubUsername}` : (user?.email ? `https://github.com/${user.email.split('@')[0]}` : '')));
+    const resolvedGithub =
+      scopedGithub ||
+      (userProfile?.githubUsername
+        ? `https://github.com/${userProfile.githubUsername}`
+        : user?.email
+        ? `https://github.com/${user.email.split('@')[0]}`
+        : '');
+    setGithubUrl(resolvedGithub);
+
+    const ghMatch = resolvedGithub.match(/github\.com\/([^/?#]+)/i);
+    const ghUser = (ghMatch?.[1] || userProfile?.githubUsername || '').trim();
+    const ghAvatar = ghUser ? `https://github.com/${ghUser}.png?size=240` : '';
+    const scopedAvatar = localStorage.getItem(getStorageKey('avatar'));
+    setAvatarUrl(scopedAvatar || ghAvatar || userProfile?.photoURL || user?.photoURL || '');
 
     const scopedLinkedin = localStorage.getItem(getStorageKey('linkedin'));
     if (scopedLinkedin !== null) setLinkedinUrl(scopedLinkedin);
@@ -460,6 +470,26 @@ export const PortfolioBuilder: React.FC<PortfolioBuilderProps> = ({ mode = 'edit
       isPublished: targetPublished,
     };
 
+    let firestoreSaved = false;
+    const cleanHandle = (handle || userId || 'student').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+    if (isFirebaseConfigured && db && cleanHandle) {
+      try {
+        await setDoc(
+          doc(db, 'public_portfolios', cleanHandle),
+          {
+            ...payload,
+            customHandle: cleanHandle,
+            email: email || '',
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        firestoreSaved = true;
+      } catch (err) {
+        console.warn('[PortfolioBuilder] Firestore public portfolio save notice:', err);
+      }
+    }
+
     try {
       const res = await fetch(`${API_BASE_URL}/portfolio/me`, {
         method: 'PUT',
@@ -467,7 +497,7 @@ export const PortfolioBuilder: React.FC<PortfolioBuilderProps> = ({ mode = 'edit
         body: JSON.stringify(payload),
       });
 
-      if (res.ok) {
+      if (res.ok || firestoreSaved) {
         setIsPublished(targetPublished);
         toast.success(
           targetPublished
@@ -478,7 +508,16 @@ export const PortfolioBuilder: React.FC<PortfolioBuilderProps> = ({ mode = 'edit
         toast.success('💾 Portfolio updated in local workspace cache.');
       }
     } catch {
-      toast.success('💾 Portfolio saved locally.');
+      if (firestoreSaved) {
+        setIsPublished(targetPublished);
+        toast.success(
+          targetPublished
+            ? '🚀 Portfolio successfully saved & published live!'
+            : '💾 Portfolio draft saved to cloud database.'
+        );
+      } else {
+        toast.success('💾 Portfolio saved locally.');
+      }
     } finally {
       setIsSaving(false);
     }

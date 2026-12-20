@@ -131,6 +131,9 @@ export const Profile: React.FC = () => {
       const cleanGithub = githubUrl.trim();
       const ghMatch = cleanGithub.match(/github\.com\/([^/?#]+)/i);
 
+      const ghHandle = ghMatch ? ghMatch[1] : userProfile?.githubUsername;
+      const ghAvatar = ghHandle ? `https://github.com/${ghHandle}.png?size=240` : undefined;
+
       await updateUserProfile({
         fullName: fullName.trim(),
         name: fullName.trim(),
@@ -143,7 +146,8 @@ export const Profile: React.FC = () => {
         semester: semester.trim(),
         skills: parsedSkills,
         githubUrl: cleanGithub,
-        githubUsername: ghMatch ? ghMatch[1] : userProfile?.githubUsername,
+        githubUsername: ghHandle,
+        ...(ghAvatar ? { photoURL: ghAvatar } : {}),
         linkedin: linkedin.trim(),
         portfolio: portfolio.trim(),
       });
@@ -157,7 +161,11 @@ export const Profile: React.FC = () => {
 
   const email = userProfile?.email || user?.email || '';
   const roleLabel = userProfile?.role || 'student';
-  const avatarUrl = userProfile?.photoURL || user?.photoURL || '';
+  const ghMatchInline = githubUrl.trim().match(/github\.com\/([^/?#]+)/i);
+  const ghUsername = (ghMatchInline?.[1] || userProfile?.githubUsername || '').trim();
+  const githubAvatarUrl = ghUsername ? `https://github.com/${ghUsername}.png?size=240` : '';
+  const fallbackAvatarUrl = userProfile?.photoURL || user?.photoURL || '';
+  const avatarUrl = githubAvatarUrl || fallbackAvatarUrl;
   const initial = (fullName || email || 'S').charAt(0).toUpperCase();
   const joinedDate = userProfile?.createdAt
     ? new Date(userProfile.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -223,6 +231,12 @@ export const Profile: React.FC = () => {
               <img
                 src={avatarUrl}
                 alt={fullName || 'User'}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (fallbackAvatarUrl && img.src !== fallbackAvatarUrl) {
+                    img.src = fallbackAvatarUrl;
+                  }
+                }}
                 className="w-16 h-16 rounded-full object-cover border border-slate-200 dark:border-zinc-700 shrink-0"
               />
             ) : (

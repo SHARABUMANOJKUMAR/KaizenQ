@@ -1,4 +1,43 @@
+import { collection, doc, getDocs, orderBy, query, setDoc } from 'firebase/firestore';
 import { API_BASE_URL } from '@/config/api';
+import { db, firebaseAuth, isFirebaseConfigured } from '@/lib/firebase';
+
+export interface TransactionRecord {
+  id: string;
+  user_id: string;
+  studentName: string;
+  studentEmail: string;
+  courseId: string;
+  courseTitle: string;
+  amount: number;
+  currency: string;
+  paymentMethod: string;
+  orderId: string;
+  paymentId: string;
+  couponCode?: string;
+  status: 'Completed';
+  paidAt: string;
+}
+
+const LOCAL_TX_KEY = 'kaizenq_completed_transactions_v1';
+
+function readLocalTransactions(): TransactionRecord[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_TX_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalTransactions(list: TransactionRecord[]): void {
+  try {
+    localStorage.setItem(LOCAL_TX_KEY, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+}
 
 export interface PaymentOrderResponse {
   success: boolean;
@@ -139,6 +178,67 @@ export class PaymentService {
     } catch (err) {
       return null;
     }
+  }
+
+  /**
+   * 4. Record a completed course payment to Firestore `payments` (with local cache fallback)
+   */
+  async recordCompletedPayment(
+    input: Omit<TransactionRecord, 'id' | 'status' | 'paidAt'> & { paidAt?: string }
+  ): Promise<TransactionRecord> {
+    const uid = firebaseAuth?.currentUser?.uid || input.user_id || 'anonymous';
+    const txId = (input.paymentId || input.orderId || `pay_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const record: TransactionRecord = {
+      ...input,
+      id: txId,
+      user_id: uid,
+      status: 'Completed',
+      paidAt: input.paidAt || new Date().toISOString(),
+    };
+
+    const existing = readLocalTransactions().filter((t) => t.id !== record.id);
+    writeLocalTransactions([record, ...existing]);
+
+    if (isFirebaseConfigured && db && firebaseAuth?.currentUser) {
+      try {
+        await setDoc(doc(db, 'payments', txId), record, { merge: true });
+      } catch (err) {
+        console.warn('[PaymentService] Could not persist payment to Firestore:', err);
+      }
+    }
+
+    return record;
+  }
+
+  /**
+   * 5. Fetch all completed course transactions for Admin Transaction History
+   */
+  async getAllTransactions(): Promise<TransactionRecord[]> {
+    const localList = readLocalTransactions();
+
+    if (isFirebaseConfigured && db) {
+      try {
+        const snap = await getDocs(
+          query(collection(db, 'payments'), orderBy('paidAt', 'desc'))
+        );
+        const remote = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<TransactionRecord, 'id'>) }))
+          .filter((t) => String(t.status || '').toLowerCase() === 'completed' || String(t.status || '').toLowerCase() === 'paid');
+
+        // Merge with any local records not yet synced
+        const seen = new Set(remote.map((r) => r.id));
+        const merged = [...remote, ...localList.filter((l) => !seen.has(l.id))];
+        return merged.sort(
+          (a, b) => new Date(b.paidAt || 0).getTime() - new Date(a.paidAt || 0).getTime()
+        );
+      } catch (err) {
+        console.warn('[PaymentService] Firestore getAllTransactions notice:', err);
+      }
+    }
+
+    return localList.sort(
+      (a, b) => new Date(b.paidAt || 0).getTime() - new Date(a.paidAt || 0).getTime()
+    );
   }
 }
 

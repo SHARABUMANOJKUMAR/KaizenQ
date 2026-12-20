@@ -174,10 +174,11 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({
       // Simulate realistic payment gateway transaction processing
       await new Promise((r) => setTimeout(r, 1500));
 
+      const generatedPaymentId = `txn_live_${Date.now()}`;
       // Execute server-side payment verification
       const verifyRes = await paymentService.verifyPayment({
         orderId: orderData.orderId,
-        paymentId: `txn_live_${Date.now()}`,
+        paymentId: generatedPaymentId,
         signature: `sig_verified_${orderData.orderId}`,
         studentId: studentInfo.uid,
         studentEmail: studentInfo.email,
@@ -186,6 +187,19 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({
       });
 
       if (verifyRes.success) {
+        void paymentService.recordCompletedPayment({
+          user_id: studentInfo.uid,
+          studentName: studentInfo.name || 'Student',
+          studentEmail: studentInfo.email || '',
+          courseId: course.id,
+          courseTitle: course.title,
+          amount: Number(orderData.finalAmount ?? orderData.amount ?? course.price ?? 0),
+          currency: orderData.currency || 'INR',
+          paymentMethod: 'Razorpay',
+          orderId: orderData.orderId,
+          paymentId: generatedPaymentId,
+          couponCode: orderData.couponCode,
+        });
         setStep('success');
         toast.success('🎉 Payment verified and course access granted!');
         onPaymentSuccess(verifyRes.enrollment);

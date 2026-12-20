@@ -72,7 +72,6 @@ const Courses = lazyLoad(() => import('@/pages/admin/Courses'), 'Courses');
 const AdminCourseCreate = lazyLoad(() => import('@/pages/admin/AdminCourseCreate'), 'AdminCourseCreate');
 const AdminCourseEdit = lazyLoad(() => import('@/pages/admin/AdminCourseEdit'), 'AdminCourseEdit');
 const AdminStudents = lazyLoad(() => import('@/pages/admin/AdminStudents'), 'AdminStudents');
-const AdminInstructors = lazyLoad(() => import('@/pages/admin/AdminInstructors'), 'AdminInstructors');
 const AdminUsers = lazyLoad(() => import('@/pages/admin/AdminUsers'), 'AdminUsers');
 const AdminUserProfile = lazyLoad(() => import('@/pages/admin/AdminUserProfile'), 'AdminUserProfile');
 const AdminCourseDetails = lazyLoad(() => import('@/pages/admin/AdminCourseDetails'), 'AdminCourseDetails');
@@ -82,6 +81,7 @@ const AdminBulkImport = lazyLoad(() => import('@/pages/admin/AdminBulkImport'), 
 const VerifyCertificate = lazyLoad(() => import('@/pages/certificates/VerifyCertificate'), 'VerifyCertificate');
 const PublicPortfolio = lazyLoad(() => import('@/pages/portfolio/PublicPortfolio'), 'PublicPortfolio');
 const AdminCoupons = lazyLoad(() => import('@/pages/admin/AdminCoupons'), 'AdminCoupons');
+const AdminTransactions = lazyLoad(() => import('@/pages/admin/AdminTransactions'), 'AdminTransactions');
 const CareersPage = lazyLoad(() => import('@/pages/careers/CareersPage'), 'CareersPage');
 const AdminInternships = lazyLoad(() => import('@/pages/admin/AdminInternships'), 'AdminInternships');
 const AdminInternshipStudio = lazyLoad(() => import('@/pages/admin/AdminInternshipStudio'), 'AdminInternshipStudio');
@@ -232,6 +232,7 @@ const router = createBrowserRouter([
       { path: 'internships/edit/:id', element: <AdminInternshipStudio /> },
       { path: 'internship', element: <Navigate to="/admin/careers" replace /> },
       { path: 'coupons', element: <AdminCoupons /> },
+      { path: 'transactions', element: <AdminTransactions /> },
       { path: 'coupon', element: <Navigate to="/admin/coupons" replace /> },
       { path: 'courses', element: <Courses /> },
       { path: 'text-courses', element: <AdminTextCourses /> },
@@ -242,7 +243,6 @@ const router = createBrowserRouter([
       { path: 'courses/edit/:id', element: <AdminCourseEdit /> },
       { path: 'courses/:courseId', element: <AdminCourseDetails /> },
       { path: 'students', element: <AdminStudents /> },
-      { path: 'instructors', element: <AdminInstructors /> },
       { path: 'users', element: <AdminUsers /> },
       { path: 'users/:id', element: <AdminUserProfile /> },
       { path: 'content', element: <AdminContentManagement /> },

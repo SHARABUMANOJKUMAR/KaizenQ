@@ -405,7 +405,7 @@ export const CourseProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       const loadedResult = await courseService.getCourses({ limit: 100 }, forceRefresh);
       const loaded = loadedResult.courses;
-      if (loaded && loaded.length > 0) {
+      if (Array.isArray(loaded)) {
         const merged = sanitizeCourseList(loaded as any);
         setCourses(merged);
         safeSetLocalStorageCourses(merged);

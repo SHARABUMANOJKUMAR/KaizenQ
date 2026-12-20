@@ -6,8 +6,8 @@ import {
   FileText,
   Briefcase,
   UserCheck,
-  GraduationCap,
   Tag,
+  Receipt,
 } from 'lucide-react';
 
 export interface AdminIsoNavItem {
@@ -22,8 +22,8 @@ const DEFAULT_ADMIN_ITEMS: AdminIsoNavItem[] = [
   { name: 'Content', href: '/admin/course-content', icon: FileText },
   { name: 'Internships', href: '/admin/careers', icon: Briefcase },
   { name: 'Students', href: '/admin/students', icon: UserCheck },
-  { name: 'Instructors', href: '/admin/instructors', icon: GraduationCap },
   { name: 'Coupons', href: '/admin/coupons', icon: Tag },
+  { name: 'Transactions', href: '/admin/transactions', icon: Receipt },
 ];
 
 interface AdminIsometricMenuProps {

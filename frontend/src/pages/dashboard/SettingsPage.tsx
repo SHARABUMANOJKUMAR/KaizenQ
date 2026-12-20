@@ -16,6 +16,10 @@ import {
   FileText,
   Globe,
   ChevronRight,
+  Award,
+  BookOpen,
+  Briefcase,
+  LayoutGrid,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -63,6 +67,10 @@ export const SettingsPage: React.FC = () => {
 
   const userId = userProfile?.uid || user?.uid || 'default_student';
   const email = userProfile?.email || user?.email || '';
+  const isAdmin =
+    userProfile?.role === 'admin' ||
+    email.toLowerCase().includes('admin') ||
+    email.toLowerCase() === 'admin@gmail.com';
   const prefsKey = `kaizenq_settings_prefs_${userId}`;
 
   const [emailUpdates, setEmailUpdates] = useState(true);
@@ -240,55 +248,190 @@ export const SettingsPage: React.FC = () => {
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
-            <Link to="/dashboard" className="hidden sm:flex items-center">
+            <Link to={isAdmin ? '/admin/dashboard' : '/dashboard'} className="hidden sm:flex items-center">
               <BrandLogo size="sm" showSubtitle={false} />
             </Link>
           </div>
 
-          <Link
-            to="/profile"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 transition-colors"
-          >
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>View Profile</span>
-          </Link>
+          {!isAdmin && (
+            <Link
+              to="/profile"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 transition-colors"
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>View Profile</span>
+            </Link>
+          )}
         </div>
       </header>
 
-      <main className={`${activeSection === 'general' ? 'max-w-4xl' : 'max-w-7xl'} mx-auto px-4 sm:px-6 py-6 space-y-6 pb-14 transition-all`}>
+      <main className={`${!isAdmin && activeSection !== 'general' ? 'max-w-7xl' : 'max-w-4xl'} mx-auto px-4 sm:px-6 py-6 space-y-6 pb-14 transition-all`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="font-heading font-bold text-2xl text-slate-900 dark:text-white tracking-tight">
-              Settings
+              {isAdmin ? 'Admin Settings & Management' : 'Settings'}
             </h1>
             <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-              Profile, manual Resume &amp; Portfolio editors, account preferences, security, and receipts
+              {isAdmin
+                ? 'Manage students, courses, certificates, internships, portfolios, and admin account preferences'
+                : 'Profile, manual Resume & Portfolio editors, account preferences, security, and receipts'}
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 overflow-x-auto">
-            {[
-              { id: 'general', label: 'General Settings' },
-              { id: 'resume', label: 'Resume Settings' },
-              { id: 'portfolio', label: 'Portfolio Settings' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveSection(tab.id as 'general' | 'resume' | 'portfolio')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                  activeSection === tab.id
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          {!isAdmin && (
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 overflow-x-auto">
+              {[
+                { id: 'general', label: 'General Settings' },
+                { id: 'resume', label: 'Resume Settings' },
+                { id: 'portfolio', label: 'Portfolio Settings' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveSection(tab.id as 'general' | 'resume' | 'portfolio')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                    activeSection === tab.id
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {activeSection === 'resume' ? (
+        {isAdmin ? (
+          <>
+            {/* Admin Management Modules */}
+            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-5 space-y-3">
+              <h2 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+                Platform Management
+              </h2>
+              <div className="divide-y divide-slate-100 dark:divide-zinc-800">
+                {[
+                  {
+                    title: 'Students Management',
+                    desc: 'Review student roster, verify accounts, bulk actions, and dispatch emails',
+                    to: '/admin/students',
+                    icon: UserCheck,
+                    color: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/50',
+                  },
+                  {
+                    title: 'Courses Management',
+                    desc: 'Create, edit, AI-generate, publish, and organize courses',
+                    to: '/admin/courses',
+                    icon: BookOpen,
+                    color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50',
+                  },
+                  {
+                    title: 'Certificate Management',
+                    desc: 'Verify issued course & internship certificates and completion records',
+                    to: '/certificates/verify',
+                    icon: Award,
+                    color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50',
+                  },
+                  {
+                    title: 'Internship Management',
+                    desc: 'Manage internship openings, student applications, and milestones',
+                    to: '/admin/careers',
+                    icon: Briefcase,
+                    color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50',
+                  },
+                  {
+                    title: 'Portfolio Management',
+                    desc: 'Manage student portfolio templates and showcase layouts',
+                    to: '/portfolio-templates',
+                    icon: LayoutGrid,
+                    color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50',
+                  },
+                  {
+                    title: 'Transaction History',
+                    desc: 'View completed course purchases and verified student payments',
+                    to: '/admin/transactions',
+                    icon: Receipt,
+                    color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/50',
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.title}
+                      to={item.to}
+                      className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1 group transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${item.color}`}>
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-[#0284c7] transition-colors">
+                            {item.title}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                            {item.desc}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0284c7] group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Admin Appearance & Account */}
+            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-[#0284c7]">
+                  {kqAppearance === 'night' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">Theme Mode</p>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400">Switch between Light and Dark theme</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKqAppearance(kqAppearance === 'night' ? 'day' : 'night')}
+                className="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800"
+              >
+                {kqAppearance === 'night' ? 'Dark' : 'Light'}
+              </button>
+            </div>
+
+            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-600 dark:text-zinc-300">
+                  <Lock className="w-4 h-4" />
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">Admin Account</p>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400">{email || 'Signed in'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={sendingReset}
+                  onClick={handlePasswordReset}
+                  className="px-3 py-2 rounded-lg border border-slate-200 dark:border-zinc-700 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800 disabled:opacity-50"
+                >
+                  {sendingReset ? 'Sending...' : 'Reset Password'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          </>
+        ) : activeSection === 'resume' ? (
           <React.Suspense
             fallback={
               <div className="p-8 text-center text-xs text-slate-500 dark:text-zinc-400">

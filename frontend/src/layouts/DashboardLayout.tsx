@@ -23,6 +23,7 @@ import {
   Globe,
   Tag,
   Briefcase,
+  Receipt,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/common/BrandLogo';
@@ -186,8 +187,8 @@ export const DashboardLayout: React.FC = () => {
         { name: 'Course Content', href: '/admin/course-content', icon: FileText },
         { name: 'Internships', href: '/admin/careers', icon: Briefcase },
         { name: 'Students', href: '/admin/students', icon: UserCheck },
-        { name: 'Instructors', href: '/admin/instructors', icon: GraduationCap },
         { name: 'Coupons', href: '/admin/coupons', icon: Tag },
+        { name: 'Transactions', href: '/admin/transactions', icon: Receipt },
       ],
     },
   ];
@@ -202,6 +203,7 @@ export const DashboardLayout: React.FC = () => {
         { name: 'Course Content', href: '/admin/course-content', icon: FileText },
         { name: 'Students', href: '/admin/students', icon: UserCheck },
         { name: 'Coupons', href: '/admin/coupons', icon: Tag },
+        { name: 'Transactions', href: '/admin/transactions', icon: Receipt },
       ],
     },
   ];

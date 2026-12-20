@@ -1367,7 +1367,48 @@ class CourseService {
     }
 
     const fetchAndCache = async (): Promise<CoursePaginationResult> => {
-      // 1. Authoritative Backend REST API Query
+      // 1. Fast & Dynamic: Query Cloud Firestore directly when configured
+      if (db) {
+        try {
+          const snap = await getDocs(
+            query(collection(db, 'courses'), where('is_deleted', '==', false))
+          );
+          let list = snap.docs
+            .map((d) => this.normalizeCourseToICourse({ id: d.id, ...d.data() }))
+            .filter((c) => !isRemovedMockCourse(c) && c.isDeleted !== true);
+
+          if (options.search) {
+            const q = options.search.trim().toLowerCase();
+            list = list.filter(
+              (c) =>
+                (c.title || '').toLowerCase().includes(q) ||
+                (c.category || '').toLowerCase().includes(q)
+            );
+          }
+          if (options.category) {
+            list = list.filter((c) => c.category === options.category);
+          }
+          if (options.level) {
+            list = list.filter((c) => c.level === options.level);
+          }
+          if (options.status) {
+            const st = options.status.toLowerCase();
+            list = list.filter((c) => (c.status || '').toLowerCase() === st);
+          }
+
+          const page = options.page || 1;
+          const limit = options.limit || 10;
+          const total = list.length;
+          const totalPages = Math.max(1, Math.ceil(total / limit));
+          const paginated = list.slice((page - 1) * limit, page * limit);
+
+          return { courses: paginated, total, page, limit, totalPages };
+        } catch (err) {
+          console.warn('[CourseService] Firestore courses query error:', err);
+        }
+      }
+
+      // 2. Fallback to Backend REST API only if Firestore is unavailable
       try {
         const params = new URLSearchParams();
         if (options.search) params.append('search', options.search);
@@ -1384,56 +1425,34 @@ class CourseService {
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.data) {
-            const rawList = Array.isArray(json.data.courses) ? json.data.courses : (Array.isArray(json.data) ? json.data : []);
+            const rawList = Array.isArray(json.data.courses)
+              ? json.data.courses
+              : Array.isArray(json.data)
+              ? json.data
+              : [];
             const courses = rawList
               .map((c: any) => this.normalizeCourseToICourse(c))
               .filter((c: any) => !isRemovedMockCourse(c) && c.isDeleted !== true);
 
-            const result: CoursePaginationResult = {
+            return {
               courses,
               total: json.data.total ?? courses.length,
               page: json.data.page ?? (options.page || 1),
               limit: json.data.limit ?? (options.limit || 10),
-              totalPages: json.data.totalPages ?? Math.ceil(courses.length / (options.limit || 10)),
+              totalPages: Math.max(1, json.data.totalPages ?? Math.ceil(courses.length / (options.limit || 10))),
             };
-            return result;
           }
         }
       } catch (err) {
         console.warn('[CourseService] Backend API /courses request error:', err);
       }
 
-      // 2. Cloud Firestore / static JSON catalog fallback when backend API is unreachable
-      let fallbackLoaded: ICourse[] = [];
-      try {
-        if (db) {
-          const snap = await getDocs(query(collection(db, 'courses'), where('is_deleted', '==', false)));
-          if (!snap.empty) {
-            fallbackLoaded = snap.docs.map((d) => this.normalizeCourseToICourse({ id: d.id, ...d.data() }));
-          }
-        }
-      } catch {}
-
-      if (fallbackLoaded.length === 0) {
-        const jsonCatalog = await fetchJsonCourseIndex();
-        const source = jsonCatalog.length > 0 ? jsonCatalog : DEFAULT_COURSES;
-        fallbackLoaded = source.map((c: any) => this.normalizeCourseToICourse(c));
-      }
-
-      const list = fallbackLoaded.filter((c) => !isRemovedMockCourse(c) && c.isDeleted !== true);
-
-      const page = options.page || 1;
-      const limit = options.limit || 10;
-      const total = list.length;
-      const totalPages = Math.ceil(total / limit);
-      const paginated = list.slice((page - 1) * limit, page * limit);
-
       return {
-        courses: paginated,
-        total,
-        page,
-        limit,
-        totalPages,
+        courses: [],
+        total: 0,
+        page: options.page || 1,
+        limit: options.limit || 10,
+        totalPages: 1,
       };
     };
 
@@ -1453,7 +1472,36 @@ class CourseService {
       }
     }
 
-    // 1. Authoritative Backend REST API
+    // 1. Fast & Dynamic: Check Cloud Firestore first
+    if (db) {
+      try {
+        const directSnap = await getDoc(doc(db, 'courses', idOrSlug));
+        let foundData: any = directSnap.exists() ? { id: directSnap.id, ...directSnap.data() } : null;
+
+        if (!foundData) {
+          const slugSnap = await getDocs(
+            query(collection(db, 'courses'), where('slug', '==', idOrSlug), where('is_deleted', '==', false))
+          );
+          if (!slugSnap.empty) {
+            const first = slugSnap.docs[0];
+            foundData = { id: first.id, ...first.data() };
+          }
+        }
+
+        if (foundData && foundData.is_deleted !== true) {
+          const normalized = this.normalizeCourseToICourse(foundData);
+          const ver = normalized.version ?? normalized.revision;
+          this.courseDetailsCache.set(idOrSlug, { data: normalized, version: ver, expiry: Date.now() + 60000 });
+          if (normalized.id) this.courseDetailsCache.set(normalized.id, { data: normalized, version: ver, expiry: Date.now() + 60000 });
+          if (normalized.slug) this.courseDetailsCache.set(normalized.slug, { data: normalized, version: ver, expiry: Date.now() + 60000 });
+          return normalized;
+        }
+      } catch (e) {
+        console.warn('[CourseService] Firestore getCourseBySlugOrId notice:', e);
+      }
+    }
+
+    // 2. Fallback to Backend REST API
     try {
       const authHeaders = await getAuthHeadersAsync();
       const res = await fetch(`${API_BASE_URL}/courses/${encodeURIComponent(idOrSlug)}`, {
@@ -1473,25 +1521,6 @@ class CourseService {
     } catch (e) {
       console.warn('[CourseService] Backend getCourseBySlugOrId notice:', e);
     }
-
-    // 2. Fallback to JSON storage bucket / static JSON / DEFAULT_COURSES
-    try {
-      const jsonCourse = await fetchJsonCourseBySlug(idOrSlug);
-      if (jsonCourse) {
-        const course = this.normalizeCourseToICourse(jsonCourse);
-        this.courseDetailsCache.set(idOrSlug, { data: course, version: course.version, expiry: Date.now() + 60000 });
-        return course;
-      }
-      const indexCourses = await fetchJsonCourseIndex();
-      const matched = [...indexCourses, ...DEFAULT_COURSES].find(
-        (c: any) => c.id === idOrSlug || c.slug === idOrSlug
-      );
-      if (matched) {
-        const course = this.normalizeCourseToICourse(matched);
-        this.courseDetailsCache.set(idOrSlug, { data: course, version: course.version, expiry: Date.now() + 60000 });
-        return course;
-      }
-    } catch {}
 
     return null;
   }
