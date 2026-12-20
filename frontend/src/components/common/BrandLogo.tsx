@@ -19,10 +19,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   // Size mapping for symbol container and text font sizes
   const symbolSizeMap = {
-    sm: 'w-8 h-8',
-    md: 'w-10 h-10 sm:w-11 sm:h-11',
-    lg: 'w-12 h-12 sm:w-14 sm:h-14',
-    xl: 'w-16 h-16 sm:w-20 sm:h-20',
+    sm: 'w-10 h-10',
+    md: 'w-12 h-12 sm:w-14 sm:h-14',
+    lg: 'w-14 h-14 sm:w-16 sm:h-16',
+    xl: 'w-20 h-20 sm:w-24 sm:h-24',
   };
 
   const titleSizeMap = {
@@ -40,8 +40,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   };
 
   const symbolClass = responsive
-    ? 'w-9 h-9 sm:w-10 sm:h-10 lg:w-9 lg:h-9 xl:w-11 xl:h-11'
-    : (symbolSizeMap[size] || 'w-9 h-9 sm:w-10 sm:h-10');
+    ? 'w-11 h-11 sm:w-12 sm:h-12 lg:w-11 lg:h-11 xl:w-14 xl:h-14'
+    : (symbolSizeMap[size] || 'w-12 h-12 sm:w-14 sm:h-14');
   const titleClass = responsive
     ? 'text-lg sm:text-xl lg:text-lg xl:text-2xl'
     : (titleSizeMap[size] || 'text-lg sm:text-xl');
@@ -53,18 +53,15 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     <Link to="/" className={`inline-flex items-center gap-3 ${responsive ? 'lg:gap-1.5 xl:gap-3' : ''} group select-none ${className}`}>
       {/* 1. OFFICIAL TECH EMBLEM SYMBOL (LEFT) */}
       <div className={`relative flex items-center justify-center shrink-0 ${symbolClass}`}>
-        {/* Emblem */}
-        <div className="w-full h-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-1 flex items-center justify-center overflow-hidden shadow-2xs">
-          <img
-            src="/brand/kaizenq-logo.webp"
-            alt="KaizenQ Logo"
-            width="44"
-            height="44"
-            fetchPriority="high"
-            decoding="async"
-            className="w-full h-full object-contain"
-          />
-        </div>
+        <img
+          src="/brand/kaizenq-logo.webp"
+          alt="KaizenQ Logo"
+          width="56"
+          height="56"
+          fetchPriority="high"
+          decoding="async"
+          className="w-full h-full object-contain"
+        />
       </div>
 
       {/* 2. TEXT-BASED WORDMARK & TAGLINE */}
